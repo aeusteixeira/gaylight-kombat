@@ -675,7 +675,7 @@ if (parte === 'manasoriri') {
   await passo(150); await arma('mana1', "a.x = -105; b.x = 105;"); await passo(2); await m.evaluate(() => { const l = jogo.scene.getScene('luta'); const [a, b] = l.lutadoras; l.bate(b, a, b.p.chute); }); await passo(1);
   confere('soriri: bater nela abre a cena', (await ve()).cena, await ve()); for (let i = 0; i < 400 && (await ve()).cena; i++) await passo(1); await passo(130);
   v = await ve(); const minha = await m.evaluate(() => jogo.scene.getScene('luta').lutadoras[0].vida); confere('soriri: sai mais forte', v.vida === 72 && minha === 100, [v, minha]);
-  await passo(150); await cena('mana2', '212-soriri-cofres', [10, 60, 95, 110, 150, 175, 190, 198, 210, 235, 260, 290, 315, 330, 345, 360, 375, 390]);
+  await passo(150); await cena('mana2', '212-soriri-cofres', [50, 90, 100, 110, 122, 140, 164, 170, 176, 184, 200, 210, 222, 240, 272, 290, 305, 322, 335, 345, 355, 362, 370, 378, 388, 398, 410, 430, 455, 480, 500, 515, 530, 560, 592, 598, 606, 620, 650, 660, 668, 685]);
   v = await ve(); confere('soriri: volta dos cofres', v.estado === 'carimbada' && v.barra === 0, v);
   await volta('213-soriri-cofres-volta', [10, 50, 80, 110, 150, 200]); v = await ve(); confere('soriri: cofres tiram 34', v.vida === 66, v);
   await m.close();

@@ -208,6 +208,12 @@ const SONS = {
   plateia: () => {
     for (let i = 0; i < 7; i++) ruido('bandpass', 350 + Math.random() * 500, 300 + Math.random() * 500, 0.22, 0.32, i * 0.11);
   },
+  /** Alguem surgiu do nada numa nuvem de fumaca. */
+  puf: () => {
+    tom(520, 120, 0.09, 0.5);
+    ruido('bandpass', 1700, 420, 0.2, 0.7);
+    ruido('lowpass', 900, 200, 0.28, 0.35, 0.05);
+  },
   papel: () => {
     for (let i = 0; i < 12; i++) ruido('highpass', 2600 + Math.random() * 1800, 1900, 0.05, 0.32, i * 0.075);
   },

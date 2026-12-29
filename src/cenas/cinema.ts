@@ -99,7 +99,23 @@ const COPOS = (() => {
 const PILHA = [[0, 0, 0.1, 0.03], [-1.15, 0, 0.17, -0.1], [1.2, 0, 0.23, 0.12], [-0.55, 0.78, 0.3, 0.14], [0.6, 0.8, 0.35, -0.12], [-2.3, 0, 0.39, 0.08], [2.35, 0, 0.42, -0.06], [0.05, 1.56, 0.46, 0.05], [-1.7, 0.76, 0.5, -0.16], [1.75, 0.78, 0.53, 0.16], [-0.6, 2.2, 0.57, -0.2], [0.62, 2.25, 0.6, 0.2]];
 const anda = (a: number, curva: Curva = 'suave') => (curva === 'bate' ? 1 - (1 - a) ** 4 : curva === 'acelera' ? a ** 2.6 : a * a * (3 - 2 * a));
 const BORRAO = 130; // ms
-const PECAS = { taxi: [4, 3], explosao: [3, 2] } as const; // colunas e linhas de cada folha de pecas
+/** Saraivada de cofres. Partes do plano: chegam juntos do ceu, tudo quieto, abrem, e um atrasado ainda cai na cabeca dela. */
+const SARAIVA = { desce: -0.04, bate: 0.045, fim: 0.27, abre: 0.38, atrasado: 0.74, cabeca: 0.88 };
+/** Ceu em camadas, do fundo para a frente. z e a distancia: quanto maior, mais perto e mais depressa passa. */
+const CEU = [
+  ...Array.from({ length: 19 }, (_, i) => ({ nuvem: i % 3, x: ((i * 61) % 97) / 97, y: 0.1 + ((i * 37) % 89) / 89 * 1.25, z: 0.22 + (i / 19) ** 2 * 2.1, em: 0 })),
+  // Um, depois tres, depois o ceu todo.
+  ...[[0.5, 0.5, 1.15, 0.4], [0.27, 0.36, 0.8, 0.51], [0.74, 0.4, 0.85, 0.525], [0.4, 0.76, 0.75, 0.54],
+    [0.1, 0.62, 1.2, 0.62], [0.89, 0.68, 1.3, 0.632], [0.62, 0.22, 0.5, 0.64], [0.38, 0.2, 0.45, 0.648], [0.16, 0.25, 0.6, 0.656], [0.86, 0.22, 0.6, 0.664], [0.65, 0.78, 0.9, 0.672],
+    [0.02, 0.36, 0.9, 0.7], [0.98, 0.4, 0.95, 0.706], [0.28, 0.6, 0.5, 0.712], [0.72, 0.6, 0.55, 0.718], [0.5, 0.17, 0.35, 0.724], [0.2, 0.86, 1, 0.73], [0.8, 0.9, 1.05, 0.736], [0.56, 0.34, 0.32, 0.742], [0.44, 0.33, 0.3, 0.748], [0.33, 0.47, 0.35, 0.754], [0.67, 0.48, 0.35, 0.76], [0.93, 0.14, 0.4, 0.766], [0.07, 0.15, 0.4, 0.772], [0.03, 0.95, 2.1, 0.79], [0.97, 1, 2.3, 0.81]]
+    .map(([x, y, z, em]) => ({ nuvem: -1, x, y, z, em })),
+].sort((a, b) => a.z - b.z);
+/** Onde cada cofre pousa, da fila do fundo para a da frente: x e y em telas, tamanho e a ordem (0 a 1; os do meio primeiro). */
+const COFRES = [11, 10, 11, 10, 9].flatMap((n, f) => Array.from({ length: n }, (_, i) => {
+  const x = 0.5 + ((i - (n - 1) / 2) / n) * 1.08 + (((i * 7 + f * 3) % 5) - 2) * 0.008;
+  return { x, y: 0.7 + f * 0.065 + ((i * 5 + f) % 3) * 0.008, tam: 0.72 + f * 0.1, vez: Math.min(1, Math.abs(x - 0.5) * 1.1 + ((i * 11 + f * 17) % 23) / 50), sorte: ((i * 37 + f * 53) % 89) / 89 };
+}));
+const PECAS = { taxi: [4, 3], cofre: [4, 3], nuvem: [3, 3], explosao: [3, 2] } as const; // colunas e linhas de cada folha de pecas
 /** Frota: o lugar de cada taxi atras do primeiro (em larguras) e a faixa da rua (-1 no fundo, 1 na frente). Ja na ordem de pintar, menos o primeiro. */
 const BANDO = [[0, 0], [-0.55, -1], [-1.75, -1], [-2.95, -1], [-1.2, 0], [-2.35, 0], [-0.62, 1], [-1.85, 1], [-3, 1]];
 /** Explosao: casa da folha, para onde vai (em telas), quanto sobe, tamanho e giro. */
@@ -114,6 +130,11 @@ export function carregaCena(cena: Scene, id: IdDaCena, ela: string) {
     if (nome) carregaImagem(cena, nome);
     if (c.tipo === 'planta') carregaImagem(cena, `caras/${ela}`);
     if (c.tipo === 'copos') carregaImagem(cena, 'objetos/copo2');
+    if (c.tipo === 'ceu' || c.tipo === 'saraivada' || c.tipo === 'dinheiro' || c.cai === 'cofre') {
+      carregaImagem(cena, 'pecas/cofre');
+      carregaImagem(cena, 'pecas/nuvem');
+    }
+    if (c.cai === 'taxi') carregaImagem(cena, 'pecas/taxi');
     if (c.tipo === 'frota' || c.tipo === 'explosao') for (const n of ['taxi', 'explosao']) carregaImagem(cena, `pecas/${n}`);
   }
 }
@@ -201,7 +222,7 @@ export class Cinema extends Scene {
     this.texto.setText(p.texto ?? '').setFontSize(p.textoEm?.tam ?? ((p.texto?.length ?? 0) > 20 ? 34 : 46));
     this.titulo.setText(p.titulo ?? '');
     for (const c of p.camadas) {
-      const quantas = c.tipo === 'tunel' ? 26 : c.tipo === 'folhas' ? 16 : c.tipo === 'mandala' || c.tipo === 'medo' || c.tipo === 'desaba' ? 2 : c.tipo === 'planta' ? 4 : c.tipo === 'copos' ? COPOS.length : c.tipo === 'chuva' ? PILHA.length : c.tipo === 'frota' ? BANDO.length + 3 : c.tipo === 'explosao' ? DESTROCOS.length + 1 : ['olhos', 'broto', 'textao', 'pauta', 'relogio', 'menu', 'barra', 'app', 'clima'].includes(c.tipo) ? 0 : 1;
+      const quantas = c.tipo === 'tunel' ? 26 : c.tipo === 'folhas' ? 16 : c.tipo === 'mandala' || c.tipo === 'medo' || c.tipo === 'desaba' ? 2 : c.tipo === 'planta' ? 4 : c.tipo === 'copos' ? COPOS.length : c.tipo === 'chuva' ? PILHA.length : c.tipo === 'frota' ? BANDO.length + 3 : c.tipo === 'saraivada' ? COFRES.length : c.tipo === 'dinheiro' ? 76 : c.tipo === 'ceu' ? 1 + CEU.length * 2 : c.tipo === 'explosao' ? DESTROCOS.length + 1 : ['olhos', 'broto', 'textao', 'pauta', 'relogio', 'menu', 'barra', 'app', 'clima'].includes(c.tipo) ? 0 : 1;
       const pecas: GameObjects.Image[] = [];
       for (let i = 0; i < quantas; i++) {
         const img = this.criaPeca(c, i);
@@ -214,7 +235,7 @@ export class Cinema extends Scene {
       }
       const viva: Cinema['vivas'][number] = { c, pecas, sorte: pecas.map(() => Math.random()) };
       if (c.tipo === 'mandala') viva.matiz = pecas[0]?.preFX?.addColorMatrix();
-      if (['olhar', 'broto', 'planta', 'pauta', 'relogio', 'carimbo', 'apaga', 'barra', 'desaba', 'olhos', 'chuva', 'app', 'clima', 'faixa'].includes(c.tipo)) this.palco.add((viva.tinta = this.add.graphics()));
+      if (['olhar', 'broto', 'planta', 'pauta', 'relogio', 'carimbo', 'apaga', 'barra', 'desaba', 'olhos', 'chuva', 'app', 'clima', 'faixa', 'saraivada', 'ceu'].includes(c.tipo)) this.palco.add((viva.tinta = this.add.graphics()));
       const placa = c.tipo === 'medo' ? medoDe(this.pedido.ela.id).placa : undefined;
       if (placa) this.palco.add((viva.placa = this.add.text(0, 0, placa.linhas.join('\n'), { fontFamily: FONTE, fontSize: '40px', color: placa.cor, align: 'center', lineSpacing: 14 }).setOrigin(0.5)));
       const letra = (texto: string, tam: number, cor: string) => {
@@ -271,6 +292,9 @@ export class Cinema extends Scene {
     }
     if (c.tipo === 'frota' && i < 2) return this.add.image(0, 0, chave);
     if (c.tipo === 'frota' && i === 2) return this.recorte('parada');
+    if (c.tipo === 'dinheiro' && !i) return this.recorte('apanha');
+    if (c.tipo === 'ceu' && !i) return this.add.image(0, 0, chave);
+    if (c.tipo === 'ceu' || c.tipo === 'dinheiro' || c.tipo === 'saraivada') return this.add.image(0, 0, chaveDe('pecas/cofre')).setVisible(false);
     if (c.tipo === 'frota' || c.tipo === 'explosao') return this.add.image(0, 0, chaveDe('pecas/taxi')).setVisible(false);
     if (c.tipo === 'chuva') return this.add.image(0, 0, ...imagemDoEfeito(this, 'soriri', `${c.cai ?? 'taxi'}1`)).setOrigin(0.5, 1).setVisible(false);
     if (c.tipo === 'folhas') return this.add.image(0, 0, 'folha');
@@ -448,11 +472,6 @@ export class Cinema extends Scene {
     }
   }
 
-  private figura(img: GameObjects.Image, nome: string) {
-    const [t, q] = imagemDoEfeito(this, 'soriri', nome);
-    if (img.frame.name !== q) img.setTexture(t, q);
-  }
-
   /** Despenca um atras do outro, cada um com a sua pancada, e a pilha treme inteira. */
   private pintaChuva({ c, pecas, tinta }: Cinema['vivas'][number], a: number, x: number, y: number, alto: number) {
     const h = this.scale.height;
@@ -466,14 +485,14 @@ export class Cinema extends Scene {
       const abre = abriu > i * 0.008;
       const lado = c.cai === 'taxi' ? [0, -1, 1][i % 3] : 0; // taxi vem do ceu e dos dois lados
       if (c.cai === 'taxi') this.peca(img, 'taxi', cai >= 1 ? [6, 0, 5, 6, 0][i % 5] : lado ? (lado > 0 ? 5 : 0) : 4); // da direita vem capotando: espelhado, o 69 sairia ao contrario
-      else this.figura(img, `cofre${abre ? (Math.floor(this.t / 130 + i) % 2 ? 4 : 3) : cai >= 1 ? 2 : 1}`);
-      const k = (alto / (c.cai === 'taxi' ? 215 : img.getData('alto') ?? img.setData('alto', img.height).height)) * (abre ? 1.04 : 1);
+      else this.peca(img, 'cofre', abre ? 3 : cai >= 1 ? 2 : i % 3 ? 0 : 1);
+      const k = (alto / (c.cai === 'taxi' ? 215 : 300)) * (abre ? 1.04 : 1);
       const larg = alto * (c.cai === 'taxi' ? 1.3 : 1.02);
       const p = Math.min(1, Math.max(0, cai)) ** 2;
       const mola = cai >= 1 ? Math.max(0, 1 - (a - em) / 0.05) : 0;
       const chao = y - dy * alto;
-      img.setVisible(cai > 0).setPosition(x + dx * larg + lado * (1 - p) * this.scale.width, chao - (1 - p) * h * (lado ? 0.12 : 1.3) + (cai >= 1 && a > em + 0.05 ? tranco * 5 * (i % 2 ? 1 : -1) : 0)).setRotation(giro * (0.4 + 0.6 * p) + (lado > 0 ? (1 - p) * 9 : 0)).setScale(k * (1 + mola * 0.14), k * (1 - mola * 0.2));
-      if (c.cai === 'taxi') img.setOrigin(0.5, 0.94);
+      img.setVisible(cai > 0).setPosition(x + dx * larg + lado * (1 - p) * this.scale.width, chao - (1 - p) * h * (lado ? 0.12 : 1.3) + (cai >= 1 && a > em + 0.05 ? tranco * 5 * (i % 2 ? 1 : -1) : 0)).setRotation(giro * (0.4 + 0.6 * p) + (lado > 0 ? (1 - p) * 9 : 0) + (c.cai === 'cofre' ? (1 - p) * (i % 2 ? 2.4 : -2.4) : 0)).setScale(k * (1 + mola * 0.14), k * (1 - mola * 0.2));
+      img.setOrigin(0.5, 0.94);
     });
     if (!abriu) return;
     // O dinheiro sobe de cada cofre e cobre a tela.
@@ -543,6 +562,123 @@ export class Cinema extends Scene {
     else dela.setPosition(frente + larg * 0.3 + freou ** 1.4 * w * 0.8, y - alto * 0.32 - Math.abs(Math.sin(this.t * 0.02)) * 16 - Math.sin(freou * Math.PI) * h * 0.3).setRotation(0.45 + Math.sin(this.t * 0.02) * 0.14 + freou * 7);
   }
 
+  /** O "puf" de quem surge do nada: nasce, enche, abre em anel e some. vida vai de 0 a 1. */
+  private fumacinha(img: GameObjects.Image, vida: number, x: number, y: number, k: number) {
+    img.setVisible(vida >= 0 && vida < 1);
+    if (!img.visible) return;
+    this.peca(img, 'nuvem', 3 + [0.08, 0.17, 0.42, 0.6, 0.82, 2].findIndex((e) => vida < e));
+    img.setOrigin(0.5).setPosition(x, y).setScale(k * (0.9 + vida * 0.35)).setRotation(vida * 0.25);
+  }
+
+  /** sobe: a camera sai da praca, fura as nuvens e os cofres surgem um a um. desce: ficam parados, apontam para baixo e mergulham, com a camera junto. */
+  private pintaCeu({ c, pecas, tinta }: Cinema['vivas'][number], a: number) {
+    const [w, h] = [this.scale.width, this.scale.height];
+    const [fundo, ...resto] = pecas;
+    const desce = c.fase === 'desce';
+    const mergulha = desce ? Math.min(1, Math.max(0, (a - 0.3) / 0.7)) : 0;
+    const alto = desce ? 1 - anda(mergulha, 'acelera') : anda(Math.min(1, a / 0.36)); // 0 no chao, 1 la em cima
+    const chega = desce ? 1 : Math.max(0, (a - 0.3) / 0.7); // empurrao lento da camera para dentro do ceu
+    const k0 = Math.max((w * 1.04) / fundo.width, (h * 1.3) / fundo.height);
+    const zoom = desce ? 1 + anda(mergulha, 'acelera') * 0.5 : 1;
+    fundo.setOrigin(0.5, 0.97).setScale(k0 * zoom).setPosition(w / 2, h * 0.985 + (fundo.height * k0 - h) * alto * 0.97);
+    const g = tinta!.clear();
+    this.palco.moveAbove<GameObjects.GameObject>(tinta!, fundo);
+    CEU.forEach((o, i) => {
+      const [img, puf] = [resto[i * 2], resto[i * 2 + 1]];
+      const longe = 1 + (chega - 0.5) * 0.1 * o.z;
+      const px = w / 2 + (o.x - 0.5) * w * longe;
+      if (o.nuvem >= 0) {
+        // Cada nuvem tem a sua altura no ceu: as de perto cruzam a tela num instante.
+        // La em cima as de perto ficam embaixo, como um mar de nuvens, e deixam o ceu livre para os cofres.
+        const pousa = o.z > 0.62 ? 0.92 + o.z * 0.13 + (o.y - 0.7) * 0.1 : 0.62 + (o.y - 0.5) * 0.7 * longe;
+        const y = h * pousa + (alto - 1) * o.z * h * 2.6;
+        this.peca(img, 'nuvem', o.nuvem);
+        const lado = i % 2 ? -1 : 1;
+        img.setVisible(y > -h && y < h * 2).setOrigin(0.5).setPosition(px + lado * chega * o.z * 34, y).setScale(((h * 0.62) / 342) * o.z * lado, ((h * 0.62) / 342) * o.z).setAlpha(o.z > 1.3 ? 0.92 : 1);
+        return;
+      }
+      const vida = desce ? 1 : (a - o.em) / 0.12;
+      const u = ((h * 0.3) / 300) * o.z;
+      const vira = anda(Math.min(1, Math.max(0, (a - 0.12) / 0.16))) * (desce ? 1 : 0);
+      // No mergulho eles ganham da camera e somem para baixo, primeiro os de perto.
+      const some = Math.max(0, mergulha - 0.45) ** 2 * h * 4.2 * (0.5 + o.z);
+      const y = h * (0.5 + (o.y - 0.5) * 0.92 * longe) + Math.sin(this.total * 0.004 + i) * 7 * o.z * (1 - vira) - Math.sin(Math.min(1, vira) * Math.PI) * h * 0.05 + some;
+      const x = px + some * 0.3;
+      const nasce = anda(Math.min(1, Math.max(0, (vida - 0.2) / 0.25)), 'bate');
+      this.peca(img, 'cofre', i % 2 ? 1 : 0);
+      img.setVisible(nasce > 0).setOrigin(0.5, 0.56).setPosition(x + (mergulha ? Math.sin(this.t * 0.09 + i) * 3 * o.z : 0), y).setScale(u * (0.6 + 0.4 * nasce)).setRotation((((i * 37) % 10) / 10 - 0.5) * 0.7 * (1 - vira) - vira * 0.75);
+      if (!desce) this.fumacinha(puf, vida, x, y, u * 1.5);
+      if (mergulha > 0.05) for (const d of [-0.55, 0, 0.55]) g.lineStyle(2 + 3 * o.z, 0xffffff, 0.55 * Math.min(1, mergulha * 3)).lineBetween(x + d * u * 230, y - u * 130, x + d * u * 230 - h * 0.12 * o.z, y - u * 130 - h * 0.5 * o.z);
+    });
+  }
+
+  /** Descem todos juntos na diagonal, como chuva de kunai; quietos no chao; e abrem em onda. */
+  private pintaSaraivada({ pecas, tinta }: Cinema['vivas'][number], a: number) {
+    const [w, h] = [this.scale.width, this.scale.height];
+    const g = tinta!.clear();
+    const { desce, bate, fim, abre } = SARAIVA;
+    // A sombra cresce em volta dela antes do primeiro.
+    if (a < bate) for (const f of [1, 0.75, 0.5]) g.fillStyle(0x0a0612, 0.2).fillEllipse(w / 2, h * 0.87, w * 0.7 * f * (a / bate), h * 0.2 * f * (a / bate));
+    this.palco.moveBelow<GameObjects.GameObject>(tinta!, pecas[0]);
+    pecas.forEach((img, i) => {
+      const { x, y, tam, vez, sorte } = COFRES[i];
+      const chega = bate + vez * (fim - bate);
+      const p = Math.min(1, Math.max(0, (a - (chega - (bate - desce))) / (bate - desce))) ** 1.7;
+      const caiu = a >= chega;
+      const mola = caiu ? Math.max(0, 1 - (a - chega) / 0.03) : 0;
+      const quando = abre + Math.abs(x - 0.5) * 0.14 + sorte * 0.03;
+      const abriu = a >= quando;
+      const pula = abriu ? Math.max(0, 1 - (a - quando) / 0.05) : 0;
+      // Um tremor antes da porta estourar.
+      const treme = caiu && !abriu ? Math.max(0, (a - (quando - 0.07)) / 0.07) * Math.sin(this.t * 0.1 + i) * 0.05 : 0;
+      this.peca(img, 'cofre', abriu ? 3 : caiu ? 2 : i % 3 ? 0 : 1);
+      const [cx, cy] = [(x - 0.26) * w, (-0.35 - sorte * 0.3) * h];
+      const [px, py] = [cx + (x * w - cx) * p, cy + (y * h - cy) * p - Math.sin(pula * Math.PI) * 26];
+      const k = ((h * 0.2) / 300) * tam * (0.66 + 0.34 * p);
+      img.setVisible(p > 0).setOrigin(0.5, 0.94).setPosition(px, py).setRotation(caiu ? (sorte - 0.5) * 0.3 + treme : -0.5 + (sorte - 0.5) * 0.4)
+        .setScale(k * (1 + mola * 0.2 + pula * 0.16), k * (1 - mola * 0.25 + pula * 0.1));
+      if (p > 0.02 && !caiu) for (const d of [-0.5, 0, 0.5]) {
+        const [vx, vy] = [px - cx, py - cy];
+        g.lineStyle(4, 0xffffff, 0.5).lineBetween(px + d * k * 300, py - k * 160, px + d * k * 300 - vx * 0.55, py - k * 160 - vy * 0.55);
+      }
+      if (mola > 0) g.fillStyle(0xf0dcb8, mola * 0.8).fillEllipse(px, py, k * 300 * (2.2 - mola), k * 90 * (1.6 - mola * 0.5));
+    });
+  }
+
+  /** De cada cofre aberto jorra dinheiro; o monte sobe e ela sai la no alto. */
+  private pintaDinheiro({ pecas }: Cinema['vivas'][number], a: number) {
+    const [w, h] = [this.scale.width, this.scale.height];
+    const [dela, monte, ultimo, puf, ...voam] = pecas;
+    const jorra = Math.max(0, (a - SARAIVA.abre) / (1 - SARAIVA.abre));
+    const enche = anda(Math.min(1, Math.max(0, (jorra - 0.24) / 0.2)), 'bate');
+    this.peca(monte, 'cofre', 10);
+    const m = (w * 0.8) / 412;
+    monte.setVisible(enche > 0).setOrigin(0.5, 0.94).setPosition(w / 2, h - this.faixa + 24 + (1 - enche) * h * 0.55).setScale(m, m * 0.36);
+    const sai = anda(Math.min(1, Math.max(0, (jorra - 0.36) / 0.1)), 'bate');
+    const e = (h * 0.36) / 340;
+    dela.setVisible(sai > 0).setScale(-e, e).setPosition(w / 2, monte.y - 206 * m * 0.36 * 0.72 + (1 - sai) * h * 0.4).setRotation(Math.sin(this.t * 0.012) * 0.08);
+    // Acabou? Nao: puf, mais um, bem em cima dela.
+    const { atrasado, cabeca } = SARAIVA;
+    const topo = dela.y - h * 0.3;
+    const cai = Math.min(1, Math.max(0, (a - (cabeca - 0.035)) / 0.035)) ** 2;
+    const mola = a >= cabeca ? Math.max(0, 1 - (a - cabeca) / 0.04) : 0;
+    const u = (h * 0.24) / 300;
+    this.peca(ultimo, 'cofre', a >= cabeca ? 2 : 1);
+    ultimo.setVisible(a > atrasado + 0.025).setOrigin(0.5, 0.94).setPosition(w / 2, h * 0.27 + Math.sin(this.t * 0.006) * 4 * (1 - cai) + (topo + h * 0.16 - h * 0.27) * cai).setScale(u * (1 + mola * 0.2), u * (1 - mola * 0.2)).setRotation(a >= cabeca ? -0.1 : 0);
+    if (a >= cabeca) dela.setScale(-e * (1.18 + mola * 0.2), e * (0.52 - mola * 0.12));
+    this.fumacinha(puf, (a - atrasado) / 0.09, w / 2, h * 0.27 - u * 140, u * 1.5);
+    voam.forEach((img, i) => {
+      const [r1, r2, r3] = [((i * 61) % 97) / 97, ((i * 37) % 89) / 89, ((i * 23) % 71) / 71];
+      const { x, y } = COFRES[(i * 7) % COFRES.length];
+      const vida = (jorra - Math.abs(x - 0.5) * 0.15 - r1 * 0.22) / 0.27;
+      const perto = i % 11 === 0 ? 1.9 : 0.5 + r2 * 0.6; // umas passam coladas na camera
+      this.peca(img, 'cofre', i % 5 === 0 ? 7 : i % 2 ? 8 : 9);
+      const k = (h / 720) * 0.5 * perto * Math.min(1, 0.3 + vida * 2);
+      img.setVisible(vida > 0 && vida < 1.5).setOrigin(0.5, 0.72).setScale(k * (i % 5 && i % 2 ? Math.cos(this.t * 0.006 + i) : 1), k)
+        .setPosition((x + (r3 - 0.5) * vida * 0.5) * w, (y - 0.08 - vida * (0.85 + r2 * 0.5) + vida * vida * 0.6) * h).setRotation(vida * (r1 - 0.5) * 9);
+    });
+  }
+
   /** Uma bola de fogo so, desenhada em etapas, e os pedacos vindo para a camera. */
   private pintaExplosao({ pecas }: Cinema['vivas'][number], a: number, x: number, y: number, alto: number) {
     const [w, h] = [this.scale.width, this.scale.height];
@@ -567,6 +703,7 @@ export class Cinema extends Scene {
     const g = tinta!.clear();
     const s = this.t / 1000;
     const forca = c.alfa ? c.alfa[0] + (c.alfa[1] - c.alfa[0]) * a : 1;
+    const [ox, oy] = [c.x?.[0] ?? 0.5, c.y?.[0] ?? 0.55];
     const f = this.vivas.find((o) => o.c.tipo === 'imagem')?.pecas[0];
     if (c.clima === 'farois' && f) {
       const abre = anda(a, c.curva) * forca;
@@ -596,7 +733,7 @@ export class Cinema extends Scene {
         const ang = i * 2.4;
         const longe = (1 - (1 - vida) ** 2) * (0.25 + r2 * 0.6) * w;
         const tam = (3 + r1 * 11) * (0.5 + vida);
-        g.fillStyle([0xffd23f, 0xff8a1f, 0xfff1b0][i % 3], (1 - vida) * forca).fillRect(w / 2 + Math.cos(ang) * longe, h * 0.55 + Math.sin(ang) * longe * 0.7 + vida * vida * h * 0.16, tam, tam);
+        g.fillStyle([0xffd23f, 0xff8a1f, 0xfff1b0][i % 3], (1 - vida) * forca).fillRect(w * ox + Math.cos(ang) * longe, h * oy + Math.sin(ang) * longe * 0.7 + vida * vida * h * 0.16, tam, tam);
       }
     }
   }
@@ -766,7 +903,8 @@ export class Cinema extends Scene {
     const v = (d: DeAte | undefined, padrao: number, k = suave) => (d ? d[0] + (d[1] - d[0]) * k : padrao);
     const pancada = p.camadas.some((c) => c.tipo === 'carimbo' || c.tipo === 'desaba') && a >= BATE ? Math.max(0, 1 - (a - BATE) / 0.16) * 26 : 0;
     const choque = p.congela && this.gelo >= p.congela.dura ? Math.max(0, 1 - (this.t - p.congela.em) / 420) ** 2 * 34 : 0;
-    const treme = this.gelo && !choque ? 0 : v(p.tremor, 0, a) + pancada + choque;
+    const saraiva = p.camadas.some((c) => c.tipo === 'saraivada') && a > SARAIVA.bate && a < SARAIVA.fim + 0.03 ? 15 : p.camadas.some((c) => c.tipo === 'dinheiro') && a > SARAIVA.cabeca && a < SARAIVA.cabeca + 0.04 ? 18 : 0;
+    const treme = this.gelo && !choque ? 0 : v(p.tremor, 0, a) + pancada + choque + saraiva;
     const s = () => (Math.random() - 0.5) * 2 * treme;
     this.pintaCamera(p, a, s(), s());
 
@@ -804,6 +942,18 @@ export class Cinema extends Scene {
       }
       if (c.tipo === 'frota') {
         this.pintaFrota(viva, a, v(c.x, 0.6) * w, v(c.y, 0.86) * h, v(c.zoom, 0.3) * h);
+        continue;
+      }
+      if (c.tipo === 'ceu') {
+        this.pintaCeu(viva, a);
+        continue;
+      }
+      if (c.tipo === 'saraivada') {
+        this.pintaSaraivada(viva, a);
+        continue;
+      }
+      if (c.tipo === 'dinheiro') {
+        this.pintaDinheiro(viva, a);
         continue;
       }
       if (c.tipo === 'explosao') {

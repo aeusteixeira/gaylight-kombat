@@ -20,12 +20,14 @@ export interface Camada {
    *  carimbo: desce, bate e deixa `linhas` escrito.
    *  chuva: `cai` despenca do ceu em cima do ponto x, y e empilha; com `abre`, os cofres abrem e jorram dinheiro.
    *  frota: a adversaria na rua (`imagem`) e o bando de taxis chegando junto; o da frente leva ela no capo e a camera corre atras.
+   *  ceu: `imagem` bem alta, com nuvens e cofres em varias distancias; `fase` diz se a camera sobe e eles surgem, ou se mergulham.
+   *  saraivada: os cofres chegam todos juntos ao chao e abrem. dinheiro: o que jorra deles, ela saindo do monte, e o cofre atrasado.
    *  explosao: a bola de fogo crescendo no ponto x, y, com os pedacos de assets/cenas/pecas/taxi.png voando.
    *  app: a tela do celular com a corrida sendo avaliada, uma estrela por vez.
    *  clima: chuva, faiscas ou riscos na frente da camera, ou os farois de `pontos` acendendo na primeira imagem.
    *  faixa: apresentacao do supremo: a cara dela cruza a tela numa faixa, com `linhas[0]` do lado.
    *  broto: a semente cai na cabeca dela e nasce uma folhinha. planta: o vaso com a cara dela. */
-  tipo: 'imagem' | 'adversaria' | 'tunel' | 'folhas' | 'olhar' | 'mandala' | 'medo' | 'broto' | 'planta' | 'pauta' | 'copos' | 'relogio' | 'carimbo' | 'textao' | 'objeto' | 'menu' | 'apaga' | 'barra' | 'desaba' | 'olhos' | 'chuva' | 'frota' | 'explosao' | 'app' | 'clima' | 'faixa';
+  tipo: 'imagem' | 'adversaria' | 'tunel' | 'folhas' | 'olhar' | 'mandala' | 'medo' | 'broto' | 'planta' | 'pauta' | 'copos' | 'relogio' | 'carimbo' | 'textao' | 'objeto' | 'menu' | 'apaga' | 'barra' | 'desaba' | 'olhos' | 'chuva' | 'frota' | 'explosao' | 'ceu' | 'saraivada' | 'dinheiro' | 'app' | 'clima' | 'faixa';
   imagem?: string;
   /** imagem: o que nao pode ser cortado em tela larga. 0 guarda o topo, 1 a base; sem isso, corta igual. */
   foco?: number;
@@ -34,6 +36,8 @@ export interface Camada {
    *  faixa: o ponto da imagem que fica no meio da faixa. */
   peca?: [number, number];
   curva?: Curva; // imagem
+  /** faiscas e riscos: saem de x, y. */
+  fase?: 'sobe' | 'desce'; // ceu
   clima?: 'chuva' | 'faiscas' | 'riscos' | 'farois';
   pontos?: [number, number][]; // farois: onde ficam, em fracao da primeira imagem
   pose?: Pose; // da adversaria
