@@ -12,7 +12,6 @@ import { Boneco } from '../luta/boneco';
 import { Controles } from '../luta/controles';
 import { Lutadora, separa } from '../luta/lutadora';
 import { Magias } from '../luta/magias';
-import { Frota } from './frota';
 import { type Modo, Treino } from '../luta/treino';
 import { type Enfeite, criaEnfeite } from '../arte/formas';
 import { tocaMusica } from '../som/musicas';
@@ -47,10 +46,8 @@ export class Luta extends Scene {
   private revanche = false;
   private lixeira: GameObjects.Image | null = null; // o que ficou no lugar dela, quando nao e o vaso
   private enfeite: Enfeite | null = null;
-  private frota: Frota | null = null;
   private ato = 0; // o ultimo anunciado
   private seloTexto!: GameObjects.Text;
-  private etiqueta!: GameObjects.Text;
   private calaForma: ((segundos?: number) => void) | null = null;
   private show: Lutadora | null = null;
   private holofote!: GameObjects.Graphics;
@@ -93,7 +90,6 @@ export class Luta extends Scene {
     this.bichos = [];
     this.show = null;
     this.enfeite = null;
-    this.frota = null;
     this.ato = -1;
     this.calaForma = null;
     this.orelhas = [];
@@ -166,7 +162,6 @@ export class Luta extends Scene {
     this.poca = this.add.graphics().setDepth(4).setPosition(0, CHAO + 6);
     const carimbo = this.add.text(0, 0, 'APROVADO', { fontFamily: '"Press Start 2P"', fontSize: '24px', color: '#2a5bd7', stroke: '#fff1d6', strokeThickness: 6 }).setOrigin(0.5);
     this.seloTexto = carimbo;
-    this.etiqueta = this.add.text(0, 0, 'VENDIDO', { fontFamily: '"Press Start 2P"', fontSize: '15px', color: '#150a1e', backgroundColor: '#ffd23f', padding: { x: 9, y: 8 } }).setOrigin(0.5).setDepth(15).setVisible(false);
     this.selo = this.add.container(0, 0, [this.add.graphics().lineStyle(12, 0xfff1d6).strokeRect(-114, -26, 228, 52).lineStyle(6, 0x2a5bd7).strokeRect(-114, -26, 228, 52), carimbo]).setDepth(15).setVisible(false);
     this.baloes = [0, 1].map(() => {
       const fundo = this.add.graphics();
@@ -333,47 +328,14 @@ export class Luta extends Scene {
     });
   }
 
-  /** A Soriri chama o taxi. A luta para e a sequencia manda nas duas. */
+  /** A Soriri chama a frota: a cena inteira e o ataque, e a outra volta caindo do ceu. */
   private chamaFrota(quem: Lutadora, em: Lutadora) {
     if (em.fora || em.estado === 'zonza') return; // espera a outra ficar de pe
     quem.usouForma = !this.semRecarga;
-    quem.barra = 0;
-    this.combo = 0;
+    quem.golpe = quem.especial = null;
+    quem.mana = quem.p.frota!;
     this.magias.dissolve();
-    for (const l of [quem, em]) {
-      l.golpe = l.especial = l.cura = null;
-      l.vx = l.andando = 0;
-      l.muda('livre');
-    }
-    const i = this.lutadoras.indexOf(quem);
-    this.abreCinema(quem.p.frota!.cena, quem, em, () => (this.frota = new Frota({
-      cena: this, quem, em, dela: this.bonecos[i], outra: this.bonecos[1 - i],
-      fala: (l, s, ms) => this.fala(l, s, ms),
-      grita: (s, x, y, tam, cor) => this.grita(s, x, y, tam, cor),
-      estoura: (x, y, tam) => {
-        this.estoura(x, y, tam, 24);
-        this.particulas.faisca.explode(12, x, y);
-      },
-      poeira: (x, y, n) => this.particulas.poeira.explode(n, x, y),
-      treme: (n) => (this.tremor = Math.max(this.tremor, n)),
-    }, quem.p.frota!.dano)));
-  }
-
-  private passoFrota() {
-    const f = this.frota!;
-    const [a, b] = this.lutadoras;
-    for (const c of this.controles.comandos) c.apertos.length = 0;
-    const acabou = f.passo();
-    if (f.explodiu) for (const l of [a, b]) if (l.estado === 'caida') {
-      l.t++;
-      l.x = Math.max(-PAREDE, Math.min(PAREDE, l.x + (l.vx = l.t < 34 ? l.lado * -8 : 0)));
-    }
-    this.bonecos.forEach((x) => x.passo(false));
-    this.magias.passo();
-    if (!acabou) return;
-    this.frota = null;
-    const caida = [a, b].find((l) => l.estado === 'caida');
-    if (caida && caida.vida <= 0) this.termina(caida === b ? a : b);
+    this.comecaCena(quem, em);
   }
 
   /** Atos da peca, e a Velha Fumaca sumindo para aparecer atras. */
@@ -495,7 +457,6 @@ export class Luta extends Scene {
           em.y = em.yAntes = TORRADA.alto;
         }
         em.cansada = m.depois === 'cansa';
-        if (m.compra) em.vendida = m.compra;
         if (m.rouba && em.vida > m.dano) {
           quem.vida = Math.min(quem.p.vida, quem.vida + m.rouba);
           this.time.delayedCall(250, () => this.grita(`+${m.rouba}`, quem.x, CHAO - 430, 0.7, '#8df04a'));
@@ -655,9 +616,6 @@ export class Luta extends Scene {
     const carimbada = this.lutadoras.find((l) => l.estado === 'carimbada');
     this.selo.setVisible(!!carimbada && this.lutadoras.some((l) => l !== carimbada && l.mana?.depois === 'carimba'));
     if (carimbada) this.selo.setPosition(carimbada.x, CHAO - (carimbada.t < CARIMBADA.solta ? 40 : 165) - carimbada.p.flutua).setRotation(-0.13);
-    const vendida = this.lutadoras.find((l) => l.vendida > 0 && !l.fora && l.estado !== 'zonza');
-    this.etiqueta.setVisible(!!vendida);
-    if (vendida) this.etiqueta.setPosition(vendida.x - vendida.lado * (vendida.p.largura + 12), CHAO - vendida.y - vendida.p.flutua - vendida.p.altura * 0.55).setRotation(Math.sin(agora * 0.005) * 0.14);
     this.olhinhos.clear();
     this.lutadoras.forEach((l, i) => {
       const sentada = l.estado === 'viagem';
@@ -737,7 +695,6 @@ export class Luta extends Scene {
     if (this.entrada) return this.passoEntrada();
     const [a, b] = this.lutadoras;
     this.controles.le();
-    if (this.frota) return this.passoFrota();
     const [ca, cb] = this.controles.comandos;
     if (this.semRecarga) {
       a.recargas = [0, 0, 0];
@@ -799,7 +756,6 @@ export class Luta extends Scene {
       }
       if (l.divina > 0) this.passoForma(l, outra);
       if (l.estado === 'mana' && l.t === 1) tocaDe(l.p.id, l.mana?.som ?? 'maraca');
-      if (l.vendida > 0) l.vendida--;
       if (l.buscando) {
         const rastro = l.p.material === 'folha' ? this.fumaca : this.particulas[l.p.material];
         if (l.t % 3 === 0) rastro.explode(1, l.x - l.lado * 80, CHAO - 160 - Math.random() * 90);
@@ -832,27 +788,11 @@ export class Luta extends Scene {
 
   /** `voando`: o golpe chegou sozinho (onca), nao pela mao de quem bate. */
   private bate(quem: Lutadora, em: Lutadora, g: Golpe, voando?: { x: number; y: number; lado: 1 | -1 }) {
-    if (em.esperando && g !== quem.p.forma?.clarao) {
-      // Ela entendeu outra coisa: o golpe volta em dobro.
-      const m = em.mana!;
-      quem.acertou = true;
-      em.mana = { ...m, dano: Math.min(m.contra!.teto, Math.max(m.dano, g.dano * 2)) };
+    if (em.revida && g !== quem.p.forma?.clarao) {
+      // Bateram nela bem na hora do mal-entendido: a cena vem do mesmo jeito, e mais forte.
+      em.mana = { ...em.mana!, dano: em.mana!.revida! };
       this.magias.dissolve();
       this.comecaCena(em, quem);
-      return;
-    }
-    if (quem.vendida > 0 && g !== quem.p.forma?.clarao) {
-      // Este golpe ja tem dona. Nunca derruba: sobra um fiapo.
-      quem.vendida = 0;
-      quem.acertou = true;
-      quem.vida = Math.max(1, quem.vida - g.dano);
-      this.bonecos[this.lutadoras.indexOf(quem)].leva(false, false);
-      this.pausa = 8;
-      this.tremor = Math.max(this.tremor, 8);
-      this.estoura(quem.x, CHAO - 230, 0.9, 11);
-      this.grita('VENDIDO!', quem.x, CHAO - 430, 0.8, '#ffd23f');
-      toca('pancada');
-      this.fala(em, 'ESSE GOLPE É MEU. COMPREI.', 1300);
       return;
     }
     const forte = g.empurrao >= FLUIDEZ.forte;

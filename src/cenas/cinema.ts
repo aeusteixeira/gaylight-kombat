@@ -1,12 +1,12 @@
 import { type FX, type GameObjects, Scene } from 'phaser';
 import { type Pose, imagemDoEfeito, preparaFolha, quadrosDaPose } from '../arte/folhas';
 import { CENAS, type IdDaCena } from '../config/cenas';
-import type { Camada, Cena, DeAte, Plano } from '../config/cenas/tipos';
+import type { Camada, Cena, Curva, DeAte, Plano } from '../config/cenas/tipos';
 import type { Personagem } from '../config/personagens';
 import { medoDe } from '../config/medos';
 import { pintaOlho } from '../arte/olhos';
 import { tocaMusica } from '../som/musicas';
-import { tocaDe } from '../som/som';
+import { silencia, toca, tocaDe } from '../som/som';
 
 const FONTE = '"Press Start 2P"';
 const FAIXA = 84; // altura padrao das faixas pretas
@@ -95,6 +95,15 @@ const COPOS = (() => {
   lugares.forEach((l, i) => (l.em = primeiros.includes(l) ? [0.06, 0.2, 0.26][primeiros.indexOf(l)] : 0.38 + (((i * 11) % 31) / 31) * 0.5));
   return lugares;
 })();
+/** Chuva: onde cada peca pousa (em larguras dela), em que altura da pilha, quando e com que giro. A primeira e a certeira. */
+const PILHA = [[0, 0, 0.1, 0.03], [-1.15, 0, 0.17, -0.1], [1.2, 0, 0.23, 0.12], [-0.55, 0.78, 0.3, 0.14], [0.6, 0.8, 0.35, -0.12], [-2.3, 0, 0.39, 0.08], [2.35, 0, 0.42, -0.06], [0.05, 1.56, 0.46, 0.05], [-1.7, 0.76, 0.5, -0.16], [1.75, 0.78, 0.53, 0.16], [-0.6, 2.2, 0.57, -0.2], [0.62, 2.25, 0.6, 0.2]];
+const anda = (a: number, curva: Curva = 'suave') => (curva === 'bate' ? 1 - (1 - a) ** 4 : curva === 'acelera' ? a ** 2.6 : a * a * (3 - 2 * a));
+const BORRAO = 130; // ms
+const PECAS = { taxi: [4, 3], explosao: [3, 2] } as const; // colunas e linhas de cada folha de pecas
+/** Frota: o lugar de cada taxi atras do primeiro (em larguras) e a faixa da rua (-1 no fundo, 1 na frente). Ja na ordem de pintar, menos o primeiro. */
+const BANDO = [[0, 0], [-0.55, -1], [-1.75, -1], [-2.95, -1], [-1.2, 0], [-2.35, 0], [-0.62, 1], [-1.85, 1], [-3, 1]];
+/** Explosao: casa da folha, para onde vai (em telas), quanto sobe, tamanho e giro. */
+const DESTROCOS = [[5, -0.42, 0.85, 1.05, -2.2], [7, 0.4, 0.95, 1.05, 2.6], [6, -0.2, 1.1, 0.8, 4], [0, 0.2, 1.15, 0.75, -4.4], [8, -0.55, 0.6, 1.2, 9], [8, 0.3, 0.75, 0.9, -8], [9, 0.55, 0.55, 1.4, 6], [10, -0.08, 1.25, 1.1, -5], [8, -0.3, 0.95, 0.7, 7], [9, -0.12, 0.7, 0.9, -7]];
 const BATE = 0.3; // carimbo: parte do plano em que ele encosta
 
 /** Pede as imagens de uma cena. A luta chama antes, para a cena entrar sem espera. */
@@ -105,6 +114,7 @@ export function carregaCena(cena: Scene, id: IdDaCena, ela: string) {
     if (nome) carregaImagem(cena, nome);
     if (c.tipo === 'planta') carregaImagem(cena, `caras/${ela}`);
     if (c.tipo === 'copos') carregaImagem(cena, 'objetos/copo2');
+    if (c.tipo === 'frota' || c.tipo === 'explosao') for (const n of ['taxi', 'explosao']) carregaImagem(cena, `pecas/${n}`);
   }
 }
 
@@ -126,6 +136,10 @@ export class Cinema extends Scene {
   private t = 0;
   private total = 0;
   private saindo = 0;
+  private calou = false;
+  private gelo = 0; // ms ja parados no impacto deste plano
+  private frente!: GameObjects.Graphics;
+  private atras!: GameObjects.Graphics;
   private tocados = 0;
   private calaMusica: ((segundos?: number) => void) | null = null;
   private palco!: GameObjects.Container;
@@ -157,8 +171,10 @@ export class Cinema extends Scene {
     this.t = this.total = this.saindo = 0;
     this.vivas = [];
     this.fundo = this.add.rectangle(w / 2, h / 2, w * 1.2, h * 1.2, 0x000000).setAlpha(0);
+    this.atras = this.add.graphics();
     this.palco = this.add.container(0, 0);
     this.veu = this.add.rectangle(w / 2, h / 2, w * 1.2, h * 1.2, 0x000000).setAlpha(0);
+    this.frente = this.add.graphics();
     this.faixas = [0, 1].map(() => this.add.rectangle(w / 2, 0, w * 1.2, h, 0x000000));
     this.texto = this.add.text(w / 2, h - this.faixa - 58, '', { fontFamily: FONTE, fontSize: '46px', color: this.roteiro.texto?.cor ?? '#d8ff9a', stroke: this.roteiro.texto?.contorno ?? '#0b2413', strokeThickness: 14 }).setOrigin(0.5);
     this.titulo = this.add.text(w / 2, h * 0.36, '', { fontFamily: FONTE, fontSize: '104px', color: '#ff3b3b', stroke: '#1a0408', strokeThickness: 26 }).setOrigin(0.5);
@@ -175,25 +191,30 @@ export class Cinema extends Scene {
 
   private proximo() {
     this.plano++;
-    this.t = this.tocados = 0;
+    this.t = this.tocados = this.gelo = 0;
     this.palco.removeAll(true);
     this.vivas = [];
     const p = this.roteiro.planos[this.plano];
     if (!p) return this.acaba();
-    this.fundo.setFillStyle(p.fundo ?? 0x000000).setAlpha(1);
+    this.fundo.setFillStyle(p.fundo ?? 0x000000).setAlpha(1 - (p.luta ?? 0));
+    this.calou = false;
     this.texto.setText(p.texto ?? '').setFontSize(p.textoEm?.tam ?? ((p.texto?.length ?? 0) > 20 ? 34 : 46));
     this.titulo.setText(p.titulo ?? '');
     for (const c of p.camadas) {
-      const quantas = c.tipo === 'tunel' ? 26 : c.tipo === 'folhas' ? 16 : c.tipo === 'mandala' || c.tipo === 'medo' || c.tipo === 'desaba' ? 2 : c.tipo === 'planta' ? 4 : c.tipo === 'copos' ? COPOS.length : ['olhos', 'broto', 'textao', 'pauta', 'relogio', 'menu', 'barra'].includes(c.tipo) ? 0 : 1;
+      const quantas = c.tipo === 'tunel' ? 26 : c.tipo === 'folhas' ? 16 : c.tipo === 'mandala' || c.tipo === 'medo' || c.tipo === 'desaba' ? 2 : c.tipo === 'planta' ? 4 : c.tipo === 'copos' ? COPOS.length : c.tipo === 'chuva' ? PILHA.length : c.tipo === 'frota' ? BANDO.length + 3 : c.tipo === 'explosao' ? DESTROCOS.length + 1 : ['olhos', 'broto', 'textao', 'pauta', 'relogio', 'menu', 'barra', 'app', 'clima'].includes(c.tipo) ? 0 : 1;
       const pecas: GameObjects.Image[] = [];
       for (let i = 0; i < quantas; i++) {
         const img = this.criaPeca(c, i);
         if (img) pecas.push(img);
       }
       this.palco.add(pecas);
+      if (c.tipo === 'frota') {
+        // Faixa do fundo, o primeiro com ela no capo, e a faixa da frente por cima.
+        for (const n of [4, 5, 6, 7, 8, 3, 2, 9, 10, 11]) this.palco.bringToTop(pecas[n]);
+      }
       const viva: Cinema['vivas'][number] = { c, pecas, sorte: pecas.map(() => Math.random()) };
       if (c.tipo === 'mandala') viva.matiz = pecas[0]?.preFX?.addColorMatrix();
-      if (['olhar', 'broto', 'planta', 'pauta', 'relogio', 'carimbo', 'apaga', 'barra', 'desaba', 'olhos'].includes(c.tipo)) this.palco.add((viva.tinta = this.add.graphics()));
+      if (['olhar', 'broto', 'planta', 'pauta', 'relogio', 'carimbo', 'apaga', 'barra', 'desaba', 'olhos', 'chuva', 'app', 'clima', 'faixa'].includes(c.tipo)) this.palco.add((viva.tinta = this.add.graphics()));
       const placa = c.tipo === 'medo' ? medoDe(this.pedido.ela.id).placa : undefined;
       if (placa) this.palco.add((viva.placa = this.add.text(0, 0, placa.linhas.join('\n'), { fontFamily: FONTE, fontSize: '40px', color: placa.cor, align: 'center', lineSpacing: 14 }).setOrigin(0.5)));
       const letra = (texto: string, tam: number, cor: string) => {
@@ -209,6 +230,15 @@ export class Cinema extends Scene {
       if (c.tipo === 'textao') viva.placa = letra('', 40, '#fff1d6').setStroke('#7a1f6a', 10).setLineSpacing(16);
       if (c.tipo === 'objeto' && c.placaEm) viva.placa = letra((c.linhas ?? []).join('\n'), 30, '#2a1020').setOrigin(0.5).setAlign('center').setLineSpacing(8);
       if (c.tipo === 'menu') viva.placa = letra('', c.conta ? 64 : 30, c.conta ? '#ff6a3a' : '#ffffff').setOrigin(0.5).setStroke(c.conta ? '#1a0608' : '#0a1a4a', c.conta ? 16 : 10);
+      if (c.clima === 'farois') viva.tinta!.setBlendMode('ADD');
+      if (c.tipo === 'faixa') {
+        this.palco.sendToBack(viva.tinta!);
+        viva.placa = letra(c.linhas?.[0] ?? '', 76, '#ffd23f').setOrigin(0.5).setStroke('#1a0a26', 22);
+      }
+      if (c.tipo === 'app') {
+        viva.topo = letra(c.linhas?.[0] ?? '', 21, '#150a1e').setOrigin(0.5);
+        viva.placa = letra(c.linhas?.[1] ?? '', 20, '#150a1e').setOrigin(0.5);
+      }
       if (c.tipo === 'relogio') viva.placa = letra('', 64, '#ff5a4a').setOrigin(0.5);
       if (c.tipo === 'carimbo') {
         viva.placa = letra(c.linhas?.[0] ?? '', 58, '#2a5bd7').setOrigin(0.5).setStroke('#fff1d6', 12);
@@ -225,7 +255,7 @@ export class Cinema extends Scene {
     if (c.tipo === 'medo' && i === 1) return medoDe(this.pedido.ela.id).reflexo ? this.recorte('parada') : null;
     if (c.tipo === 'desaba') return i && this.textures.exists(chave) ? this.add.image(0, 0, chave).setOrigin(0.5, 1).setVisible(false) : i ? null : this.recorte('parada');
     if (c.tipo === 'olhar' && !this.textures.exists(chave)) return this.recorte('parada');
-    if (['imagem', 'objeto', 'mandala', 'olhar', 'medo', 'carimbo'].includes(c.tipo)) {
+    if (['imagem', 'faixa', 'objeto', 'mandala', 'olhar', 'medo', 'carimbo'].includes(c.tipo)) {
       return this.textures.exists(chave) ? this.add.image(0, 0, chave) : null; // sem a arte, fica o fundo liso
     }
     if (c.tipo === 'adversaria') {
@@ -239,6 +269,10 @@ export class Cinema extends Scene {
       }
       return this.recorte(c.pose ?? 'parada', c.propria ? this.pedido.eu : ela);
     }
+    if (c.tipo === 'frota' && i < 2) return this.add.image(0, 0, chave);
+    if (c.tipo === 'frota' && i === 2) return this.recorte('parada');
+    if (c.tipo === 'frota' || c.tipo === 'explosao') return this.add.image(0, 0, chaveDe('pecas/taxi')).setVisible(false);
+    if (c.tipo === 'chuva') return this.add.image(0, 0, ...imagemDoEfeito(this, 'soriri', `${c.cai ?? 'taxi'}1`)).setOrigin(0.5, 1).setVisible(false);
     if (c.tipo === 'folhas') return this.add.image(0, 0, 'folha');
     if (c.tipo === 'apaga') return this.recorte('apanha');
     if (c.tipo === 'copos') {
@@ -414,6 +448,240 @@ export class Cinema extends Scene {
     }
   }
 
+  private figura(img: GameObjects.Image, nome: string) {
+    const [t, q] = imagemDoEfeito(this, 'soriri', nome);
+    if (img.frame.name !== q) img.setTexture(t, q);
+  }
+
+  /** Despenca um atras do outro, cada um com a sua pancada, e a pilha treme inteira. */
+  private pintaChuva({ c, pecas, tinta }: Cinema['vivas'][number], a: number, x: number, y: number, alto: number) {
+    const h = this.scale.height;
+    const g = tinta!.clear();
+    const abriu = c.abre !== undefined ? Math.max(0, a - c.abre) : 0;
+    let tranco = 0;
+    for (const [, , em] of PILHA) if (a >= em) tranco = Math.max(tranco, 1 - (a - em) / 0.05);
+    pecas.forEach((img, i) => {
+      const [dx, dy, em, giro] = PILHA[i];
+      const cai = (a - em + 0.17) / 0.17; // varios no ar ao mesmo tempo
+      const abre = abriu > i * 0.008;
+      const lado = c.cai === 'taxi' ? [0, -1, 1][i % 3] : 0; // taxi vem do ceu e dos dois lados
+      if (c.cai === 'taxi') this.peca(img, 'taxi', cai >= 1 ? [6, 0, 5, 6, 0][i % 5] : lado ? (lado > 0 ? 5 : 0) : 4); // da direita vem capotando: espelhado, o 69 sairia ao contrario
+      else this.figura(img, `cofre${abre ? (Math.floor(this.t / 130 + i) % 2 ? 4 : 3) : cai >= 1 ? 2 : 1}`);
+      const k = (alto / (c.cai === 'taxi' ? 215 : img.getData('alto') ?? img.setData('alto', img.height).height)) * (abre ? 1.04 : 1);
+      const larg = alto * (c.cai === 'taxi' ? 1.3 : 1.02);
+      const p = Math.min(1, Math.max(0, cai)) ** 2;
+      const mola = cai >= 1 ? Math.max(0, 1 - (a - em) / 0.05) : 0;
+      const chao = y - dy * alto;
+      img.setVisible(cai > 0).setPosition(x + dx * larg + lado * (1 - p) * this.scale.width, chao - (1 - p) * h * (lado ? 0.12 : 1.3) + (cai >= 1 && a > em + 0.05 ? tranco * 5 * (i % 2 ? 1 : -1) : 0)).setRotation(giro * (0.4 + 0.6 * p) + (lado > 0 ? (1 - p) * 9 : 0)).setScale(k * (1 + mola * 0.14), k * (1 - mola * 0.2));
+      if (c.cai === 'taxi') img.setOrigin(0.5, 0.94);
+    });
+    if (!abriu) return;
+    // O dinheiro sobe de cada cofre e cobre a tela.
+    for (let i = 0; i < 120; i++) {
+      const vida = abriu / 0.3 - ((i * 13) % 100) / 100;
+      if (vida <= 0) continue;
+      const [dx, dy] = PILHA[i % PILHA.length];
+      const lado = ((i * 37) % 100) / 100 - 0.5;
+      const bx = x + dx * alto + lado * vida * h * 1.1;
+      const by = y - (dy + 0.6) * alto - vida * h * (0.75 + ((i * 7) % 10) / 18) + vida * vida * h * 0.5;
+      const gira = Math.abs(Math.cos(this.t * 0.008 + i));
+      if (i % 4) g.fillStyle(0x3a1040).fillRect(bx - 21 * gira - 3, by - 13, 42 * gira + 6, 26).fillStyle(i % 3 ? 0xff8ac8 : 0xb48aff).fillRect(bx - 21 * gira, by - 10, 42 * gira, 20).fillStyle(0xfff0fa).fillRect(bx - 6 * gira, by - 5, 12 * gira, 10);
+      else g.fillStyle(0x7a4a08).fillCircle(bx, by, 13).fillStyle(0xffd23f).fillCircle(bx, by, 10);
+    }
+  }
+
+  /** Desenhos soltos em casas iguais: assets/cenas/pecas/<nome>.png. */
+  private peca(img: GameObjects.Image, nome: keyof typeof PECAS, n: number) {
+    const chave = chaveDe(`pecas/${nome}`);
+    if (!this.textures.exists(chave)) return;
+    const t = this.textures.get(chave);
+    if (!t.has('p0')) {
+      const { width, height } = t.getSourceImage();
+      const [col, lin] = PECAS[nome];
+      for (let k = 0; k < col * lin; k++) t.add(`p${k}`, 0, ((k % col) * width) / col, (Math.floor(k / col) * height) / lin, width / col, height / lin);
+    }
+    if (img.texture.key !== chave || img.frame.name !== `p${n}`) img.setTexture(chave, `p${n}`);
+  }
+
+  /** O bando chega junto, o da frente pega ela em cheio, e a camera corre do lado ate a freada. */
+  private pintaFrota({ pecas }: Cinema['vivas'][number], a: number, x: number, y: number, alto: number) {
+    const { width: w, height: h } = this.scale;
+    const [rua1, rua2, dela, ...carros] = pecas;
+    const PEGA = 0.2;
+    const FREIA = 0.88;
+    const passou = Math.max(0, a - PEGA);
+    const larg = alto * 1.25;
+    const freou = Math.max(0, (a - FREIA) / (1 - FREIA));
+    // A rua corre para tras: arranca no choque e para na freada.
+    const corre = Math.min(passou, FREIA - PEGA) + (freou ? 0.05 * (1 - (1 - freou) ** 3) : 0);
+    const k = Math.max((w + 60) / rua1.width, (h + 60) / rua1.height) * 1.02;
+    const L = rua1.width * k;
+    const o = (corre ** 1.25 * w * 13) % (2 * L);
+    [-o, L - o].forEach((e, n) => {
+      const rx = (e < -L ? e + 2 * L : e) + L / 2;
+      [rua1, rua2][n].setScale(n ? -k : k, k).setPosition(rx, h / 2 - (rua1.height * k - h) / 2);
+    });
+    const vai = Math.min(1, passou / 0.2);
+    const bate = x - larg * 0.52;
+    const frente = a < PEGA ? bate - w * 1.15 * (1 - a / PEGA) : bate - (bate - w * 0.42) * anda(vai) - freou * w * 0.05;
+    carros.forEach((img, i) => {
+      const [dx, faixa] = BANDO[i];
+      const solto = passou ? Math.sin(this.t * 0.0021 + i * 1.9) * 0.16 * vai : 0; // um passa o outro no caminho
+      this.peca(img, 'taxi', freou > 0 ? 3 : 0);
+      const tam = (larg / 340) * (1 + faixa * 0.13);
+      img.setVisible(true).setOrigin(0.5, 0.94).setScale(tam)
+        .setPosition(frente + (dx + (i ? solto : 0)) * larg, y + faixa * alto * 0.42 - Math.abs(Math.sin(this.t * 0.026 + i * 2)) * 7)
+        .setRotation(!i && passou && passou < 0.06 ? -0.1 * (1 - passou / 0.06) : 0);
+    });
+    const { ela } = this.pedido;
+    const folha = preparaFolha(this, ela);
+    const nome = quadrosDaPose(folha, passou ? 'apanha' : 'parada')[0];
+    const q = folha.quadros[nome];
+    const e = (alto * 1.12) / 340;
+    dela.setFrame(nome).setOrigin(0.5 - q.ox / q.w, 0.5 - q.oy / q.h).setScale(-e, e);
+    if (!passou) dela.setPosition(x, y).setRotation(0);
+    else dela.setPosition(frente + larg * 0.3 + freou ** 1.4 * w * 0.8, y - alto * 0.32 - Math.abs(Math.sin(this.t * 0.02)) * 16 - Math.sin(freou * Math.PI) * h * 0.3).setRotation(0.45 + Math.sin(this.t * 0.02) * 0.14 + freou * 7);
+  }
+
+  /** Uma bola de fogo so, desenhada em etapas, e os pedacos vindo para a camera. */
+  private pintaExplosao({ pecas }: Cinema['vivas'][number], a: number, x: number, y: number, alto: number) {
+    const [w, h] = [this.scale.width, this.scale.height];
+    const [fogo, ...pedacos] = pecas;
+    const etapas = [0.05, 0.12, 0.42, 0.68, 0.88, 2];
+    const n = etapas.findIndex((e) => a < e);
+    this.peca(fogo, 'explosao', n);
+    const cresce = [0.75, 0.95, 1.12, 1.2, 1.26, 1.3][n] + a * 0.12;
+    fogo.setVisible(true).setOrigin(0.5, 0.94).setPosition(x, y).setScale((alto / fogo.height) * cresce);
+    pedacos.forEach((img, i) => {
+      const [qual, vx, sobe, tam, gira] = DESTROCOS[i];
+      const vida = Math.min(1, a / 0.95);
+      const longe = 1 - (1 - vida) ** 2.2;
+      this.peca(img, 'taxi', qual);
+      img.setVisible(a > 0.03).setOrigin(0.5).setPosition(x + vx * longe * w, y - alto * 0.25 - sobe * longe * h + vida * vida * h * 0.75)
+        .setScale((h / 720) * tam * (0.35 + longe)).setRotation(gira * longe);
+    });
+  }
+
+  private pintaClima({ c, tinta }: Cinema['vivas'][number], a: number) {
+    const { width: w, height: h } = this.scale;
+    const g = tinta!.clear();
+    const s = this.t / 1000;
+    const forca = c.alfa ? c.alfa[0] + (c.alfa[1] - c.alfa[0]) * a : 1;
+    const f = this.vivas.find((o) => o.c.tipo === 'imagem')?.pecas[0];
+    if (c.clima === 'farois' && f) {
+      const abre = anda(a, c.curva) * forca;
+      for (const [px, py] of c.pontos ?? []) {
+        const [x, y] = [f.x + (px - 0.5) * f.displayWidth, f.y + (py - 0.5) * f.displayHeight];
+        for (let i = 6; i > 0; i--) g.fillStyle(0xffd98a, 0.055 * forca).fillCircle(x, y, h * 0.05 * i * (0.4 + abre));
+        g.fillStyle(0xffe9b8, 0.16 * abre).fillRect(x - w * 0.32 * abre, y - 3, w * 0.64 * abre, 6);
+      }
+    } else for (let i = 0; i < (c.clima === 'chuva' ? 84 : c.clima === 'riscos' ? 46 : 64); i++) {
+      const [r1, r2] = [((i * 61) % 97) / 97, ((i * 37) % 89) / 89];
+      if (c.clima === 'chuva') {
+        // Tres distancias: as gotas perto da camera passam maiores e mais depressa.
+        const perto = i % 12 === 0 ? 1 : i % 3 === 0 ? 0.5 : 0.25;
+        const y = ((r2 + s * (1.5 + perto * 2.6)) % 1.25) * h * 1.2 - h * 0.2;
+        const x = ((r1 * 1.3 - (y / h) * 0.14 + 1) % 1.3) * w;
+        const comp = h * (0.05 + perto * 0.17);
+        g.lineStyle(1.5 + perto * 4, 0xbfd6ff, (0.16 + perto * 0.2) * forca).lineBetween(x, y, x - comp * 0.14, y + comp);
+      } else if (c.clima === 'riscos') {
+        const ang = i * 2.4 + Math.floor(s * 18) * 0.9;
+        const de = (0.42 + r1 * 0.22) * w;
+        const [cx, sx] = [Math.cos(ang), Math.sin(ang) * 0.72];
+        const n = 5 + r2 * 13;
+        g.fillStyle(c.tinta ?? 0xfff1d6, 0.5 * forca).fillTriangle(w / 2 + cx * de, h / 2 + sx * de, w / 2 + cx * w - sx * n, h / 2 + sx * w + cx * n, w / 2 + cx * w + sx * n, h / 2 + sx * w - cx * n);
+      } else {
+        // Brasas saindo do meio, em direcao a camera.
+        const vida = Math.min(1, (s + 0.08) / (0.55 + r1 * 0.7));
+        const ang = i * 2.4;
+        const longe = (1 - (1 - vida) ** 2) * (0.25 + r2 * 0.6) * w;
+        const tam = (3 + r1 * 11) * (0.5 + vida);
+        g.fillStyle([0xffd23f, 0xff8a1f, 0xfff1b0][i % 3], (1 - vida) * forca).fillRect(w / 2 + Math.cos(ang) * longe, h * 0.55 + Math.sin(ang) * longe * 0.7 + vida * vida * h * 0.16, tam, tam);
+      }
+    }
+  }
+
+  /** A faixa abre no meio da luta escurecida, a cara dela desliza por dentro e a faixa fecha. */
+  private pintaFaixa({ c, pecas, tinta, placa }: Cinema['vivas'][number], a: number) {
+    const { width: w, height: h } = this.scale;
+    const abre = anda(Math.min(1, a / 0.16), 'bate') * (1 - anda(Math.max(0, (a - 0.88) / 0.12), 'acelera'));
+    const alto = h * 0.46 * abre;
+    const topo = h / 2 - alto / 2;
+    const g = tinta!.clear();
+    g.fillStyle(0xffd23f).fillRect(-w, topo - 14 * abre, w * 3, alto + 28 * abre).fillStyle(0x2a1050).fillRect(-w, topo, w * 3, alto);
+    for (let i = 0; i < 26; i++) {
+      const [r1, r2] = [((i * 61) % 97) / 97, ((i * 37) % 89) / 89];
+      const x = (1.4 - ((r1 + (this.t / 1000) * (1.2 + r2 * 1.8)) % 1) * 2) * w;
+      g.fillStyle([0x4a1f86, 0x7a3fc0, 0xff6fb5][i % 3], 0.75).fillRect(x, topo + r2 * alto * 0.96, w * (0.2 + r1 * 0.4), Math.max(2, alto * 0.02 * (1 + (i % 3))));
+    }
+    const [img] = pecas;
+    const entra = anda(Math.min(1, a / 0.24), 'bate');
+    if (img) {
+      const [px, py] = c.peca ?? [0.5, 0.5];
+      const k = (h * (c.zoom?.[0] ?? 1)) / img.height;
+      const mostra = Math.min(img.height, alto / k);
+      const de = Math.max(0, py * img.height - mostra / 2);
+      img.setOrigin(px, py).setScale(k).setPosition((-0.3 + 0.58 * entra + 0.05 * a) * w, h / 2).setCrop(0, de, img.width, mostra);
+    }
+    placa?.setPosition((1.4 - 0.7 * entra - 0.03 * a) * w, h / 2).setScale(abre, abre);
+  }
+
+  /** Vale para qualquer plano: aproximacao e giro da camera, o congelado do impacto e a virada rapida. */
+  private pintaCamera(p: Plano, a: number, sx: number, sy: number) {
+    const { width: w, height: h } = this.scale;
+    const cam = p.camera;
+    const k = anda(a, cam?.curva);
+    const de = (d: DeAte | undefined, padrao: number) => (d ? d[0] + (d[1] - d[0]) * k : padrao);
+    const giro = de(cam?.giro, 0);
+    const z = de(cam?.zoom, 1) * (1 + Math.abs(giro) * 1.9); // girando, cresce o bastante para nao mostrar o canto
+    const [fx, fy] = [(cam?.em?.[0] ?? 0.5) * w, (cam?.em?.[1] ?? 0.5) * h];
+    this.palco.setScale(z).setRotation(giro).setPosition(fx - (fx * Math.cos(giro) - fy * Math.sin(giro)) * z + sx, fy - (fx * Math.sin(giro) + fy * Math.cos(giro)) * z + sy);
+
+    const parado = !!p.congela && this.gelo > 0 && this.gelo < p.congela.dura;
+    this.atras.clear();
+    if (parado) {
+      this.atras.fillStyle(0xffa62b).fillRect(0, 0, w, h);
+      for (let i = 0; i < 30; i++) {
+        const ang = i * 2.4;
+        const n = 14 + ((i * 7) % 5) * 9;
+        const [c, s] = [Math.cos(ang), Math.sin(ang)];
+        const r = 0.16 * w;
+        this.atras.fillStyle(0xffd98a).fillTriangle(w / 2 + c * r, h * 0.55 + s * r, w / 2 + c * w - s * n, h * 0.55 + s * w + c * n, w / 2 + c * w + s * n, h * 0.55 + s * w - c * n);
+      }
+    }
+
+    const resta = p.borrao ? 1 - this.t / BORRAO : 0;
+    this.frente.clear();
+    if (resta > 0) for (let i = 0; i < 40; i++) {
+      const [r1, r2] = [((i * 61) % 97) / 97, ((i * 37) % 89) / 89];
+      this.frente.fillStyle([0x1a1430, 0x3a2a5a, 0xffb84a, 0x0c0a1c][i % 4], resta * 0.9).fillRect((r1 - 0.8 - resta * 0.5) * w, (i / 40) * h, w * (0.9 + r2), h / 26);
+    }
+  }
+
+  /** Cinco estrelas, uma de cada vez. O som de cada uma sai daqui, para cair junto. */
+  private pintaApp({ c, tinta, placa, topo, sorte }: Cinema['vivas'][number], a: number, x: number, y: number) {
+    const g = tinta!.clear();
+    const [L, A] = [470, 236];
+    const sobe = Math.min(1, a / 0.1);
+    const some = c.quando ? Math.min(1, Math.max(0, (this.t / this.roteiro.planos[this.plano].dura - c.quando[1]) / 0.05)) : 0; // sai por cima
+    const cy = y + ((1 - sobe) ** 2 - some ** 2 * 0.7) * this.scale.height;
+    g.fillStyle(0x150a1e).fillRoundedRect(x - L / 2 - 14, cy - A / 2 - 14, L + 28, A + 28, 26).fillStyle(0xffd23f).fillRoundedRect(x - L / 2, cy - A / 2, L, A, 16).fillStyle(0xfff6df).fillRect(x - L / 2 + 12, cy - A / 2 + 54, L - 24, A - 66);
+    topo?.setPosition(x, cy - A / 2 + 29);
+    const acesas = Math.max(0, Math.min(5, Math.floor((a - 0.16) / 0.1)));
+    if (acesas > (sorte[0] ?? 0)) toca('estrela');
+    sorte[0] = acesas;
+    for (let i = 0; i < 5; i++) {
+      const nova = i === acesas - 1 ? Math.max(0, 1 - (((a - 0.16) / 0.1) % 1) * 2) : 0;
+      for (const [r, cor] of [[37 + nova * 12, 0x150a1e], [30 + nova * 12, i < acesas ? 0xffb81f : 0xc8c0cc]]) {
+        g.fillStyle(cor).fillPoints(Array.from({ length: 10 }, (_, n) => {
+          const ang = (n * Math.PI) / 5 - Math.PI / 2;
+          return { x: x - 164 + i * 82 + Math.cos(ang) * r * (n % 2 ? 0.48 : 1), y: cy + 8 + Math.sin(ang) * r * (n % 2 ? 0.48 : 1) };
+        }), true);
+      }
+    }
+    placa?.setPosition(x, cy + A / 2 - 36).setVisible(acesas === 5);
+  }
+
   /** A sombra cresce em cima dela, cai tudo de uma vez, e sobra so a cabeca de fora. */
   private pintaDesaba({ pecas, tinta }: Cinema['vivas'][number], a: number, x: number, y: number, alto: number) {
     const [ela, monte] = pecas;
@@ -474,9 +742,10 @@ export class Cinema extends Scene {
   update(_: number, dt: number) {
     if (this.saindo) return;
     const ms = Math.min(dt, 60);
-    this.t += ms;
     this.total += ms;
     let p = this.roteiro.planos[this.plano] as Plano;
+    if (p.congela && this.t >= p.congela.em && this.gelo < p.congela.dura) this.gelo += ms;
+    else this.t += p.lenta && this.t >= p.lenta.de && this.t < p.lenta.ate ? ms * p.lenta.vel : ms;
     if (this.t >= p.dura) {
       this.proximo();
       if (this.saindo) return;
@@ -487,17 +756,27 @@ export class Cinema extends Scene {
       this.tocados++;
       tocaDe(this.pedido.eu.id, s.som);
     }
+    if (p.silencio && !this.calou && this.t >= p.silencio[0]) {
+      this.calou = true;
+      silencia(p.silencio[1] / 1000);
+    }
     const { width: w, height: h } = this.scale;
     const a = Math.min(1, this.t / p.dura);
-    const suave = a * a * (3 - 2 * a);
+    const suave = anda(a);
     const v = (d: DeAte | undefined, padrao: number, k = suave) => (d ? d[0] + (d[1] - d[0]) * k : padrao);
     const pancada = p.camadas.some((c) => c.tipo === 'carimbo' || c.tipo === 'desaba') && a >= BATE ? Math.max(0, 1 - (a - BATE) / 0.16) * 26 : 0;
-    const treme = v(p.tremor, 0, a) + pancada;
+    const choque = p.congela && this.gelo >= p.congela.dura ? Math.max(0, 1 - (this.t - p.congela.em) / 420) ** 2 * 34 : 0;
+    const treme = this.gelo && !choque ? 0 : v(p.tremor, 0, a) + pancada + choque;
     const s = () => (Math.random() - 0.5) * 2 * treme;
-    this.palco.setPosition(s(), s());
+    this.pintaCamera(p, a, s(), s());
 
     for (const viva of this.vivas) {
       const { c, pecas, sorte } = viva;
+      if (c.tipo === 'clima') this.pintaClima(viva, a);
+      if (c.tipo === 'faixa') {
+        this.pintaFaixa(viva, a);
+        continue;
+      }
       if (c.tipo === 'broto') this.pintaBroto(viva.tinta!, a);
       if (c.tipo === 'pauta') this.pintaPauta(viva, a, v(c.x, 0.5) * w);
       if (c.tipo === 'relogio') this.pintaRelogio(viva, a, v(c.x, 0.5) * w, v(c.y, 0.24) * h);
@@ -519,6 +798,22 @@ export class Cinema extends Scene {
         }
         continue;
       }
+      if (c.tipo === 'chuva') {
+        this.pintaChuva(viva, a, v(c.x, 0.5) * w, v(c.y, 0.86) * h, v(c.zoom, 0.3) * h);
+        continue;
+      }
+      if (c.tipo === 'frota') {
+        this.pintaFrota(viva, a, v(c.x, 0.6) * w, v(c.y, 0.86) * h, v(c.zoom, 0.3) * h);
+        continue;
+      }
+      if (c.tipo === 'explosao') {
+        this.pintaExplosao(viva, a, v(c.x, 0.5) * w, v(c.y, 0.95) * h, v(c.zoom, 1.3) * h);
+        continue;
+      }
+      if (c.tipo === 'app') {
+        this.pintaApp(viva, c.quando ? Math.min(1, Math.max(0, (a - c.quando[0]) / (c.quando[1] - c.quando[0]))) : a, v(c.x, 0.5) * w, v(c.y, 0.4) * h);
+        continue;
+      }
       if (c.tipo === 'desaba') {
         this.pintaDesaba(viva, a, v(c.x, 0.5) * w, v(c.y, 0.9) * h, v(c.zoom, 0.6) * h);
         continue;
@@ -534,12 +829,19 @@ export class Cinema extends Scene {
       }
       pecas.forEach((img, i) => {
         const x = v(c.x, 0.5) * w;
+        const base = c.peca && this.vivas.find((o) => o.c.tipo === 'imagem')?.pecas[0];
+        if (c.peca && base) {
+          const k = anda(a, c.curva);
+          img.setOrigin(...c.peca).setScale(base.scaleX * v(c.zoom, 1, k)).setRotation(v(c.giro, 0, k)).setAlpha(v(c.alfa, 1));
+          img.setPosition(base.x + (c.peca[0] - 0.5) * base.displayWidth + v(c.x, 0, k) * w, base.y + (c.peca[1] - 0.5) * base.displayHeight + v(c.y, 0, k) * h);
+          return;
+        }
         const quando = c.anda ? Math.min(1, Math.max(0, (a - c.anda[0]) / (c.anda[1] - c.anda[0]))) : 0;
         const y = v(c.y, 0.5, c.anda ? quando * quando * (3 - 2 * quando) : suave) * h;
         img.setAlpha(v(c.alfa, 1)).setRotation(v(c.giro, 0));
         if (c.tinta !== undefined) img.setTint(c.tinta);
         const temCara = !!c.rosto && img.texture.key !== this.pedido.ela.id;
-        const cobre = Math.max((w + 60) / img.width, (h + 60) / img.height) * v(c.zoom, 1);
+        const cobre = Math.max((w + 60) / img.width, (h + 60) / img.height) * v(c.zoom, 1, anda(a, c.curva));
         if (c.tipo === 'imagem') {
           img.setScale(cobre);
           img.setPosition(x, y + Math.max(0, img.displayHeight - h) * (0.5 - (c.foco ?? 0.5)));
@@ -657,6 +959,17 @@ export class Cinema extends Scene {
         }
       });
       if (c.tipo === 'tunel') this.palco.sort('depth');
+    }
+    if (p.congela) {
+      const parado = this.gelo > 0 && this.gelo < p.congela.dura;
+      for (const { c, pecas, tinta } of this.vivas) {
+        if (c.tipo === 'clima') tinta?.setVisible(!parado);
+        for (const img of pecas) {
+          if (c.tipo === 'imagem' || (c.tipo === 'frota' && pecas.indexOf(img) < 2)) img.setVisible(!parado);
+          else if (parado) img.setTintFill(0x2a0a26);
+          else img.clearTint();
+        }
+      }
     }
     this.veu.setFillStyle(p.veu?.cor ?? 0).setAlpha(v(p.veu?.alfa, 0));
     // O titulo cai de cima, bate e fica.

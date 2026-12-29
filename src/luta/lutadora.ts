@@ -31,7 +31,6 @@ export class Lutadora {
   divina = 0; // quadros que faltam transformada
   usouForma = false; // uma vez por luta
   transforma = false; // pediu neste quadro; a luta abre a cena
-  vendida = 0; // quadros em que o proximo golpe dela pertence a outra
   cansada = false; // a lerdeza e de tanto rolê, nao de cha
   lerda = 0; // quadros que faltam com os controles lentos
   semOuvido = 0; // quadros ate as orelhas voltarem
@@ -99,13 +98,12 @@ export class Lutadora {
   /** Avancando para o golpe de cinema: se alcancar, a cena comeca. */
   get buscando() {
     const m = this.mana;
-    return this.estado === 'mana' && !!m && !m.contra && !this.acertou && this.t >= m.preparo && this.t < m.preparo + m.ativo;
+    return this.estado === 'mana' && !!m && !this.acertou && this.t >= m.preparo && this.t < m.preparo + m.ativo;
   }
 
-  /** Parada, de sorriso aberto: quem bater agora vai ouvir. */
-  get esperando() {
-    const m = this.mana;
-    return this.estado === 'mana' && !!m?.contra && !this.acertou && this.t >= m.preparo && this.t < m.preparo + m.ativo;
+  /** Bater nela agora so piora: o golpe de cinema acontece do mesmo jeito. */
+  get revida() {
+    return this.estado === 'mana' && !!this.mana?.revida && !this.acertou;
   }
 
   enche(dano: number) {

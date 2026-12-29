@@ -59,11 +59,8 @@ export class Boneco {
   private treme = 0;
   private quicadas = 0;
   subida = 0; // quanto ja subiu em meditacao na vitoria
-  private posaAntes = 0;
   private vultos: { img: GameObjects.Image; resta: number }[] = [];
   aoCair: (() => void) | null = null;
-  /** Pose e quadro mandados por uma cena; enquanto houver, o estado nao escolhe o desenho. */
-  posa: [Pose, number] | null = null;
 
   constructor(private cena: Scene, private l: Lutadora) {
     this.folha = preparaFolha(cena, l.p);
@@ -194,13 +191,6 @@ export class Boneco {
     this.sombra.setVisible(false);
   }
 
-  /** Sai de cena e volta (dentro do taxi, por exemplo). */
-  aparece(sim: boolean) {
-    if (!sim) return this.some();
-    this.corpo.setAlpha(1);
-    this.sombra.setVisible(true);
-  }
-
   /** Quem bate fica por cima: o golpe nunca some atras da outra. */
   frente(sim: boolean) {
     this.corpo.setDepth(sim ? 12 : 10);
@@ -226,12 +216,7 @@ export class Boneco {
     const voando = l.estado === 'livre' && l.andando > 0 && l.p.flutua > 0;
     this.inclinada = Math.max(0, Math.min(1, this.inclinada + (voando ? 0.07 : -0.12)));
 
-    if (this.posa) {
-      if (this.posa[0] !== this.pose || this.posaAntes !== this.posa[1]) this.sy.tranco(0.93);
-      this.posaAntes = this.posa[1];
-      this.mostra(...this.posa);
-      this.sy.alvo = 1 + Math.sin(this.relogio * 0.12) * 0.012;
-    } else if (l.estado === 'golpe' && l.golpe) {
+    if (l.estado === 'golpe' && l.golpe) {
       const g = l.golpe;
       const fim = g.preparo + g.ativo + g.retorno;
       // Quem tem o desenho da mao gigante usa no soco que fecha a sequencia.
@@ -284,10 +269,7 @@ export class Boneco {
       } else if (l.t > e.preparo + e.retorno * 0.6) this.mostra(e.pose, n - 1);
     } else if (l.estado === 'mana' && l.mana) {
       const m = l.mana;
-      if (l.esperando) {
-        this.mostra(m.pose, m.quadros[1]);
-        this.sy.alvo = 1 + Math.sin(l.t * 0.3) * 0.02;
-      } else if (l.t < m.preparo) {
+      if (l.t < m.preparo) {
         this.mostra(m.pose, (l.t / m.preparo) * m.quadros[0]);
         this.sx.alvo = 0.86;
         this.sy.alvo = 1.08;

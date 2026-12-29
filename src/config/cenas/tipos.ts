@@ -5,6 +5,9 @@ import type { Som } from '../../som/som';
 /** Vai do primeiro ao segundo valor durante o plano. */
 export type DeAte = [number, number];
 
+/** suave: comeca e termina devagar. bate: chega rapido e assenta. acelera: vem devagar e dispara. */
+export type Curva = 'suave' | 'bate' | 'acelera';
+
 export interface Camada {
   /** imagem: 'matilda/olhos' = assets/cenas/matilda/olhos.png. adversaria: recorte da folha dela.
    *  tunel: fumaca vindo para a camera. folhas: folhas voando. olhar: os olhos dela, com a pupila crescendo
@@ -15,11 +18,24 @@ export interface Camada {
    *  desaba: a adversaria de pe, a sombra crescendo, e no lugar dela aparece `imagem` ({ela} vira o id dela).
    *  olhos: vao se abrindo no escuro, um por um, e todos olham para a frente.
    *  carimbo: desce, bate e deixa `linhas` escrito.
+   *  chuva: `cai` despenca do ceu em cima do ponto x, y e empilha; com `abre`, os cofres abrem e jorram dinheiro.
+   *  frota: a adversaria na rua (`imagem`) e o bando de taxis chegando junto; o da frente leva ela no capo e a camera corre atras.
+   *  explosao: a bola de fogo crescendo no ponto x, y, com os pedacos de assets/cenas/pecas/taxi.png voando.
+   *  app: a tela do celular com a corrida sendo avaliada, uma estrela por vez.
+   *  clima: chuva, faiscas ou riscos na frente da camera, ou os farois de `pontos` acendendo na primeira imagem.
+   *  faixa: apresentacao do supremo: a cara dela cruza a tela numa faixa, com `linhas[0]` do lado.
    *  broto: a semente cai na cabeca dela e nasce uma folhinha. planta: o vaso com a cara dela. */
-  tipo: 'imagem' | 'adversaria' | 'tunel' | 'folhas' | 'olhar' | 'mandala' | 'medo' | 'broto' | 'planta' | 'pauta' | 'copos' | 'relogio' | 'carimbo' | 'textao' | 'objeto' | 'menu' | 'apaga' | 'barra' | 'desaba' | 'olhos';
+  tipo: 'imagem' | 'adversaria' | 'tunel' | 'folhas' | 'olhar' | 'mandala' | 'medo' | 'broto' | 'planta' | 'pauta' | 'copos' | 'relogio' | 'carimbo' | 'textao' | 'objeto' | 'menu' | 'apaga' | 'barra' | 'desaba' | 'olhos' | 'chuva' | 'frota' | 'explosao' | 'app' | 'clima' | 'faixa';
   imagem?: string;
   /** imagem: o que nao pode ser cortado em tela larga. 0 guarda o topo, 1 a base; sem isso, corta igual. */
   foco?: number;
+  /** imagem: peca recortada da primeira imagem do plano, do mesmo tamanho dela. Gira e cresce em volta deste ponto (fracao da
+   *  imagem) e anda junto com ela; zoom vira relativo, e x e y viram o quanto ela se afasta do lugar.
+   *  faixa: o ponto da imagem que fica no meio da faixa. */
+  peca?: [number, number];
+  curva?: Curva; // imagem
+  clima?: 'chuva' | 'faiscas' | 'riscos' | 'farois';
+  pontos?: [number, number][]; // farois: onde ficam, em fracao da primeira imagem
   pose?: Pose; // da adversaria
   /** adversaria: usa o corpo de quem deu o golpe, virado para a direita. */
   propria?: boolean;
@@ -37,6 +53,9 @@ export interface Camada {
   arte?: 'cha' | 'bar' | 'assembleia' | 'textao' | 'semouvido' | 'trem' | 'grito' | 'role' | 'formada'; // outra dupla de caras: assets/cenas/rostos/<id>-cha.png
   trocaEm?: number; // em que parte do plano (0 a 1) entra a segunda cara
   amassaEm?: number; // adversaria: em que parte do plano ela e esmagada
+  cai?: 'cofre' | 'taxi'; // chuva
+  abre?: number; // chuva: em que parte do plano (0 a 1) os cofres abrem
+  quando?: [number, number]; // app: parte do plano (0 a 1) em que aparece
   linhas?: string[];
   placaEm?: [number, number, number]; // objeto: centro e largura da placa onde `linhas` e escrito
   contador?: string; // pauta: cabecalho; o # vira um numero que sobe ate `ate`
@@ -62,6 +81,12 @@ export interface Plano {
   camadas: Camada[];
   fundo?: number;
   tremor?: DeAte; // em pixels
+  camera?: { zoom?: DeAte; em?: [number, number]; giro?: DeAte; curva?: Curva }; // chega perto do ponto `em` (fracao da tela)
+  lenta?: { de: number; ate: number; vel: number }; // camera lenta entre estes ms do plano
+  congela?: { em: number; dura: number }; // no impacto: tudo para, vira silhueta com riscos, e volta tremendo
+  silencio?: [number, number]; // cala tudo a partir deste ms, por tantos ms, para a pancada seguinte pesar
+  borrao?: boolean; // entra com a camera virando depressa, em vez de corte seco
+  luta?: number; // 0 a 1: quanto da luta parada aparece atras
   veu?: { cor: number; alfa: DeAte }; // cor por cima de tudo. Sem branco e sem pisca-pisca.
   palpebras?: boolean; // a tela se abre do meio, como um olho
   sons?: { em: number; som: Som }[]; // em = ms desde o comeco do plano

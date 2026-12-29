@@ -64,7 +64,7 @@ export interface GolpeDeMana {
    *  controles trocados; esmagada pelo carimbo (ou pelo caminhao: amassa), tonta e cai; surda, respondendo HA? e cai;
    *  cai do ceu tostada, soltando fumaca; ou de pe e morta de cansaco, com os controles lentos (cansa). */
   depois: 'espirra' | 'viaja' | 'inverte' | 'carimba' | 'surda' | 'amassa' | 'torra' | 'cansa';
-  icone: 'olho' | 'xicara' | 'copo' | 'carimbo' | 'microfone' | 'lixeira' | 'trem' | 'ingresso' | 'conta' | 'carta' | 'bola' | 'balao' | 'sacola'; // desenho do botao
+  icone: 'olho' | 'xicara' | 'copo' | 'carimbo' | 'microfone' | 'lixeira' | 'trem' | 'ingresso' | 'conta' | 'carta' | 'bola' | 'balao' | 'cofre'; // desenho do botao
   som?: Som; // ao avancar; sem isto, maraca
   falas?: { ela: string; eu: string };
   selo?: string; // carimba: o que fica escrito nela; sem isto, APROVADO
@@ -75,11 +75,9 @@ export interface GolpeDeMana {
   retorno: number; // se errar
   alcance: number;
   avanco: number;
-  dano: number; // no contra-ataque, o minimo
-  /** Nao avanca: fica parada durante `ativo`. Se a outra bater, a cena comeca e o golpe volta em dobro (ate `teto`). */
-  contra?: { teto: number };
+  dano: number;
+  revida?: number; // se baterem nela enquanto avanca, a cena acontece do mesmo jeito, com este dano
   rouba?: number; // vida que ela ganha quando a cena acaba
-  compra?: number; // quadros em que o proximo golpe da outra ja esta comprado: ela acerta em si mesma
 }
 
 /** Transformacao: barra cheia, uma vez por luta. A cena roda sem precisar acertar, a luz empurra a outra, e por
@@ -135,8 +133,8 @@ export interface Personagem {
   /** Nivel 1 e nivel 2 da barra. Pode ter um so. */
   mana?: GolpeDeMana[];
   forma?: Forma;
-  /** No lugar da forma: chama a frota de taxis (src/cenas/frota.ts). Barra cheia, uma vez por luta. */
-  frota?: { nome: string; dano: number; cena: IdDaCena };
+  /** Supremo que e so cena, no lugar da forma: a frota de taxis. Barra cheia, uma vez por luta. */
+  frota?: GolpeDeMana;
   /** Cena de finalizacao, quando a outra fica zonza sem vida. */
   fatality?: IdDaCena;
   /** O que ela deixa no lugar da outra depois da fatality (assets/cenas/objetos/<nome>-<adversaria>.png ou <nome>.png).
@@ -515,17 +513,21 @@ export const PERSONAGENS = {
     ],
     mana: [
       {
-        nome: 'COMO?!', cena: 'quis-dizer', custo: 50, pose: 'ofendida', quadros: [0, 3, 1], depois: 'amassa', icone: 'balao', som: 'copo',
-        falas: { ela: 'EU SÓ DISSE OI!', eu: 'AH. DESCULPA!' }, errou: ['NINGUÉM FALOU NADA!', 'IMPRESSÃO DELA!'],
-        preparo: 6, ativo: 56, retorno: 16, alcance: 0, avanco: 0, dano: 18, contra: { teto: 30 },
+        nome: 'COMO?!', cena: 'quis-dizer', custo: 50, pose: 'ofendida', quadros: [0, 1, 3], depois: 'amassa', icone: 'balao', som: 'copo',
+        falas: { ela: 'EU SÓ DISSE OI!', eu: 'AH. DESCULPA!' }, errou: ['AH, NÃO ERA COMIGO!', 'IMPRESSÃO DELA!'],
+        preparo: 14, ativo: 14, retorno: 26, alcance: 175, avanco: 17, dano: 20, revida: 28,
       },
       {
-        nome: 'COMPREI', cena: 'comprei', custo: 100, pose: 'cartao', quadros: [0, 1, 2], depois: 'carimba', selo: 'VENDIDO', icone: 'sacola', som: 'papel',
-        falas: { ela: 'EU NÃO TÔ À VENDA!', eu: 'AGORA TÁ. NO DÉBITO.' }, errou: ['CARTÃO RECUSADO!', 'FORA DE ESTOQUE!'],
-        preparo: 14, ativo: 14, retorno: 26, alcance: 175, avanco: 17, dano: 30, compra: 600,
+        nome: 'COFRES', cena: 'chuva-de-cofres', custo: 100, pose: 'cartao', quadros: [0, 1, 2], depois: 'amassa', icone: 'cofre', som: 'papel',
+        falas: { ela: 'MINHA COLUNA!', eu: 'FICA COM O TROCO!' }, errou: ['CARTÃO RECUSADO!', 'SENHA ERRADA!'],
+        preparo: 14, ativo: 14, retorno: 26, alcance: 175, avanco: 17, dano: 34,
       },
     ],
-    frota: { nome: '69 TÁXI', dano: 44, cena: 'frota-69' },
+    frota: {
+      nome: '69 TÁXI', cena: 'frota-69', custo: 100, pose: 'conjura', quadros: [0, 1, 2], depois: 'torra', icone: 'cofre',
+      falas: { ela: 'ZERO ESTRELAS!', eu: 'DESCULPA! CHAMO OUTRO?' }, errou: [],
+      preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, dano: 44,
+    },
     entrada: 'OI, GENTE! DESCULPA A DEMORA.',
     vitoria: { fala: 'DEIXA QUE MEU PAI PAGA.' },
   },

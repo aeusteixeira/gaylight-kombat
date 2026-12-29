@@ -29,10 +29,23 @@ export function acordaSom() {
 export const estaMudo = () => mudo;
 export function trocaMudo() {
   mudo = !mudo;
-  if (ctx) saida.gain.value = mudo ? 0 : 0.7;
+  if (ctx) {
+    saida.gain.cancelScheduledValues(ctx.currentTime);
+    saida.gain.value = mudo ? 0 : 0.7;
+  }
   try {
     localStorage.setItem('gk-mudo', mudo ? '1' : '0');
   } catch { /* tudo bem */ }
+}
+
+/** Cala tudo por um instante e volta de uma vez. */
+export function silencia(segundos: number) {
+  if (!ctx || mudo) return;
+  const t = ctx.currentTime;
+  saida.gain.cancelScheduledValues(t);
+  saida.gain.setValueAtTime(0.7, t);
+  saida.gain.linearRampToValueAtTime(0.0001, t + 0.05);
+  saida.gain.setValueAtTime(0.7, t + segundos);
 }
 
 /** O audio ligado e com som, ou nada. */
