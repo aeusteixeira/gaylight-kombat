@@ -4,6 +4,8 @@ import { CENAS, type IdDaCena } from '../config/cenas';
 import type { Camada, Cena, DeAte, Plano } from '../config/cenas/tipos';
 import type { Personagem } from '../config/personagens';
 import { medoDe } from '../config/medos';
+import { pintaOlho } from '../arte/olhos';
+import { tocaMusica } from '../som/musicas';
 import { tocaDe } from '../som/som';
 
 const FONTE = '"Press Start 2P"';
@@ -26,7 +28,21 @@ function imagemDa(c: Camada, ela: string): string | undefined {
   if (c.tipo === 'copos') return 'objetos/copo1';
   if (c.tipo === 'carimbo') return 'objetos/carimbo';
   if (c.tipo === 'mandala') return 'matilda/mandala';
-  return c.imagem;
+  return c.imagem?.replace('{ela}', ela);
+}
+
+/** Cena com sorteio: escolhe os planos da vez e acerta o relogio de cada um. */
+function monta(cena: Cena): Cena {
+  if (!cena.sorteia) return cena;
+  const { depoisDo, opcoes, horas } = cena.sorteia;
+  const baralho = [...opcoes];
+  const escolhidos = horas.map((h) => {
+    const [p] = baralho.splice(Math.floor(Math.random() * baralho.length), 1);
+    return { ...p, camadas: p.camadas.map((c) => (c.tipo === 'relogio' ? { ...c, horas: h } : c)) };
+  });
+  const planos = [...cena.planos];
+  planos.splice(depoisDo + 1, 0, ...escolhidos);
+  return { ...cena, planos };
 }
 
 /** Onde a cara entra na planta: fracao do vaso, e altura da cara em relacao a ele. */
@@ -83,7 +99,8 @@ const BATE = 0.3; // carimbo: parte do plano em que ele encosta
 
 /** Pede as imagens de uma cena. A luta chama antes, para a cena entrar sem espera. */
 export function carregaCena(cena: Scene, id: IdDaCena, ela: string) {
-  for (const p of CENAS[id].planos as Plano[]) for (const c of p.camadas) {
+  const roteiro: Cena = CENAS[id];
+  for (const p of [...roteiro.planos, ...(roteiro.sorteia?.opcoes ?? [])]) for (const c of p.camadas) {
     const nome = imagemDa(c, ela);
     if (nome) carregaImagem(cena, nome);
     if (c.tipo === 'planta') carregaImagem(cena, `caras/${ela}`);
@@ -110,6 +127,7 @@ export class Cinema extends Scene {
   private total = 0;
   private saindo = 0;
   private tocados = 0;
+  private calaMusica: ((segundos?: number) => void) | null = null;
   private palco!: GameObjects.Container;
   private vivas: { c: Camada; pecas: GameObjects.Image[]; sorte: number[]; matiz?: FX.ColorMatrix; tinta?: GameObjects.Graphics; placa?: GameObjects.Text; topo?: GameObjects.Text }[] = [];
   private veu!: GameObjects.Rectangle;
@@ -125,7 +143,7 @@ export class Cinema extends Scene {
 
   init(pedido: PedidoDeCena) {
     this.pedido = pedido;
-    this.roteiro = CENAS[pedido.id];
+    this.roteiro = monta(CENAS[pedido.id]);
     this.faixa = this.roteiro.faixa ?? FAIXA;
   }
 
@@ -150,6 +168,7 @@ export class Cinema extends Scene {
       pula.on('pointerup', () => this.acaba());
       this.input.keyboard?.on('keydown', (e: KeyboardEvent) => ['Enter', 'Space', 'Escape'].includes(e.code) && this.acaba());
     }
+    this.calaMusica = this.roteiro.musica ? tocaMusica(this.roteiro.musica) : null;
     this.proximo();
     this.update(0, 0);
   }
@@ -165,7 +184,7 @@ export class Cinema extends Scene {
     this.texto.setText(p.texto ?? '').setFontSize(p.textoEm?.tam ?? ((p.texto?.length ?? 0) > 20 ? 34 : 46));
     this.titulo.setText(p.titulo ?? '');
     for (const c of p.camadas) {
-      const quantas = c.tipo === 'tunel' ? 26 : c.tipo === 'folhas' ? 16 : c.tipo === 'mandala' || c.tipo === 'medo' ? 2 : c.tipo === 'planta' ? 4 : c.tipo === 'copos' ? COPOS.length : ['broto', 'textao', 'pauta', 'relogio', 'menu', 'barra'].includes(c.tipo) ? 0 : 1;
+      const quantas = c.tipo === 'tunel' ? 26 : c.tipo === 'folhas' ? 16 : c.tipo === 'mandala' || c.tipo === 'medo' || c.tipo === 'desaba' ? 2 : c.tipo === 'planta' ? 4 : c.tipo === 'copos' ? COPOS.length : ['olhos', 'broto', 'textao', 'pauta', 'relogio', 'menu', 'barra'].includes(c.tipo) ? 0 : 1;
       const pecas: GameObjects.Image[] = [];
       for (let i = 0; i < quantas; i++) {
         const img = this.criaPeca(c, i);
@@ -174,7 +193,7 @@ export class Cinema extends Scene {
       this.palco.add(pecas);
       const viva: Cinema['vivas'][number] = { c, pecas, sorte: pecas.map(() => Math.random()) };
       if (c.tipo === 'mandala') viva.matiz = pecas[0]?.preFX?.addColorMatrix();
-      if (['olhar', 'broto', 'planta', 'pauta', 'relogio', 'carimbo', 'apaga', 'barra'].includes(c.tipo)) this.palco.add((viva.tinta = this.add.graphics()));
+      if (['olhar', 'broto', 'planta', 'pauta', 'relogio', 'carimbo', 'apaga', 'barra', 'desaba', 'olhos'].includes(c.tipo)) this.palco.add((viva.tinta = this.add.graphics()));
       const placa = c.tipo === 'medo' ? medoDe(this.pedido.ela.id).placa : undefined;
       if (placa) this.palco.add((viva.placa = this.add.text(0, 0, placa.linhas.join('\n'), { fontFamily: FONTE, fontSize: '40px', color: placa.cor, align: 'center', lineSpacing: 14 }).setOrigin(0.5)));
       const letra = (texto: string, tam: number, cor: string) => {
@@ -204,6 +223,7 @@ export class Cinema extends Scene {
     // As duas primeiras sao as vizinhas de vaso, atras; depois o vaso dela e a cara.
     if (c.tipo === 'planta') return i === 3 ? criaCaraDaPlanta(this, this.pedido.ela) : this.add.image(0, 0, chave).setVisible(i === 2 || !!c.vizinhas);
     if (c.tipo === 'medo' && i === 1) return medoDe(this.pedido.ela.id).reflexo ? this.recorte('parada') : null;
+    if (c.tipo === 'desaba') return i && this.textures.exists(chave) ? this.add.image(0, 0, chave).setOrigin(0.5, 1).setVisible(false) : i ? null : this.recorte('parada');
     if (c.tipo === 'olhar' && !this.textures.exists(chave)) return this.recorte('parada');
     if (['imagem', 'objeto', 'mandala', 'olhar', 'medo', 'carimbo'].includes(c.tipo)) {
       return this.textures.exists(chave) ? this.add.image(0, 0, chave) : null; // sem a arte, fica o fundo liso
@@ -225,7 +245,7 @@ export class Cinema extends Scene {
       const copo = chaveDe(`objetos/copo${i % 3 ? 2 : 1}`);
       return this.textures.exists(copo) ? this.add.image(0, 0, copo).setOrigin(0.5, 1) : null;
     }
-    const [textura, quadro] = imagemDoEfeito(this, this.pedido.eu.id, `fumaca${2 + (i % 2)}`);
+    const [textura, quadro] = c.tinta !== undefined ? imagemDoEfeito(this, 'velha', 'fumaceira4') : imagemDoEfeito(this, 'matilda', `fumaca${2 + (i % 2)}`);
     return this.add.image(0, 0, textura, quadro);
   }
 
@@ -394,6 +414,23 @@ export class Cinema extends Scene {
     }
   }
 
+  /** A sombra cresce em cima dela, cai tudo de uma vez, e sobra so a cabeca de fora. */
+  private pintaDesaba({ pecas, tinta }: Cinema['vivas'][number], a: number, x: number, y: number, alto: number) {
+    const [ela, monte] = pecas;
+    if (!tinta) return;
+    const caiu = a >= BATE;
+    const k = (alto * 0.95) / 340;
+    ela.setVisible(!caiu || !monte).setScale(-k, k).setPosition(x + (caiu ? 0 : Math.sin(this.t * 0.06) * 5), y);
+    const larg = alto * (0.3 + 0.55 * Math.min(1, a / BATE));
+    tinta.clear().fillStyle(0x0a0612, 0.55);
+    for (const [i, f] of [0.7, 1, 0.8].entries()) tinta.fillRect(x - larg * f, y - 14 + i * 12, larg * 2 * f, 12);
+    this.palco.moveBelow<GameObjects.GameObject>(tinta, ela);
+    if (!monte) return;
+    const mola = caiu ? Math.max(0, 1 - (a - BATE) / 0.18) : 0;
+    const s = alto / monte.height;
+    monte.setVisible(caiu).setPosition(x, y + 10).setScale(s * (1 + mola * 0.28), s * (1 - mola * 0.4)).setRotation(Math.sin(this.t * 0.03) * 0.02 * mola);
+  }
+
   /** Uma linha nova de cada vez, empurrando as de cima. Encostado na esquerda. */
   private pintaTextao({ c, placa }: Cinema['vivas'][number], a: number, x: number, tam: number) {
     if (!placa) return;
@@ -426,6 +463,7 @@ export class Cinema extends Scene {
   private acaba() {
     if (this.saindo) return;
     this.saindo = 1;
+    this.calaMusica?.(this.roteiro.planos[this.plano] ? 0.3 : 3.2); // pulou: cala logo
     try {
       localStorage.setItem(`gk-viu-${this.pedido.id}`, '1');
     } catch { /* sem armazenamento: o botao de pular nao aparece, so isso */ }
@@ -453,7 +491,7 @@ export class Cinema extends Scene {
     const a = Math.min(1, this.t / p.dura);
     const suave = a * a * (3 - 2 * a);
     const v = (d: DeAte | undefined, padrao: number, k = suave) => (d ? d[0] + (d[1] - d[0]) * k : padrao);
-    const pancada = p.camadas.some((c) => c.tipo === 'carimbo') && a >= BATE ? Math.max(0, 1 - (a - BATE) / 0.16) * 26 : 0;
+    const pancada = p.camadas.some((c) => c.tipo === 'carimbo' || c.tipo === 'desaba') && a >= BATE ? Math.max(0, 1 - (a - BATE) / 0.16) * 26 : 0;
     const treme = v(p.tremor, 0, a) + pancada;
     const s = () => (Math.random() - 0.5) * 2 * treme;
     this.palco.setPosition(s(), s());
@@ -467,6 +505,22 @@ export class Cinema extends Scene {
       if (c.tipo === 'menu') this.pintaMenu(viva, a, v(c.x, 0.5) * w, v(c.y, 0.5) * h);
       if (c.tipo === 'apaga') {
         this.pintaApaga(viva, a, v(c.x, 0.5) * w, v(c.y, 0.8) * h, (v(c.zoom, 0.4) * h) / 340);
+        continue;
+      }
+      if (c.tipo === 'olhos') {
+        const g = viva.tinta!.clear();
+        // O do meio primeiro; os outros em espiral, cada vez mais depressa.
+        for (let i = 0; i < 46; i++) {
+          const raio = Math.sqrt(i / 46) * 0.62;
+          const ang = i * 2.4;
+          const nasce = i ? 0.22 + 0.6 * Math.sqrt(i / 46) : 0.04;
+          const abre = Math.min(1, Math.max(0, (a - nasce) / 0.12));
+          pintaOlho(g, w * (0.5 + Math.cos(ang) * raio), h * (0.5 + Math.sin(ang) * raio * 0.9), i ? 26 + ((i * 7) % 5) * 9 : 92, abre * abre * (3 - 2 * abre), Math.sin(a * 5 + i) * 0.25 * (1 - a), 0);
+        }
+        continue;
+      }
+      if (c.tipo === 'desaba') {
+        this.pintaDesaba(viva, a, v(c.x, 0.5) * w, v(c.y, 0.9) * h, v(c.zoom, 0.6) * h);
         continue;
       }
       if (c.tipo === 'textao') this.pintaTextao(viva, a, v(c.x, 0.05) * w, v(c.zoom, 1, a));
@@ -486,7 +540,10 @@ export class Cinema extends Scene {
         if (c.tinta !== undefined) img.setTint(c.tinta);
         const temCara = !!c.rosto && img.texture.key !== this.pedido.ela.id;
         const cobre = Math.max((w + 60) / img.width, (h + 60) / img.height) * v(c.zoom, 1);
-        if (c.tipo === 'imagem') img.setPosition(x, y).setScale(cobre);
+        if (c.tipo === 'imagem') {
+          img.setScale(cobre);
+          img.setPosition(x, y + Math.max(0, img.displayHeight - h) * (0.5 - (c.foco ?? 0.5)));
+        }
         else if (c.tipo === 'objeto') {
           const k = (v(c.zoom, 0.4) * h) / img.height;
           const passo = this.t * 0.016;
@@ -582,7 +639,7 @@ export class Cinema extends Scene {
           const longe = anda ** 2.4;
           const ang = i * 2.4 + this.t * 0.0011;
           img.setPosition(w / 2 + Math.cos(ang) * longe * w * 0.8, h / 2 + Math.sin(ang) * longe * w * 0.62);
-          img.setScale(0.12 + longe * 5.2).setRotation(ang + Math.PI / 2).setAlpha(Math.min(1, anda * 4) * (1 - anda * 0.35)).setTint([0x9be86a, 0x5fbf4a, 0xd7f7a0][i % 3]);
+          img.setScale(0.12 + longe * 5.2).setRotation(ang + Math.PI / 2).setAlpha(Math.min(1, anda * 4) * (1 - anda * 0.35)).setTint(c.tinta ?? [0x9be86a, 0x5fbf4a, 0xd7f7a0][i % 3]);
           img.setDepth(anda);
         }
       });

@@ -1,4 +1,5 @@
 import type { Pose } from '../../arte/folhas';
+import type { Musica } from '../../som/musicas';
 import type { Som } from '../../som/som';
 
 /** Vai do primeiro ao segundo valor durante o plano. */
@@ -11,10 +12,14 @@ export interface Camada {
    *  pauta: papel que desenrola com `linhas`. copos: a mesa vai enchendo. relogio: as horas voam.
    *  textao: `linhas` aparecendo uma por uma e crescendo. objeto: desenho solto andando aos pulinhos.
    *  menu: titulo e opcoes de `linhas`, ou a porcentagem de `contador`. apaga: ela sumindo em quadradinhos. barra: a do trem, na cara da adversaria.
+   *  desaba: a adversaria de pe, a sombra crescendo, e no lugar dela aparece `imagem` ({ela} vira o id dela).
+   *  olhos: vao se abrindo no escuro, um por um, e todos olham para a frente.
    *  carimbo: desce, bate e deixa `linhas` escrito.
    *  broto: a semente cai na cabeca dela e nasce uma folhinha. planta: o vaso com a cara dela. */
-  tipo: 'imagem' | 'adversaria' | 'tunel' | 'folhas' | 'olhar' | 'mandala' | 'medo' | 'broto' | 'planta' | 'pauta' | 'copos' | 'relogio' | 'carimbo' | 'textao' | 'objeto' | 'menu' | 'apaga' | 'barra';
+  tipo: 'imagem' | 'adversaria' | 'tunel' | 'folhas' | 'olhar' | 'mandala' | 'medo' | 'broto' | 'planta' | 'pauta' | 'copos' | 'relogio' | 'carimbo' | 'textao' | 'objeto' | 'menu' | 'apaga' | 'barra' | 'desaba' | 'olhos';
   imagem?: string;
+  /** imagem: o que nao pode ser cortado em tela larga. 0 guarda o topo, 1 a base; sem isso, corta igual. */
+  foco?: number;
   pose?: Pose; // da adversaria
   /** Centro da camada em fracao da tela: 0.5 e o meio. */
   x?: DeAte;
@@ -25,7 +30,7 @@ export interface Camada {
   /** adversaria: usa a arte de perfil dela, se existir. Tamanho em relacao a imagem do plano.
    *  Quando encosta no ponto, troca para a segunda cara. */
   rosto?: DeAte;
-  arte?: 'cha' | 'bar' | 'assembleia' | 'voto' | 'textao' | 'semouvido' | 'trem' | 'grito'; // outra dupla de caras: assets/cenas/rostos/<id>-cha.png
+  arte?: 'cha' | 'bar' | 'assembleia' | 'textao' | 'semouvido' | 'trem' | 'grito' | 'role' | 'formada'; // outra dupla de caras: assets/cenas/rostos/<id>-cha.png
   trocaEm?: number; // em que parte do plano (0 a 1) entra a segunda cara
   amassaEm?: number; // adversaria: em que parte do plano ela e esmagada
   linhas?: string[];
@@ -64,7 +69,10 @@ export interface Plano {
 /** Uma cena inteira. O dano e o que acontece depois ficam no golpe da personagem. */
 export interface Cena {
   id: string;
+  musica?: Musica; // comeca com a cena e se apaga aos poucos depois dela (src/som/musicas.ts)
   faixa?: number; // altura das faixas pretas; sem isto, 84
   texto?: { cor: string; contorno: string };
   planos: Plano[];
+  /** Tres planos sorteados destas opcoes, sem repetir, encaixados depois de um dos fixos. horas: a do relogio em cada um. */
+  sorteia?: { depoisDo: number; opcoes: Plano[]; horas: DeAte[] };
 }

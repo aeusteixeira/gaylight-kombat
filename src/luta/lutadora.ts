@@ -28,6 +28,10 @@ export class Lutadora {
   barra = 0;
   mana: GolpeDeMana | null = null; // o golpe de cinema que esta tentando
   errou = false; // passou direto neste quadro
+  divina = 0; // quadros que faltam transformada
+  usouForma = false; // uma vez por luta
+  transforma = false; // pediu neste quadro; a luta abre a cena
+  cansada = false; // a lerdeza e de tanto rolê, nao de cha
   lerda = 0; // quadros que faltam com os controles lentos
   semOuvido = 0; // quadros ate as orelhas voltarem
   invertida = 0; // quadros que faltam com esquerda e direita trocadas
@@ -73,6 +77,24 @@ export class Lutadora {
     return !!m && this.barra >= m.custo;
   }
 
+  /** Em que ato da forma ela esta: 0, 1, 2... */
+  get ato() {
+    const f = this.p.forma;
+    return f?.atos ? Math.min(f.atos.length - 1, Math.floor((1 - this.divina / f.dura) * f.atos.length)) : 0;
+  }
+
+  /** Quanto a forma muda o dano que ela da, o que leva e a cura por quadro. */
+  get poder() {
+    const f = this.p.forma;
+    if (!f || this.divina <= 0) return { bate: 1, leva: 1, cura: 0 };
+    const a = f.atos?.[this.ato];
+    return a ? { bate: a.bate, leva: a.leva, cura: (a.cura * f.atos!.length) / f.dura } : { bate: f.bate, leva: f.leva, cura: f.cura / f.dura };
+  }
+
+  get formaPronta() {
+    return !!(this.p.forma ?? this.p.frota) && !this.usouForma && this.divina <= 0 && this.barra >= 100;
+  }
+
   /** Avancando para o golpe de cinema: se alcancar, a cena comeca. */
   get buscando() {
     const m = this.mana;
@@ -104,6 +126,7 @@ export class Lutadora {
   /** O golpe ainda nao pode sair agora? Entao o aperto nao deve cortar o que ela esta fazendo. */
   private disponivel(acao: Acao) {
     if (acao.startsWith('esp')) return this.pronto(Number(acao[3]) - 1);
+    if (acao === 'forma') return this.formaPronta;
     if (acao.startsWith('mana')) return this.manaPronta(Number(acao[4]) - 1);
     return true;
   }
@@ -114,6 +137,10 @@ export class Lutadora {
     if (acao === 'correE' || acao === 'correD') {
       this.sentidoDaCorrida = ((acao === 'correD' ? 1 : -1) * (this.invertida > 0 ? -1 : 1) * this.lado) as 1 | -1;
       this.muda('corre');
+      return;
+    }
+    if (acao === 'forma') {
+      this.transforma = this.formaPronta;
       return;
     }
     if (acao === 'mana1' || acao === 'mana2') {
@@ -152,17 +179,25 @@ export class Lutadora {
     return true;
   }
 
+  private get daForma() {
+    return this.divina > 0 ? this.p.forma?.golpes : undefined;
+  }
+
+  private golpeDe(botao: Botao): Golpe {
+    return { ...this.p[botao], ...this.daForma?.[botao] };
+  }
+
   private bate(botao: Botao) {
     const emenda = botao === 'soco' && this.estado === 'golpe' && this.botao === 'soco' && this.acertou;
     this.passo = emenda ? this.passo + 1 : 0;
     this.botao = botao;
-    this.golpe = botao === 'soco' && this.passo === 2 ? { ...this.p.soco, ...this.p.socoFinal } : this.p[botao];
+    this.golpe = botao === 'soco' && this.passo === 2 ? { ...this.golpeDe('soco'), ...this.p.socoFinal, ...this.daForma?.socoFinal } : this.golpeDe(botao);
     this.acertou = false;
     this.muda('golpe');
   }
 
   private bateNoAr(botao: Botao) {
-    const g = this.p[botao];
+    const g = this.golpeDe(botao);
     this.memoria = null;
     this.bateuNoAr = true;
     this.passo = 0;
@@ -177,6 +212,10 @@ export class Lutadora {
     const c = this.invertida > 0 ? { ...comando, andar: -comando.andar } : comando;
     this.t += this.ritmo;
     if (this.lerda > 0) this.lerda--;
+    if (this.divina > 0) {
+      if (this.vida > 0) this.vida = Math.min(this.p.vida, this.vida + this.poder.cura);
+      this.divina--;
+    }
     this.errou = false;
     if (this.salva > 0) this.salva--;
     if (['livre', 'defesa', 'pulo', 'corre'].includes(this.estado)) this.sofridos = 0;
@@ -285,7 +324,8 @@ export class Lutadora {
     this.golpe = this.especial = null;
     const forca = chega ? COMBO.empurrao : g.empurrao * (defendeu ? 0.65 : 1);
     this.vx = de.lado * forca;
-    if (Math.abs(this.x + this.vx * 3) > PAREDE) de.vx = -de.lado * forca * 0.8; // encurralada: quem bate recua
+    if (g.puxa && !defendeu && !chega) this.vx = -de.lado * g.puxa;
+    else if (Math.abs(this.x + this.vx * 3) > PAREDE) de.vx = -de.lado * forca * 0.8; // encurralada: quem bate recua
     if (defendeu) {
       this.travada = Math.round(g.travado * 0.6);
       this.muda('defesa');

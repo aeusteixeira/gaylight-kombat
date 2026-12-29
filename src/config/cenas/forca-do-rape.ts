@@ -2,9 +2,10 @@ import type { Cena } from './tipos';
 
 export const FORCA_DO_RAPE: Cena = {
   id: 'forca-do-rape',
+  musica: 'rape',
   planos: [
     {
-      // Os olhos se abrem. Silencio total: nenhum som aqui, de proposito.
+      // Os olhos se abrem. So a musica da cerimonia, bem baixa.
       dura: 1050,
       palpebras: true,
       camadas: [{ tipo: 'imagem', imagem: 'matilda/olhos', zoom: [1.04, 1.2] }],

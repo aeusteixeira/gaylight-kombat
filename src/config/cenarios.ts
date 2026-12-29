@@ -17,9 +17,9 @@ export interface Cenario {
 }
 
 export const CENARIOS = {
-  bar: { nome: 'BAR DO BABADO', plateia: { y: 352, altura: 0, x: [-215, 60, 205] } },
+  bar: { nome: 'BAR DO BABADO', casa: 'velha', plateia: { y: 352, altura: 0, x: [-215, 60, 205] } },
   mata: { nome: 'TERREIRO NA MATA', casa: 'matilda', piso: 0.64, vivo: 'mata', plateia: { y: 526, altura: 128, x: [-470, -55, 130, 330] } },
-  bandejao: { nome: 'BANDEJÃO DA FEDERAL', casa: 'velha', piso: 0.705, vivo: 'bandejao', plateia: { y: 384, altura: 138, x: [-390, -130, 130, 390] } },
+  bandejao: { nome: 'BANDEJÃO DA FEDERAL', piso: 0.705, vivo: 'bandejao', plateia: { y: 384, altura: 138, x: [-390, -130, 130, 390] } },
   camarim: { nome: 'CAMARIM DE ESPELHOS', casa: 'papareli', piso: 0.705, vivo: 'camarim', plateia: { y: 528, altura: 205, x: [-450, -160, 160, 450] } },
   calcadao: {
     nome: 'CALÇADÃO DE NOVA IGUAÇU', casa: 'leo', piso: 0.705, vivo: 'calcadao', plateia: { y: 528, altura: 195, x: [-450, -160, 160, 450] },

@@ -1,5 +1,5 @@
 // Abre o jogo num celular simulado, joga com toque de verdade e grava capturas em capturas/.
-// Uso: npm run build && npm run testa [toque|golpes|especiais|maximo|cha|fatality|entrada|fluidez|velha|manavelha|abertura|telas|fps]   (sem nada: roda tudo, em paralelo)
+// Uso: npm run build && npm run testa [toque|golpes|especiais|maximo|cha|fatality|entrada|fluidez|velha|manavelha|finais|luz|formas|supremo-velha|supremo-papareli|supremo-leo|supremo-pepe|supremo-soriri|abertura|telas|fps]   (sem nada: roda tudo, em paralelo)
 import puppeteer from 'puppeteer-core';
 import sharp from 'sharp';
 import { spawn } from 'node:child_process';
@@ -11,7 +11,7 @@ const parte = process.argv[2];
 if (!parte) {
   const roda = (p) => new Promise((r) => spawn(process.execPath, [process.argv[1], p], { stdio: 'inherit' }).on('exit', r));
   // Seis por vez: mais que isso disputa a placa de video e atrasa todo mundo.
-  const fila = ['toque', 'golpes', 'especiais', 'maximo', 'cha', 'fatality', 'entrada', 'fluidez', 'velha', 'papareli', 'leo', 'manaleo', 'fundos', 'manavelha', 'telas'];
+  const fila = ['toque', 'golpes', 'especiais', 'maximo', 'cha', 'fatality', 'entrada', 'fluidez', 'velha', 'papareli', 'leo', 'pepe', 'soriri', 'manaleo', 'fundos', 'manavelha', 'finais', 'luz', 'formas', 'supremo-velha', 'supremo-papareli', 'supremo-leo', 'supremo-pepe', 'supremo-soriri', 'telas'];
   const saidas = [];
   await Promise.all(Array.from({ length: 6 }, async () => { while (fila.length) saidas.push(await roda(fila.shift())); }));
   saidas.push(await roda('abertura')); // anda sozinha pelo relogio: nao pode disputar a maquina
@@ -32,7 +32,7 @@ const abre = async (w, h, dpr, toque, eu = 'matilda') => {
   p.on('pageerror', (e) => erros.push(String(e)));
   p.on('console', (m) => ['error', 'warn'].includes(m.type()) && erros.push(m.text()));
   await p.setViewport({ width: w, height: h, deviceScaleFactor: dpr, hasTouch: toque, isMobile: toque });
-  await p.goto(url);
+  await p.goto(url + (['pepe', 'soriri'].includes(eu) ? '&obra' : ''));
   await p.waitForFunction('window.jogo?.scene.isActive("selecao")', { timeout: 15000 });
   await p.evaluate((eu) => jogo.scene.getScene('selecao').escolhe(eu), eu);
   await p.waitForFunction('window.jogo?.scene.isActive("placar")', { timeout: 15000 });
@@ -131,7 +131,7 @@ const fps = await cel.evaluate(async () => {
 console.log('CPU 4x mais lenta (ms):', JSON.stringify(fps));
 const cenas = await cel.evaluate(async () => {
   const l = jogo.scene.getScene('luta'); const [a, b] = l.lutadoras; const saida = {};
-  for (const id of ['o-cha', 'forca-do-rape', 'a-saideira', 'assembleia-permanente', 'lugar-de-fala', 'lixo', 'ramal-japeri']) {
+  for (const id of ['o-cha', 'forca-do-rape', 'a-saideira', 'a-conta', 'lugar-de-fala', 'lixo', 'ramal-japeri', 'o-role', 'a-palestra', 'pinga-curtida', 'ser-de-luz', 'velha-fumaca', 'a-peca', 'dona-do-morro']) {
     l.scene.launch('cinema', { id, eu: a.p, ela: b.p, fim: () => {} }); l.scene.bringToTop('cinema'); if (l.scene.isActive()) l.scene.pause();
     await new Promise((r) => setTimeout(r, 200));
     const t = []; let ult = performance.now();
@@ -435,7 +435,7 @@ if (parte === 'fatality') {
 function bancada(m) {
   const passo = (n) => m.evaluate((n) => { for (let i = 0; i < n; i++) { window.tempo += 16.6667; jogo.step(window.tempo, 16.6667); } }, n);
   const arma = (acao, extra = '') => m.evaluate(`(() => { const l = jogo.scene.getScene('luta'); l.treino.modo = 'manual'; l.controles.le = () => {}; const [a, b] = l.lutadoras; const c = l.controles.comandos; a.x = -170; b.x = 170; a.vida = b.vida = 100; a.barra = 100; a.y = b.y = 0; b.invertida = 0; c[1].defesa = false; c[1].andar = 0; ${extra} c[0].apertos.push('${acao}'); })()`);
-  const ve = () => m.evaluate(() => { const l = jogo.scene.getScene('luta'); const [a, b] = l.lutadoras; return { cena: jogo.scene.isActive('cinema'), barra: a.barra, vida: +b.vida.toFixed(1), estado: b.estado, invertida: b.invertida, x: [Math.round(a.x), Math.round(b.x)] }; });
+  const ve = () => m.evaluate(() => { const l = jogo.scene.getScene('luta'); const [a, b] = l.lutadoras; return { cena: jogo.scene.isActive('cinema'), barra: a.barra, vida: +b.vida.toFixed(1), estado: b.estado, invertida: b.invertida, lerda: b.lerda, x: [Math.round(a.x), Math.round(b.x)] }; });
   const confere = (nome, ok, veio) => { if (!ok) erros.push(`${nome}: ${JSON.stringify(veio)}`); };
   const tela = async () => { const b = await m.evaluate(() => { window.tempo += 0.01; jogo.step(window.tempo, 0.01); return jogo.canvas.toDataURL('image/png'); }); return sharp(Buffer.from(b.split(',')[1], 'base64')).resize(640).png().toBuffer(); };
   const grade = async (nome, fotos) => { const meta = await sharp(fotos[0]).metadata(); await sharp({ create: { width: 640 * 3, height: meta.height * Math.ceil(fotos.length / 3), channels: 3, background: '#000' } }).composite(fotos.map((input, i) => ({ input, left: (i % 3) * 640, top: Math.floor(i / 3) * meta.height }))).png().toFile(`capturas/${nome}.png`); };
@@ -463,12 +463,12 @@ if (parte === 'manavelha') {
   const { passo, arma, ve, confere, pula, cena, volta } = bancada(m);
 
   await arma('mana1', 'b.x = 520; a.x = -500;'); await passo(70); let v = await ve(); confere('errar a saideira gasta 25', !v.cena && v.barra === 75, v);
-  await arma('mana2', 'c[1].defesa = true;'); await passo(60); v = await ve(); confere('defender a assembleia gasta metade', !v.cena && Math.abs(v.barra - 50) < 3, v);
+  await arma('mana2', 'c[1].defesa = true;'); await passo(60); v = await ve(); confere('defender a conta gasta metade', !v.cena && Math.abs(v.barra - 50) < 3, v);
 
-  await cena('mana2', '82-assembleia-cena', [8, 30, 60, 78, 125, 150, 185, 215, 245, 262, 295, 320, 345, 361, 367, 380, 392, 415]);
+  await cena('mana2', '82-conta-cena', [8, 30, 60, 85, 100, 130, 160, 190, 212, 230, 260, 290, 312, 325, 332, 345, 360, 385]);
   v = await ve(); confere('volta carimbada', v.estado === 'carimbada' && v.barra === 0, v);
-  await volta('83-assembleia-volta', [4, 25, 46, 58, 80, 110]);
-  await passo(110); v = await ve(); confere('assembleia tira 32 e ela levanta', v.vida === 68 && v.estado === 'livre', v);
+  await volta('83-conta-volta', [4, 25, 46, 58, 80, 110]);
+  await passo(110); v = await ve(); confere('a conta tira 32 e ela levanta', v.vida === 68 && v.estado === 'livre', v);
 
   await cena('mana1', '84-saideira-cena', [12, 40, 65, 78, 90, 105, 120, 145, 172, 190, 225, 258, 275, 330, 365]);
   v = await ve(); confere('volta bebada e tira 18', v.estado === 'bebada' && v.vida === 82, v);
@@ -478,7 +478,7 @@ if (parte === 'manavelha') {
   const trocado = await anda(); await passo(180); const normal = await anda();
   confere('controles trocam e voltam', trocado < -40 && normal > 40 && (await ve()).invertida === 0, { trocado, normal });
 
-  for (const [acao, nome] of [['mana1', 'saideira'], ['mana2', 'assembleia']]) {
+  for (const [acao, nome] of [['mana1', 'saideira'], ['mana2', 'conta']]) {
     await arma(acao, 'b.vida = 10;'); await passo(40); await pula(); await passo(150);
     v = await ve(); confere(`nocaute pela ${nome}, pulando a cena`, v.vida === 0 && v.estado === 'caida', v);
     await m.evaluate(() => { jogo.scene.getScene('placar').scene.stop(); jogo.scene.getScene('luta').scene.restart({ revanche: true }); }); await passo(20);
@@ -491,7 +491,7 @@ if (parte === 'fundos') {
   const s = await nav.newPage();
   s.on('pageerror', (e) => erros.push(String(e)));
   await s.setViewport({ width: 844, height: 390, deviceScaleFactor: 1.5, hasTouch: true, isMobile: true });
-  const casas = { matilda: 'mata', velha: 'bandejao', papareli: 'camarim', leo: 'calcadao' };
+  const casas = { matilda: 'mata', velha: 'bar', papareli: 'camarim', leo: 'calcadao' };
   for (const [n, [quem, casa]] of Object.entries(casas).entries()) {
     await s.goto(url); await s.waitForFunction('window.jogo?.scene.isActive("selecao")', { timeout: 15000 }); await espera(500);
     const carta = await s.evaluate((n) => { const g = jogo.scene.getScene('selecao').cartas[n].g; const q = jogo.canvas.getBoundingClientRect(); return [q.left + (g.x / jogo.scale.width) * q.width, q.top + (g.y / jogo.scale.height) * q.height]; }, n);
@@ -502,9 +502,11 @@ if (parte === 'fundos') {
     await s.touchscreen.tap(...ponto);
     await s.waitForFunction('jogo.scene.isActive("placar")', { timeout: 15000 }); await espera(3500);
     const veio = await s.evaluate(() => [jogo.registry.get('eu'), jogo.registry.get('fundo'), jogo.scene.getScene('luta').fundo.gente.length]);
-    if (veio.join() !== [quem, casa, 4].join()) erros.push('fundo errado: ' + veio);
+    if (veio.join() !== [quem, casa, casa === 'bar' ? 3 : 4].join()) erros.push('fundo errado: ' + veio);
     await foto(s, `10${n * 2 + 1}-fundo-${casa}`);
     await s.evaluate(() => { const l = jogo.scene.getScene('luta'); l.animo = 1; }); await espera(700);
+    // O bar nao tem chuva de nada: ali confere o bandejao, que ficou sem dona.
+    if (casa === 'bar') { await s.evaluate(() => { jogo.registry.set('fundo', 'bandejao'); jogo.scene.getScene('placar').scene.stop(); jogo.scene.getScene('luta').scene.restart({ revanche: true }); }); await espera(1500); await s.evaluate(() => { jogo.scene.getScene('luta').animo = 1; }); await espera(700); }
     if (!(await s.evaluate(() => jogo.scene.getScene('luta').fundo.chuva.getAliveParticleCount()))) erros.push('o fundo nao reagiu ao golpe: ' + casa);
     await foto(s, `10${n * 2 + 2}-fundo-${casa}-golpe`);
     if (n >= 2) {
@@ -561,6 +563,189 @@ if (parte === 'manaleo') {
   confere('a luta comeca depois da entrada', await m.evaluate(() => jogo.scene.isActive('placar')), 'sem placar');
 }
 
+if (parte === 'luz') {
+  // Matilda vira ser de luz: barra cheia, uma vez por luta, clarao, bate mais, apanha menos e volta ao normal.
+  const m = await abre(844, 390, 1.5, true);
+  await espera(1500); await foto(m, '150-luz-botao'); await m.evaluate(congela);
+  const { passo, arma, ve, confere, tela, grade } = bancada(m);
+  const da = () => m.evaluate(() => { const [a, b] = jogo.scene.getScene('luta').lutadoras; const l = jogo.scene.getScene('luta').controles.botoes.find((x) => x.tecla === 'forma'); return { divina: a.divina, barra: a.barra, eu: +a.vida.toFixed(1), ela: +b.vida.toFixed(1), botao: l.raio }; });
+  await arma('forma', 'a.barra = 80;'); await passo(5); let v = await da(); confere('sem barra cheia nao vira', v.divina === 0 && v.barra === 80 && v.botao === 0, v);
+  await arma('forma', 'a.vida = 50;'); await passo(2); confere('abre a cena', (await ve()).cena, 'nao abriu');
+  const fotos = []; let q = 2;
+  for (const a of [20, 60, 90, 104, 120, 140, 165, 175, 195, 230, 270, 284]) { await passo(a - q); q = a; fotos.push(await tela()); }
+  await grade('151-luz-cena', fotos); while ((await ve()).cena && q++ < 400) await passo(1);
+  await passo(12); v = await da(); confere('virou e o clarao tirou 12', v.divina > 480 && v.barra < 25 && v.ela === 88 && v.botao === 0, v);
+  const luta = []; for (const a of [20, 30, 60, 60]) { await passo(a); luta.push(await tela()); } await sharp(await tela(1500)).toFile('capturas/153-luz.png');
+  const golpe = async (i) => { await m.evaluate((i) => { const l = jogo.scene.getScene('luta'); const [a, b] = l.lutadoras; Object.assign(a, { x: -90, vx: 0, vida: 50, sofridos: 0 }); Object.assign(b, { x: 110, vx: 0, vida: 100, sofridos: 0, salva: 0 }); a.muda('livre'); b.muda('livre'); l.controles.comandos[i].apertos.push('chute'); }, i); await passo(26); return da(); };
+  v = await golpe(0); luta.push(await tela()); confere('bate 30% mais', Math.abs(100 - v.ela - 9 * 1.3) < 0.3, v);
+  const dano = await m.evaluate(() => jogo.scene.getScene('luta').lutadoras[1].p.chute.dano); v = await golpe(1); luta.push(await tela()); confere('leva metade', v.eu > 50 - dano * 0.5 - 0.2 && v.eu < 50 - dano * 0.5 + 1.2, v);
+  await grade('152-luz-luta', luta);
+  await passo(500); v = await da(); confere('acabou', v.divina === 0, v);
+  await arma('forma'); await passo(5); confere('so uma vez por luta', !(await ve()).cena, 'abriu de novo');
+}
+
+if (parte === 'formas') {
+  // Corpo e golpes de quem se transforma: a Velha genio e a Matilda serafim.
+  for (const [eu, letra, n] of [['velha', 'g', 164], ['matilda', 's', 167]]) {
+    const m = await abre(1280, 720, 1, false, eu);
+    await espera(1500); await m.evaluate(congela);
+    const { passo, confere, tela, grade } = bancada(m);
+    const da = () => m.evaluate(() => { const l = jogo.scene.getScene('luta'); const [a, b] = l.lutadoras; return { quadro: l.bonecos[0].corpo.frame.name, vida: +b.vida.toFixed(1), dela: Math.round(b.x), estado: a.estado }; });
+    const poe = (acao, dist) => m.evaluate((acao, dist) => { const l = jogo.scene.getScene('luta'); const [a, b] = l.lutadoras; Object.assign(a, { x: -190, vx: 0, y: 0, vy: 0, lado: 1, vida: 100, divina: 500, barra: 100, sofridos: 0, recargas: [0, 0, 0] }); Object.assign(b, { x: -190 + dist, vx: 0, lado: -1, vida: 100, sofridos: 0, salva: 0, travada: 0 }); a.muda('livre'); b.muda('livre'); if (acao) l.controles.comandos[0].apertos.push(acao); }, acao, dist);
+    const parada = []; await poe(null, 330); for (let i = 0; i < 6; i++) { await passo(12); parada.push(await tela()); }
+    let v = await da(); confere(`${eu}: tem o corpo da forma`, v.quadro.startsWith(`corpo_${letra}parada`), v); await grade(`${n}-${eu}-forma`, parada);
+    const golpes = [];
+    for (const [acao, dist] of [['soco', 330], ['chute', 360], ['esp1', 330]]) {
+      await poe(acao, dist); let achou = false;
+      for (let i = 0; i < 6; i++) { await passo(i ? 5 : 3); golpes.push(await tela()); achou ||= (await da()).quadro.startsWith(`corpo_${letra}${acao === 'esp1' ? 'magia' : acao}`); }
+      await passo(40); v = await da(); confere(`${eu}: ${acao} usa o corpo da forma e acerta de longe`, achou && v.vida < 100, { achou, ...v });
+      if (acao === 'chute') confere(`${eu}: ${eu === 'velha' ? 'puxa a outra' : 'joga a outra longe'}`, eu === 'velha' ? v.dela < -190 + dist - 30 : v.dela > -190 + dist + 60, v);
+    }
+    await grade(`${n + 1}-${eu}-forma-golpes`, golpes);
+    const resto = []; await poe(null, 200);
+    await m.evaluate(() => jogo.scene.getScene('luta').lutadoras[0].muda('defesa')); await passo(2); resto.push(await tela());
+    for (const acao of ['chute', 'chute']) { await poe(null, 200); await m.evaluate((a) => { Math.random = () => 0.9; jogo.scene.getScene('luta').controles.comandos[1].apertos.push(a); }, acao); for (let i = 0; i < 2; i++) { await passo(12); resto.push(await tela()); } }
+    await m.evaluate(() => { jogo.scene.getScene('luta').lutadoras[0].divina = 1; }); await passo(40); resto.push(await tela());
+    v = await da(); confere(`${eu}: volta ao corpo de sempre`, !v.quadro.startsWith(`corpo_${letra}`), v); await grade(`${n + 2}-${eu}-forma-resto`, resto);
+    await m.close();
+  }
+}
+if (parte.startsWith('supremo-') && parte !== 'supremo-soriri') {
+  // Velha, Papareli e Leo com a barra cheia: cena, clarao de 12, o poder de cada uma e a volta ao normal.
+  for (const [eu, n] of [['velha', 155], ['papareli', 158], ['leo', 161], ['pepe', 196]].filter(([e]) => parte.endsWith(e))) {
+    const m = await abre(844, 390, 1.5, true, eu);
+    await espera(1500); await foto(m, `${n}-${eu}-supremo-botao`); await m.evaluate(congela);
+    const { passo, arma, ve, confere, tela, grade } = bancada(m);
+    const da = () => m.evaluate(() => { const [a, b] = jogo.scene.getScene('luta').lutadoras; return { divina: a.divina, eu: +a.vida.toFixed(1), ela: +b.vida.toFixed(1), ato: a.ato, x: Math.round(a.x), dela: Math.round(b.x), lado: a.lado, estado: b.estado }; });
+    const poe = (quem, acao, sorte) => m.evaluate((quem, acao, sorte) => { const l = jogo.scene.getScene('luta'); const [a, b] = l.lutadoras; window.dado ??= Math.random; Math.random = sorte === null ? window.dado : () => sorte; Object.assign(a, { x: -95, vx: 0, lado: 1, vida: 50, sofridos: 0, salva: 0 }); Object.assign(b, { x: 105, vx: 0, lado: -1, vida: 100, sofridos: 0, salva: 0 }); a.muda('livre'); b.muda('livre'); l.controles.comandos[quem].apertos.push(acao); }, quem, acao, sorte);
+    await arma('forma'); await passo(2); confere(`${eu}: abre a cena`, (await ve()).cena, 'nao abriu');
+    const fotos = []; let q = 2; for (const a of [25, 60, 85, 110, 130, 150, 190, 230, 265]) { await passo(a - q); q = a; fotos.push(await tela()); }
+    await grade(`${n + 1}-${eu}-supremo-cena`, fotos); while ((await ve()).cena && q++ < 400) await passo(1);
+    await passo(12); let v = await da(); confere(`${eu}: virou e o clarao tirou 12`, v.divina > 480 && v.ela === 88, v);
+    const luta = []; for (const a of [20, 60, 50]) { await passo(a); luta.push(await tela()); } await sharp(await tela(1500)).toFile(`capturas/${n + 2}-${eu}-supremo.png`);
+    const chute = await m.evaluate(() => jogo.scene.getScene('luta').lutadoras.map((l) => l.p.chute.dano));
+    if (eu === 'velha') {
+      await poe(1, 'chute', 0.1); await passo(26); v = await da(); luta.push(await tela()); confere('velha: o golpe atravessa', v.eu >= 50, v);
+      await poe(1, 'chute', 0.9); await passo(26); v = await da(); confere('velha: ou acerta', v.eu < 50 - chute[1] * 0.8 + 1.2, v);
+      await poe(0, 'correD', null); await passo(3); v = await da(); luta.push(await tela()); confere('velha: reaparece atras', v.x > v.dela + 100 && v.lado === -1, v);
+    } else if (eu === 'papareli') {
+      confere('papareli: comeca no primeiro ato', v.ato === 0, v);
+      await poe(1, 'chute', null); await passo(26); v = await da(); confere('papareli: no drama quase nao sente', v.eu > 50 - chute[1] * 0.4 - 0.2 && v.eu < 50, v);
+      while ((await da()).ato < 1) await passo(5); await poe(0, 'chute', null); await passo(26); v = await da(); luta.push(await tela()); confere('papareli: no musical bate forte', Math.abs(100 - v.ela - chute[0] * 1.6) < 0.3, v);
+      while ((await da()).ato < 2) await passo(5); v = await da(); await passo(90); const d = await da(); luta.push(await tela()); confere('papareli: morrendo ela se cura', d.eu > v.eu + 5, [v, d]);
+    } else if (eu === 'pepe') {
+      await poe(0, 'chute', null); for (const a of [8, 8, 10, 14, 20]) { await passo(a); luta.push(await tela()); } v = await da(); confere('pepe: a patada tira mais 4', Math.abs(100 - v.ela - chute[0] * 1.15 - 4) < 0.3, v);
+    } else {
+      await poe(0, 'chute', null); await passo(12); luta.push(await tela()); await passo(18); luta.push(await tela()); await passo(20); v = await da(); luta.push(await tela()); confere('leo: o balde tira mais 3', Math.abs(100 - v.ela - chute[0] * 1.15 - 3) < 0.3, v);
+      await m.evaluate(() => { jogo.scene.getScene('luta').lutadoras[1].vida = 2; }); await poe(0, 'chute', null); await m.evaluate((d) => { jogo.scene.getScene('luta').lutadoras[1].vida = d; }, chute[0] * 1.15 + 1.5); await passo(60); v = await da(); confere('leo: o balde nao derruba sozinho', v.ela === 1 && v.estado !== 'zonza', v);
+    }
+    await grade(`${n + 2}-${eu}-supremo-luta`, luta);
+    await poe(0, 'defesa', null); await passo(520); v = await da(); confere(`${eu}: acabou`, v.divina === 0, v);
+    await arma('forma'); await passo(5); confere(`${eu}: so uma vez por luta`, !(await ve()).cena, 'abriu de novo');
+    await m.close();
+  }
+}
+
+if (parte === 'supremo-soriri') {
+  // O taxi leva, bate longe, ganha cinco estrelas e a frota cai. Dos dois lados, e com pouca vida.
+  const m = await abre(844, 390, 1.5, true, 'soriri');
+  await m.evaluate(() => { const [a] = jogo.scene.getScene('luta').lutadoras; a.barra = 100; }); await espera(1500);
+  await foto(m, '200-soriri-supremo-botao'); await m.evaluate(congela);
+  const { passo, confere, tela, grade } = bancada(m);
+  const ve = () => m.evaluate(() => { const l = jogo.scene.getScene('luta'); const [a, b] = l.lutadoras; return { frota: !!l.frota, t: l.frota?.t, ela: +b.vida.toFixed(1), eu: a.vida, estado: b.estado, minha: a.estado, x: Math.round(a.x), dela: Math.round(b.x), y: b.y, barra: a.barra, acabou: l.acabou, usou: a.usouForma }; });
+  const poe = (x, dela, vida) => m.evaluate((x, dela, vida) => { const l = jogo.scene.getScene('luta'); const [a, b] = l.lutadoras; Object.assign(a, { x, vx: 0, lado: x < dela ? 1 : -1, vida: 50, barra: 100, usouForma: false }); Object.assign(b, { x: dela, vx: 0, lado: x < dela ? -1 : 1, vida, sofridos: 0, salva: 0, y: 0 }); a.muda('livre'); b.muda('livre'); l.controles.comandos[0].apertos.push('forma'); }, x, dela, vida);
+  const quadros = [40, 80, 112, 132, 150, 168, 192, 200, 250, 275, 330, 372, 386, 408, 440, 475, 500, 526, 540, 562];
+  await poe(-130, 130, 100); await passo(1);
+  for (const [nome, x, dela] of [['direita', -130, 130], ['esquerda', 300, 60]]) {
+    if (nome === 'esquerda') { await passo(170); await poe(x, dela, 100); await passo(1); }
+    let v = await ve(); confere(`soriri ${nome}: comeca`, v.frota && v.barra === 0, v);
+    const fotos = []; for (const a of quadros) { while ((await ve()).t < a) await passo(Math.max(1, a - (await ve()).t)); fotos.push(await tela()); }
+    await grade(`20${nome === 'direita' ? 1 : 2}-soriri-supremo-${nome}`, fotos);
+    await passo(20); v = await ve(); confere(`soriri ${nome}: tirou 44 e devolveu o controle`, !v.frota && Math.abs(v.ela - 56) < 0.2 && v.eu === 50, v);
+    await passo(120); v = await ve(); confere(`soriri ${nome}: a outra levanta`, v.estado === 'livre' && v.minha === 'livre' && v.y === 0 && !v.acabou, v);
+  }
+  await poe(-130, 130, 20); await passo(700); let v = await ve();
+  confere('soriri: com pouca vida, derruba', !v.frota && v.ela <= 1 && v.estado !== 'livre', v);
+  await m.close();
+}
+
+if (parte === 'finais') {
+  // Entrada, fatality, o que fica no lugar da outra e vitoria de quem chegou por ultimo.
+  for (const [eu, n] of [['papareli', 140], ['velha', 144]]) {
+    const m = await abre(844, 390, 1.5, true, eu);
+    await espera(1500); await m.evaluate(congela);
+    const { passo, ve, confere, volta, tela, grade } = bancada(m);
+    const recomeca = (d) => m.evaluate((d) => { jogo.scene.getScene('placar').scene.stop(); jogo.scene.getScene('luta').scene.restart(d); }, d);
+    await recomeca({ revanche: true }); await passo(20); await m.evaluate(() => jogo.scene.getScene('luta').deixaZonza()); await passo(5);
+    confere(`${eu}: da para finalizar`, await m.evaluate(() => jogo.scene.getScene('luta').podeFinalizar), 'nao');
+    await m.evaluate(() => jogo.scene.getScene('luta').fatality()); await passo(2);
+    const fotos = []; let q = 2;
+    for (const a of eu === 'papareli' ? [20, 70, 100, 130, 160, 200, 230, 265, 300, 325, 350, 380, 420, 440, 500] : [10, 20, 30, 40, 50, 80, 120, 140, 180, 220, 255, 270, 285, 320, 360]) { await passo(a - q); q = a; fotos.push(await tela()); }
+    await grade(`${n}-${eu}-fatality`, fotos); await passo(70); const v = await ve(); confere(`${eu}: a fatality acaba`, !v.cena, v);
+    await volta(`${n + 1}-${eu}-vitoria`, [30, 60, 75, 100, 130, 165]);
+    confere(`${eu}: sobrou alguma coisa no lugar`, await m.evaluate(() => !!jogo.scene.getScene('luta').lixeira), 'nada');
+    await m.evaluate(() => jogo.registry.set('semEntrada', false)); await recomeca({}); await passo(3);
+    await volta(`${n + 2}-${eu}-entrada`, [15, 40, 60, 80, 105, 115, 135, 180, 225, 270, 300, 330]); await passo(60);
+    confere(`${eu}: a luta comeca depois da entrada`, await m.evaluate(() => jogo.scene.isActive('placar')), 'sem placar');
+    await m.close();
+  }
+}
+
+if (parte === 'pepe') {
+  const m = await abre(844, 390, 1.5, true, 'pepe');
+  await espera(1200); await foto(m, '170-pepe-botoes');
+  await m.evaluate(congela);
+  const prepara = (acao, dx, extra = '') => `(() => { window.qAgora = 0; const l = jogo.scene.getScene('luta'); const [p, o] = l.lutadoras; const [cp, co] = l.controles.comandos; l.controles.le = () => {}; l.treino.modo = 'manual';
+    const passo = () => { window.tempo += 16.6667; jogo.step(window.tempo, 16.6667); };
+    Object.assign(cp, { andar: 0, defesa: false }); Object.assign(co, { andar: 0, defesa: false }); for (let i = 0; i < 170; i++) passo();
+    Object.assign(p, { x: -${dx}, vx: 0, vida: 100 }); Object.assign(o, { x: ${dx}, vx: 0, vida: 100, sofridos: 0, salva: 0 }); passo(); ${acao ? `cp.apertos.push('${acao}');` : ''} ${extra} })()`;
+  const vida = () => m.evaluate(() => jogo.scene.getScene('luta').lutadoras[1].vida);
+  await tira(m, '171-pepe-soco', [1, 4, 6, 10, 15], prepara('soco', 105)); let v = await vida(); if (v !== 94) erros.push('pepe soco: ' + v);
+  await tira(m, '172-pepe-chute', [2, 6, 11, 16, 24], prepara('chute', 125)); v = await vida(); if (v !== 89) erros.push('pepe chute: ' + v);
+  for (const [i, nome, dx, dano] of [[1, 'flash', 130, 5], [2, 'gata', 260, 11], [3, 'pisao', 130, 13]]) {
+    await tira(m, `19${i}-pepe-${nome}`, [6, 13, 18, 24, 27, 32, 44, 60, 80, 110, 130], prepara('esp' + i, dx));
+    const r = await vida();
+    if (r !== 100 - dano) erros.push(`pepe ${nome}: ` + r);
+  }
+  await tira(m, '190-pepe-combo', [6, 14, 20, 26, 30, 33, 37, 42], prepara('', 105, "l.controles.le = () => { if (!(p.estado === 'golpe' && p.passo === 2)) cp.apertos.push('soco'); };"));
+  await tira(m, '177-pepe-fala', [12, 60], prepara('', 270, "l.fala(p, 'COMO TÁ O TEMPO AÍ EMBAIXO?', 1350); l.fala(o, 'ABAFADO!', 1350);"));
+  await tira(m, '178-pepe-fala-dir', [12, 60], prepara('', 270, "p.x = 400; o.x = 0; l.fala(p, 'A TOUCA NÃO!', 1350); l.grita('SEGURA!', 400, 170, 0.8, '#fff');"));
+  await tira(m, '173-pepe-anda', [6, 12, 18, 24, 30, 36], prepara('', 330, 'cp.andar = 1;'));
+  await tira(m, '174-pepe-defesa', [2, 6, 14, 18, 24], prepara('', 105, "cp.defesa = true; for (let i = 0; i < 12; i++) passo(); co.apertos.push('chute');"));
+  await tira(m, '175-pepe-apanha', [4, 9, 14, 20, 28], prepara('', 105, "co.apertos.push('chute');"));
+  await tira(m, '176-pepe-cai', [8, 16, 26, 40, 60, 90], prepara('', 105, "p.vida = 3; co.apertos.push('chute');"));
+  // Entrada (a testa no teto) e vitoria (selfie).
+  await m.evaluate(() => { jogo.registry.set('semEntrada', false); jogo.scene.getScene('placar').scene.stop(); jogo.scene.getScene('luta').scene.restart({}); });
+  // O recomeco carrega em tempo de verdade, com o relogio do jogo na mao do teste.
+  const ativa = () => m.evaluate(() => { window.tempo += 16.6667; jogo.step(window.tempo, 16.6667); const l = jogo.scene.getScene('luta'); return l.scene.isActive() && l.entrada > 0 && l.entrada < 30; });
+  let ok = false; for (let i = 0; i < 60 && !ok; i++) { ok = await ativa(); if (!ok) await espera(50); }
+  if (!ok) erros.push('pepe: a entrada nao comecou ' + await m.evaluate(() => { const l = jogo.scene.getScene('luta'); return JSON.stringify({ status: l.sys.settings.status, entrada: l.entrada, x: jogo.scene.getScenes(true).map((c) => c.sys.settings.key) }); }));
+  await tira(m, '194-pepe-entrada', [3, 40, 62, 74, 90, 110, 140, 200], 'window.qAgora = 0');
+  await m.evaluate(() => { const l = jogo.scene.getScene('luta'); l.fimDaEntrada(); l.lutadoras[1].vida = 0; l.lutadoras[1].muda('caida'); l.acabou = true; l.vence(l.lutadoras[0]); jogo.registry.set('semEntrada', true); });
+  await tira(m, '195-pepe-vitoria', [10, 36, 170, 190], 'window.qAgora = 0');
+}
+if (parte === 'soriri') {
+  const m = await abre(844, 390, 1.5, true, 'soriri');
+  await espera(1200); await foto(m, '180-soriri-botoes');
+  await m.evaluate(congela);
+  const prepara = (acao, dx, extra = '') => `(() => { window.qAgora = 0; const l = jogo.scene.getScene('luta'); const [p, o] = l.lutadoras; const [cp, co] = l.controles.comandos; l.controles.le = () => {}; l.treino.modo = 'manual';
+    const passo = () => { window.tempo += 16.6667; jogo.step(window.tempo, 16.6667); };
+    Object.assign(cp, { andar: 0, defesa: false }); Object.assign(co, { andar: 0, defesa: false }); for (let i = 0; i < 170; i++) passo();
+    Object.assign(p, { x: -${dx}, vx: 0, vida: 100 }); Object.assign(o, { x: ${dx}, vx: 0, vida: 100, sofridos: 0, salva: 0 }); passo(); ${acao ? `cp.apertos.push('${acao}');` : ''} ${extra} })()`;
+  const vida = () => m.evaluate(() => jogo.scene.getScene('luta').lutadoras[1].vida);
+  await tira(m, '181-soriri-soco', [1, 4, 6, 10, 15], prepara('soco', 105)); let v = await vida(); if (v !== 94) erros.push('soriri soco: ' + v);
+  await tira(m, '182-soriri-chute', [2, 6, 11, 16, 24], prepara('chute', 125)); v = await vida(); if (v !== 89) erros.push('soriri chute: ' + v);
+  for (const [i, nome, dx, dano, cura] of [[1, 'grana', 260, 9, 0], [2, 'marmita', 260, 10, 6], [3, 'black', 105, 13, 0]]) {
+    await tira(m, `18${6 + i}-soriri-${nome}`, [6, 14, 19, 24, 28, 34, 40, 48], prepara('esp' + i, dx, 'p.vida = 50;'));
+    const r = await m.evaluate(() => jogo.scene.getScene('luta').lutadoras.map((l) => l.vida));
+    if (r[1] !== 100 - dano || r[0] !== 50 + cura) erros.push(`soriri ${nome}: ` + r);
+  }
+  await tira(m, '183-soriri-anda', [6, 12, 18, 24, 30, 36], prepara('', 330, 'cp.andar = 1;'));
+  await tira(m, '184-soriri-defesa', [2, 6, 14, 18, 24], prepara('', 105, "cp.defesa = true; for (let i = 0; i < 12; i++) passo(); co.apertos.push('chute');"));
+  await tira(m, '185-soriri-apanha', [4, 9, 14, 20, 28], prepara('', 105, "co.apertos.push('chute');"));
+  await tira(m, '186-soriri-cai', [8, 16, 26, 40, 60, 90], prepara('', 105, "p.vida = 3; co.apertos.push('chute');"));
+}
+
 if (parte === 'papareli') {
   const s = await nav.newPage();
   s.on('pageerror', (e) => erros.push(String(e)));
@@ -598,10 +783,19 @@ if (parte === 'papareli') {
   await m.evaluate(() => { const [p] = jogo.scene.getScene('luta').lutadoras; p.p.especiais[1].remarca = 0; p.recargas = [0, 0, 0]; p.ultimo = null; });
   await passo(200); await arma('esp2'); await volta('110-agenda', [12, 24, 40, 60, 95, 138]);
   await passo(200); await m.evaluate(() => { jogo.scene.getScene('luta').lutadoras[1].vida = 100; });
-  await cena('mana1', '111-lugar-de-fala', [10, 40, 70, 95, 125, 150, 170, 200, 214, 225, 245, 270, 300, 325, 335, 350, 380, 415]);
+  await cena('mana2', '111-lugar-de-fala', [10, 40, 70, 95, 125, 150, 170, 200, 214, 225, 245, 270, 300, 325, 335, 350, 380, 415]);
   v = await ve(); confere('volta surda', v.estado === 'surda' && v.barra === 0, v);
   await volta('112-surda-volta', [14, 55, 95, 135, 330, 385]);
   v = await ve(); confere('lugar de fala tira 32', v.vida === 68, v);
+  // BABADO!: um bichinho de cada vez. O ROLÊ: tres rolês e volta lerda.
+  for (const [i, nome] of ['bichoa', 'bichob', 'bichoc'].entries()) {
+    await passo(420); await m.evaluate((i) => { const l = jogo.scene.getScene('luta'); const [p, o] = l.lutadoras; const e = p.p.especiais[2]; e.todos ??= e.sorteia; e.sorteia = [e.todos[i]]; p.recargas = [0, 0, 0]; p.ultimo = null; o.semOuvido = 0; }, i);
+    await arma('esp3', 'a.x = -330; b.x = 330;'); await volta(`116-${nome}`, [12, 20, 27, 34, 44, 54]); await passo(20);
+    v = await ve(); confere(`${nome} tira 10`, v.vida === 90, v);
+  }
+  await passo(200); await cena('mana1', '117-o-role', [10, 50, 86, 100, 130, 165, 180, 220, 250, 270, 300, 328, 345, 380, 420]);
+  v = await ve(); confere('volta cansada', v.estado === 'viagem' && v.barra === 50, v);
+  await volta('118-o-role-volta', [10, 40, 70, 100, 140, 200]); v = await ve(); confere('o role tira 20 e deixa lerda', v.vida === 80 && v.lerda > 0, v);
   // Entrelinhas: ela comenta o golpe e a outra responde.
   await passo(260); await m.evaluate(() => { const l = jogo.scene.getScene('luta'); const [p, o] = l.lutadoras; p.x = -170; o.x = 170; p.p.tiradas.acerta.splice(1); l.proximaTirada = 0; l.tirada(p, o, 1); });
   await volta('113-tirada', [50, 140]);
@@ -610,7 +804,7 @@ if (parte === 'papareli') {
   await volta('114-piiii', [50, 140, 235]);
   await passo(260); await m.evaluate(() => { const l = jogo.scene.getScene('luta'); const [p, o] = l.lutadoras; p.p.tiradas.acerta.splice(0, 1, ['VOCÊ NEM SABE ONDE EU...', 'NÃO QUERO SABER!', 'ESTACIONEI.']); l.proximaTirada = 0; l.tirada(p, o, 1); });
   await volta('115-bichinho', [50, 140, 235]);
-  await arma('mana1', 'b.vida = 10;'); await passo(40); await pula(); await passo(170);
+  await arma('mana2', 'b.vida = 10;'); await passo(40); await pula(); await passo(170);
   v = await ve(); confere('nocaute pelo lugar de fala', v.vida === 0 && v.estado === 'caida', v);
 }
 
@@ -636,10 +830,10 @@ if (parte === 'velha') {
   }, acao, dx, quadros, outra);
   let v = await roda('esp1', 330, 90); confere('chinelo acerta de longe', v.tirou === 8, v);
   v = await roda('esp1', 330, 90, { defesa: true }); confere('chinelo defendido', v.tirou === 1.2, v);
-  v = await roda('esp2', 130, 80); confere('megafone acerta de perto e joga longe', v.tirou === 10 && v.foi > 120, v);
-  v = await roda('esp2', 420, 80); confere('megafone nao alcanca longe', v.tirou === 0, v);
-  v = await roda('esp3', 260, 170); confere('assembleia prende', v.presa === 85 && !v.repete, v);
-  v = await roda('esp3', 260, 170, { pula: 24 }); confere('pular escapa da assembleia', v.presa === 0, v);
+  v = await roda('esp2', 130, 80); confere('bafo acerta de perto e joga longe', v.tirou === 10 && v.foi > 120, v);
+  v = await roda('esp2', 420, 80); confere('bafo nao alcanca longe', v.tirou === 0, v);
+  v = await roda('esp3', 260, 170); confere('fumaceira prende', v.presa === 85 && !v.repete, v);
+  v = await roda('esp3', 260, 170, { pula: 24 }); confere('pular escapa da fumaceira', v.presa === 0, v);
   v = await roda('soco', 105, 12); confere('soco acerta', v.tirou === 5, v);
   v = await roda('chute', 105, 16); confere('chute acerta', v.tirou === 9, v);
   // Contra a Velha: no modo "bate" a maquina usa os especiais dela.
@@ -663,8 +857,8 @@ if (parte === 'velha') {
   await tira3('71-velha-soco-chute', 'soco', 105, [2, 4, 6, 12, 17, 20], '');
   await tira3('72-velha-chute', 'chute', 105, [3, 7, 9, 16, 24, 28], '');
   await tira3('73-chinelo', 'esp1', 300, [6, 12, 17, 20, 26, 34, 40, 46]);
-  await tira3('74-megafone', 'esp2', 150, [8, 16, 21, 26, 32, 38, 46, 60]);
-  await tira3('75-assembleia', 'esp3', 230, [10, 20, 30, 40, 50, 80, 128, 138]);
+  await tira3('74-bafo', 'esp2', 150, [8, 16, 21, 26, 32, 38, 46, 60]);
+  await tira3('75-fumaceira', 'esp3', 230, [10, 20, 30, 40, 50, 80, 128, 138]);
   await tira3('76-velha-apanha', 'nada', 105, [6, 9, 14, 20], "co.apertos.push('chute');");
   await tira3('77-velha-defende', 'nada', 105, [3, 8, 12, 16], "cv.defesa = true; co.apertos.push('chute');");
   await tira3('79-velha-vence', 'soco', 105, [150, 161, 172, 183, 194, 205, 260, 330], 'o.vida = 1;');
@@ -777,7 +971,7 @@ if (parte === 'entrada') {
     await a.evaluate((eu) => jogo.scene.getScene('selecao').escolhe(eu), eu);
     await passo(2);
     let q = 0;
-    for (const em of eu === 'matilda' ? [15, 45, 75, 105, 118, 150, 185, 225, 262] : [60, 150, 200]) {
+    for (const em of eu === 'matilda' ? [15, 45, 75, 105, 118, 150, 185, 225, 322] : [60, 150, 200]) {
       await passo(em - q); q = em;
       const b = await a.evaluate(() => { window.tempo += 0.01; jogo.step(window.tempo, 0.01); return jogo.canvas.toDataURL('image/png'); });
       const img = sharp(Buffer.from(b.split(',')[1], 'base64'));

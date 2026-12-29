@@ -7,7 +7,7 @@ import { carregaImagem, chaveDe } from './cinema';
 import { acordaSom, toca } from '../som/som';
 
 export type Id = keyof typeof PERSONAGENS;
-const IDS = Object.keys(PERSONAGENS) as Id[];
+const IDS = (Object.keys(PERSONAGENS) as Id[]).filter((id) => import.meta.env.DEV || location.search.includes('obra') || !(PERSONAGENS[id] as Personagem).emObra);
 const FUNDOS = Object.keys(CENARIOS) as IdDoCenario[];
 const FONTE = '"Press Start 2P"';
 

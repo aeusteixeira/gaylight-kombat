@@ -54,7 +54,10 @@ export const CARIMBADA = { solta: 44, cai: 100 };
 /** Sem vida e de pe: quadros para escolher a fatality antes de ela cair sozinha. */
 export const ZONZA = 330;
 
-/** Entrada flutuando, em quadros: desce, abre um olho, fala, e a outra chega andando. */
+/** Quem chega cambaleando: ate que quadro vem andando. Atras do leque: quando espia. */
+export const CHEGADA = { anda: 112, espia: 62, bate: 70 };
+
+/** Entrada, em quadros: desce flutuando, abre um olho, fala, e a outra chega andando. */
 export const ENTRADA = { desce: 95, olho: 108, fala: 126, vez: 78, fecha: 212, outra: 132, fim: 236, alto: 640 };
 
 export const IMPACTO = {

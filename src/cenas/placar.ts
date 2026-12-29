@@ -2,6 +2,7 @@ import { type GameObjects, Scene } from 'phaser';
 import type { Lutadora } from '../luta/lutadora';
 import { imagemDoEfeito } from '../arte/folhas';
 import type { BotaoDeToque } from '../luta/controles';
+import { pintaOlho } from '../arte/olhos';
 import { acordaSom, estaMudo, trocaMudo } from '../som/som';
 import { MODOS } from '../luta/treino';
 import type { Luta } from './luta';
@@ -16,6 +17,7 @@ export class Placar extends Scene {
   private rastro = [1, 1];
   private pintado = '';
   private combo!: GameObjects.Text;
+  private forma: { l: Lutadora; b: BotaoDeToque; g: GameObjects.Container } | null = null;
   private mana: { l: Lutadora; i: number; g: GameObjects.Container; capa: GameObjects.Graphics; raio: number; visto: number }[] = [];
   private poderes: { l: Lutadora; i: number; g: GameObjects.Container; capa: GameObjects.Graphics; raio: number; visto: number; pronto: boolean }[] = [];
   private acabaCom!: GameObjects.Container;
@@ -51,12 +53,14 @@ export class Placar extends Scene {
     rotulo();
 
     this.menuDeTreino(w);
+    this.forma = null;
     if (temToque()) this.criaBotoes(w);
     else {
-      const ajuda = texto(w / 2, 690, 'A D ANDA, 2X CORRE   W PULA   S DEFESA   F SOCO   G CHUTE' + (a.p.especiais ? '   R T E ESPECIAIS' : '') + (a.p.mana ? '   1 2 MANA' : ''), 13).setOrigin(0.5);
+      const ajuda = texto(w / 2, 690, 'A D ANDA, 2X CORRE   W PULA   S DEFESA   F SOCO   G CHUTE' + (a.p.especiais ? '   R T E ESPECIAIS' : '') + (a.p.mana ? '   1 2 MANA' : '') + (a.p.frota ? '   3 ' + a.p.frota.nome : '') + (a.p.forma ? '   3 ' + a.p.forma.nome : ''), 13).setOrigin(0.5);
       this.tweens.add({ targets: ajuda, alpha: 0.45, delay: 6000, duration: 800 });
       a.p.especiais?.forEach((_, i) => this.criaPoder(a, i, 72 + i * 100, 176, 38, 'RTE'[i]));
       a.p.mana?.forEach((_, i) => this.criaMana(a, i, 76 + i * 112, 276, 44 + i * 4, String(i + 1)));
+      if (a.p.forma ?? a.p.frota) this.criaForma(a, 306, 276, false);
     }
 
     // So aparece com a outra zonza: o aviso e o botao da finalizacao.
@@ -147,11 +151,65 @@ export class Placar extends Scene {
       this.luta.controles.botoes.push(b);
       this.botoes.push({ b, g: this.criaPoder(eu, i, x, y, 56, e.nome) });
     });
+    if (eu.p.forma ?? eu.p.frota) this.criaForma(eu, w - 356, 350, true);
     for (const [i, m] of (eu.p.mana ?? []).entries()) {
       const b: BotaoDeToque = { tecla: i ? 'mana2' : 'mana1', x: i ? w - 212 : w - 72, y: i ? 276 : 216, raio: i ? 66 : 56, apertado: false };
       this.luta.controles.botoes.push(b);
       this.botoes.push({ b, g: this.criaMana(eu, i, b.x, b.y, b.raio, m.nome) });
     }
+  }
+
+  /** So aparece quando da para virar: barra cheia e ainda nao usou nesta luta. No PC, o desenho com a tecla. */
+  private criaForma(l: Lutadora, x: number, y: number, toque: boolean) {
+    const b: BotaoDeToque = { tecla: 'forma', x, y, raio: 0, apertado: false };
+    const { tipo, nome } = l.p.forma ?? { tipo: 'taxi' as const, nome: '69' };
+    const [escura, cor, clara] = { luz: [0x3a2408, 0xffe27a, 0xfff6c8], fumaca: [0x21143a, 0xb49ae0, 0xe8def8], peca: [0x3a0612, 0xd02848, 0xffd23f], laje: [0x0a2a5a, 0x4ab8ff, 0xfff066], gata: [0x3a0a34, 0xff7ab8, 0xffd0e4], taxi: [0x2a2408, 0xffd23f, 0xfff6df] }[tipo];
+    const disco = this.add.graphics().fillStyle(escura, 0.8).fillCircle(0, 0, 58).fillStyle(cor, 0.45).fillCircle(0, 0, 54).lineStyle(6, clara, 1).strokeCircle(0, 0, 54);
+    let icone: GameObjects.Image | null = null;
+    const bloco = (c: number, bx: number, by: number, bw: number, bh: number) => disco.fillStyle(c).fillRect(bx, by, bw, bh);
+    if (tipo === 'luz') {
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 6;
+        disco.fillStyle(0xfff0b0, 0.8).fillTriangle(Math.cos(a - 0.1) * 34, Math.sin(a - 0.1) * 34 - 6, Math.cos(a + 0.1) * 34, Math.sin(a + 0.1) * 34 - 6, Math.cos(a) * 50, Math.sin(a) * 50 - 6);
+      }
+      pintaOlho(disco, 0, -8, 25, 1);
+    } else if (tipo === 'fumaca') {
+      // Os oculos dela dentro da nuvem, e a brasa.
+      disco.fillStyle(0xe8def8).fillCircle(-18, -12, 19).fillCircle(16, -14, 21).fillCircle(0, -28, 17).fillCircle(0, 2, 18);
+      disco.lineStyle(5, 0x150a1e).strokeCircle(-12, -14, 10).strokeCircle(13, -14, 10);
+      bloco(0x150a1e, -2, -16, 5, 4); bloco(0xfff6df, 2, 3, 18, 6); bloco(0xff6a1f, 20, 3, 8, 6);
+    } else if (tipo === 'peca') {
+      // Cortina aberta e a mascara que ri.
+      for (const s of [-1, 1]) { bloco(0xb01030, s < 0 ? -36 : 22, -38, 14, 50); bloco(0xff6a80, s < 0 ? -32 : 26, -38, 4, 50); }
+      bloco(0xffd23f, -36, -40, 72, 6);
+      disco.fillStyle(0x150a1e).fillEllipse(0, -10, 42, 46).fillStyle(0xfff6df).fillEllipse(0, -10, 36, 40);
+      bloco(0x150a1e, -11, -18, 7, 6); bloco(0x150a1e, 4, -18, 7, 6); bloco(0x150a1e, -10, -5, 20, 4); bloco(0x150a1e, -7, -1, 14, 5);
+    } else if (tipo === 'gata') {
+      disco.fillStyle(0x150a1e).fillTriangle(-32, -20, -26, -48, -6, -30).fillTriangle(32, -20, 26, -48, 6, -30).fillEllipse(0, -12, 68, 50);
+      disco.fillStyle(0xff8ab4).fillTriangle(-26, -26, -23, -40, -13, -31).fillTriangle(26, -26, 23, -40, 13, -31).fillTriangle(-5, -6, 5, -6, 0, 0);
+      disco.fillStyle(0x9ae04a).fillEllipse(-15, -15, 20, 16).fillEllipse(15, -15, 20, 16).fillStyle(0x150a1e).fillEllipse(-15, -15, 6, 15).fillEllipse(15, -15, 6, 15);
+    } else if (tipo === 'taxi') {
+      const [textura, quadro] = imagemDoEfeito(this, 'soriri', 'taxi1');
+      icone = this.add.image(0, -9, textura, quadro);
+      icone.setScale(92 / icone.width);
+    } else {
+      // Coroa em cima do balde.
+      disco.fillStyle(0xffd23f).fillTriangle(-24, -18, -24, -40, -8, -18).fillTriangle(-12, -18, 0, -44, 12, -18).fillTriangle(8, -18, 24, -40, 24, -18);
+      bloco(0x150a1e, -26, -18, 52, 34); bloco(0x2a7fe0, -22, -14, 44, 28); bloco(0x8fe0ff, -22, -14, 44, 7); bloco(0x5ab0ff, -18, -5, 6, 17);
+    }
+    const t = this.add.text(1, 36, toque ? nome : '3', { fontFamily: FONTE, fontSize: toque ? '16px' : '22px', color: '#fff6c8', stroke: '#150a1e', strokeThickness: 7 }).setOrigin(0.5);
+    this.forma = { l, b, g: this.add.container(x, y, icone ? [disco, icone, t] : [disco, t]).setVisible(false) };
+    if (!toque) return;
+    this.luta.controles.botoes.push(b);
+    this.botoes.push({ b, g: this.forma.g });
+  }
+
+  private pintaForma(t: number) {
+    if (!this.forma) return;
+    const { l, b, g } = this.forma;
+    const da = l.formaPronta && !this.luta.acabou;
+    b.raio = da ? 58 : 0; // sem raio, o dedo nao acha
+    g.setVisible(da).setScale(1.04 + Math.sin(t * 0.007) * 0.07);
   }
 
   /** Botao de especial com o desenho do golpe. A capa escura vai abrindo enquanto recarrega. */
@@ -197,6 +255,15 @@ export class Placar extends Scene {
     } else if (tipo === 'lixeira') {
       bloco(0x150a1e, -5.6, -7.4, 11.2, 3); bloco(0x150a1e, -1.8, -8.6, 3.6, 2); bloco(0xcfd6e6, -4.8, -6.6, 9.6, 1.4);
       bloco(0x150a1e, -4.8, -4.2, 9.6, 9.6); for (const s of [-4, -1.1, 1.8]) { bloco(0xff7a2a, s, -4.2, 2.2, 8.8); bloco(0xffb06a, s, -4.2, 0.7, 8.8); }
+    } else if (tipo === 'ingresso') {
+      // Dois ingressos picotados, um atras do outro.
+      bloco(0x150a1e, -4.4, -8, 10, 6.6); bloco(0xff7ad8, -3.6, -7.2, 8.4, 5);
+      bloco(0x150a1e, -6.2, -5, 11.4, 7.4); bloco(0xffb52e, -5.4, -4.2, 9.8, 5.8); bloco(0xffe08a, -5.4, -4.2, 9.8, 1.2);
+      for (const s of [-3.4, -1.4, 0.6]) bloco(0x150a1e, 1.4, s, 0.8, 1); bloco(0x7a1f6a, -4.2, -2, 4.4, 1); bloco(0x7a1f6a, -4.2, -0.2, 3, 1);
+    } else if (tipo === 'conta') {
+      // Notinha do bar, com a ponta picotada e o total em vermelho.
+      bloco(0x150a1e, -4.8, -8.6, 9.6, 12.4); bloco(0xfff6df, -4, -7.8, 8, 10); for (const s of [-4, -1.4, 1.2]) bloco(0xfff6df, s, 2, 1.6, 1);
+      for (const s of [-6.4, -4.6, -2.8]) { bloco(0x8a7a90, -3, s, 3.6, 0.8); bloco(0x8a7a90, 1.6, s, 1.4, 0.8); } bloco(0xe8203c, -3, -0.8, 6, 1.6);
     } else if (tipo === 'trem') {
       bloco(0x150a1e, -5.6, -8.4, 11.2, 12.6); bloco(0xcfd6e6, -4.8, -7.6, 9.6, 11); bloco(0x2a5bd7, -4.8, -1.4, 9.6, 2.2);
       bloco(0x150a1e, -4, -6.4, 8, 4.2); bloco(0x8ff0ff, -3.4, -5.8, 3, 3); bloco(0x8ff0ff, 0.4, -5.8, 3, 3);
@@ -216,6 +283,7 @@ export class Placar extends Scene {
 
   private pintaMana(t: number) {
     for (const m of this.mana) this.pintaUmaMana(m, t);
+    this.pintaForma(t);
   }
 
   private pintaUmaMana(m: Placar['mana'][number], t: number) {
@@ -245,7 +313,13 @@ export class Placar extends Scene {
   private fim(nome: string) {
     const w = this.scale.width;
     const t = this.add.text(w / 2, 150, `${nome} GANHOU!`, { fontFamily: FONTE, fontSize: '46px', color: '#ffd23f', stroke: '#d81e5b', strokeThickness: 14 }).setOrigin(0.5).setScale(0.2);
-    this.tweens.add({ targets: t, scale: 1, duration: 260, ease: 'Back.Out' });
+    // Quem e alta demais ficaria com o nome na cara: o titulo vai para o lado que sobra.
+    const alta = this.luta.lutadoras.find((l) => l.p.nome === nome && l.p.altura > 400);
+    const lado = alta && alta.x > 0 ? -1 : 1;
+    const cabe = alta ? w / 2 + Math.abs(alta.x) - 210 : w;
+    const tam = Math.min(1, cabe / t.width);
+    if (alta) t.setX(w / 2 + lado * (w / 2 - 30 - (t.width * tam) / 2));
+    this.tweens.add({ targets: t, scale: tam, duration: 260, ease: 'Back.Out' });
     const de = this.add.text(w / 2, 655, 'DE NOVO!', { fontFamily: FONTE, fontSize: '28px', color: '#150a1e', backgroundColor: '#ffd23f', padding: { x: 28, y: 22 } }).setOrigin(0.5).setInteractive();
     this.tweens.add({ targets: de, scale: 1.06, duration: 420, yoyo: true, repeat: -1 });
     const denovo = () => {

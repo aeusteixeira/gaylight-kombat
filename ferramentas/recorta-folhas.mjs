@@ -17,13 +17,19 @@
 //
 // Folha com outras poses ou outra ordem: crie o .json de mesmo nome (tudo opcional):
 //   { "poses": ["parada", "defesa", "efeito_soco"], "escala": { "chute": 1.1 }, "opaco": 248 }
+// "centros" diz onde fica o meio do corpo em cada quadro (fracao da largura), para quem nao tem cabeca.
 // "opaco" mais alto (ate 255) solta um efeito que ficou grudado no corpo.
 // "caixas": { "efeito_soco": [x0, y0, x1, y1] } junta num desenho so tudo que estiver na area.
 // "semEfeito": ["defesa"] ignora os desenhos soltos perto daquela pose.
+// "quadros": 4, em efeito: a folha tem 4 casas iguais e tudo que estiver em cada uma e um desenho so (notas voando).
 // "efeito_<pose>" e um desenho so do efeito (fumaca, onca); ele e encaixado na ponta da mao ou do pe.
 import sharp from 'sharp';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { availableParallelism } from 'node:os';
+import { fileURLToPath } from 'node:url';
 
 const ENTRADA = process.argv[2] ?? 'assets/folhas';
 const SAIDA = process.argv[3] ?? 'src/gerado';
@@ -202,7 +208,7 @@ async function recorte(d, W, partes, fator) {
 }
 
 function empacota(itens) {
-  const LARGURA = 2048;
+  const LARGURA = 4090; // celular mais antigo nao abre imagem com lado maior que 4096
   let [x, y, alto, larg] = [0, 0, 0, 0];
   for (const i of [...itens].sort((a, b) => b.h - a.h)) {
     if (x + i.w > LARGURA) [x, y, alto] = [0, y + alto + FOLGA, 0];
@@ -330,7 +336,7 @@ async function leFolha(nome, id, ref) {
   const porAltura = parada ? 0 : ALTURA / mediana(corpos.map(([, c]) => alto(c)));
   // Meio-termo: so a area erra com braco esticado, so a altura erra com pose abaixada.
   const modelo = sequencia && opcoes.referencia ? corpos[opcoes.referencia - 1][1] : null;
-  const base = modelo ? (ALTURA + 5) / alto(modelo) : parada ? ALTURA / alto(parada) : Math.sqrt(porArea * porAltura) * (opcoes.tamanho ?? 1);
+  const base = modelo ? ((ALTURA + 5) / alto(modelo)) * (opcoes.tamanho ?? 1) : parada ? ALTURA / alto(parada) : Math.sqrt(porArea * porAltura) * (opcoes.tamanho ?? 1);
   if (!parada) console.log(`  ${nome}: ${corpos.length} quadros, altura ${Math.round(mediana(corpos.map(([, c]) => alto(c))) * base)}`);
   const faixa = Math.round(parada ? (parada.x1 - parada.x0) * 0.6 : ref.faixa / base);
 
@@ -357,7 +363,7 @@ async function leFolha(nome, id, ref) {
     }
     if (ajuste !== 1) console.log(`  ${nome} ${pose}: escala x${ajuste.toFixed(2)}`);
     const fator = base * ajuste;
-    const cx = pelaCabeca ? cabecas[i].x - desvio : centroDoTronco(c, W, faixa);
+    const cx = opcoes.centros ? opcoes.centros[i] * W : pelaCabeca ? cabecas[i].x - desvio : centroDoTronco(c, W, faixa);
     const pe = opcoes.alinha === 'linha' ? chao : c.y1;
     const ancora = (r) => ({ ox: ((r.x0 + r.x1 + 1) / 2 - cx) * fator, oy: ((r.y0 + r.y1 + 1) / 2 - pe - 1) * fator });
     const sobe = opcoes.alinha === 'queda' ? Math.round((chao - c.y1) * fator) : undefined;
@@ -383,7 +389,10 @@ async function leEfeito(nome) {
   const { data: d, info } = await sharp(join(ENTRADA, nome)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   removeFundo(d, info.width, info.height);
   const pecas = separa(d, info.width, info.height, OPACO);
-  const quadros = ordemDeLeitura(pecas.filter((c) => c.px.length >= pecas[0].px.length * 0.04));
+  const n = JSON.parse(readFileSync(join(ENTRADA, nome.replace(/\.\w+$/, '.json')), 'utf8')).quadros;
+  const quadros = n
+    ? Array.from({ length: n }, (_, i) => pecas.filter((c) => Math.floor((((c.x0 + c.x1) / 2) * n) / info.width) === i)).map((l) => ({ ...limites(l), px: l.flatMap((c) => c.px) }))
+    : ordemDeLeitura(pecas.filter((c) => c.px.length >= pecas[0].px.length * 0.04));
   console.log(`  ${nome}: ${quadros.length} quadros`);
   return Promise.all(quadros.map(async (c, i) => {
     const r = await recorte(d, info.width, [c], 0.7);
@@ -439,7 +448,18 @@ async function gravaAtlas(id, itens, folhas, impacto = {}) {
   console.log(`${id}: ${folhas} folha(s), atlas ${lw}x${lh}, poses: ${poses.join(', ')}`);
 }
 
-rmSync(SAIDA, { recursive: true, force: true });
+// So refaz o que mudou: a marca de cada personagem junta os arquivos dela e este script.
+const SO = process.env.RECORTA_SO; // processo filho: recorta uma personagem e sai
+const MARCAS = 'node_modules/.cache/recorte.json';
+const guarda = !process.argv[2]; // com pasta avulsa, sempre do zero
+const marcas = guarda && existsSync(MARCAS) ? JSON.parse(readFileSync(MARCAS, 'utf8')) : {};
+const marca = (caminhos) => {
+  const h = createHash('sha1').update(readFileSync(fileURLToPath(import.meta.url)));
+  for (const c of [...caminhos].sort()) h.update(c).update(readFileSync(c));
+  return h.digest('hex');
+};
+const novas = {};
+if (!SO && (!guarda || !existsSync(MARCAS))) rmSync(SAIDA, { recursive: true, force: true });
 mkdirSync(SAIDA, { recursive: true });
 // Imagens das cenas: so diminui e comprime. assets/cenas/matilda/olhos.png -> src/gerado/cenas/matilda-olhos.webp
 // assets/cenas/rostos/<id>.png: duas caras de perfil olhando para a esquerda, lado a lado, em fundo liso.
@@ -487,12 +507,17 @@ const fundo = (arquivo, nome) => Promise.all([
   sharp(arquivo).resize(480, 270, { fit: 'cover' }).webp({ quality: 74, effort: 6 }).toFile(join(SAIDA, 'cenas', `miniaturas-${nome}.webp`)),
 ]);
 const CENAS = 'assets/cenas';
-if (!process.argv[2] && existsSync(CENAS)) {
-  mkdirSync(join(SAIDA, 'cenas'));
+if (!SO && guarda && existsSync(CENAS)) {
   const imagens = readdirSync(CENAS, { withFileTypes: true }).filter((e) => e.isDirectory())
     .flatMap((e) => readdirSync(join(CENAS, e.name)).filter((a) => /\.(png|webp|jpg)$/i.test(a)).map((a) => [e.name, a]));
+  novas.cenas = marca(imagens.map(([p, a]) => join(CENAS, p, a)));
+  if (novas.cenas === marcas.cenas && existsSync(join(SAIDA, 'cenas'))) imagens.length = 0;
+  else {
+    rmSync(join(SAIDA, 'cenas'), { recursive: true, force: true });
+    mkdirSync(join(SAIDA, 'cenas'));
+  }
   await Promise.all(imagens.map(([p, a]) => SOLTOS[p] ? soltos(join(CENAS, p, a), join(SAIDA, 'cenas', `${p}-${basename(a, extname(a))}`), SOLTOS[p]) : p === 'fundos' ? fundo(join(CENAS, p, a), basename(a, extname(a))) : p === 'cartas' ? carta(join(CENAS, p, a), join(SAIDA, 'cenas', `cartas-${basename(a, extname(a))}.webp`)) : p === 'rostos' ? rosto(join(CENAS, p, a), join(SAIDA, 'cenas', `rostos-${basename(a, extname(a))}.webp`)) : sharp(join(CENAS, p, a)).resize({ width: 1440, withoutEnlargement: true }).webp({ quality: 76, effort: 6 }).toFile(join(SAIDA, 'cenas', `${p}-${basename(a, extname(a))}.webp`))));
-  console.log(`cenas: ${imagens.length} imagem(ns)`);
+  console.log(imagens.length ? `cenas: ${imagens.length} imagem(ns)` : 'cenas: sem mudanca');
 }
 const grupos = new Map();
 /** Primeiro a folha principal, depois as numeradas, por ultimo as sequencias. */
@@ -504,11 +529,43 @@ for (const arquivo of arquivos) {
   const id = arquivo.split(/[/.-]/)[0].toLowerCase();
   grupos.set(id, [...(grupos.get(id) ?? []), arquivo].sort((a, b) => ordem(a) - ordem(b)));
 }
-for (const [id, arquivos] of grupos) {
+const limpa = (id) => readdirSync(SAIDA).filter((a) => a.replace(/(-efeitos)?\.(webp|json)$/, '') === id).forEach((a) => rmSync(join(SAIDA, a)));
+async function recorta(id) {
   try {
-    await montaPersonagem(id, arquivos);
+    await montaPersonagem(id, grupos.get(id));
+    return true;
   } catch (e) {
     // Folha com problema nao derruba o jogo: o personagem continua de silhueta.
     console.warn(`AVISO ${id}: ${e.message}. Vai de silhueta.`);
+    return false;
+  }
+}
+if (SO) process.exitCode = (await recorta(SO)) ? 0 : 3;
+else {
+  const fila = [];
+  for (const [id, lista] of grupos) {
+    const jsons = arquivos.filter((a) => /\.json$/i.test(a) && a.split(/[/.-]/)[0].toLowerCase() === id);
+    novas[id] = marca([...lista, ...jsons].map((a) => join(ENTRADA, a)));
+    if (novas[id] === marcas[id] && existsSync(join(SAIDA, `${id}.webp`))) console.log(`${id}: sem mudanca`);
+    else fila.push(id);
+  }
+  for (const id of Object.keys(marcas)) if (id !== 'cenas' && !grupos.has(id)) limpa(id);
+  const trabalha = async () => {
+    for (let id = fila.shift(); id; id = fila.shift()) {
+      limpa(id);
+      const ok = await new Promise((pronto) => {
+        const f = spawn(process.execPath, process.argv.slice(1), { env: { ...process.env, RECORTA_SO: id } });
+        let texto = '';
+        f.stdout.on('data', (d) => (texto += d));
+        f.stderr.on('data', (d) => (texto += d));
+        f.on('close', (codigo) => { process.stdout.write(texto); if (codigo && codigo !== 3) process.exitCode = 1; pronto(codigo === 0); });
+      });
+      if (!ok) delete novas[id]; // com aviso, tenta de novo na proxima
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, Math.max(1, availableParallelism() >> 1)) }, trabalha));
+  if (guarda) {
+    mkdirSync('node_modules/.cache', { recursive: true });
+    writeFileSync(MARCAS, JSON.stringify(novas));
   }
 }

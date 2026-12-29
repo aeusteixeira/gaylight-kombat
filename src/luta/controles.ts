@@ -13,7 +13,7 @@ type Tecla = 'esquerda' | 'direita' | 'defesa' | Acao;
 /** Uma jogadora por aparelho: letras ou setas, tanto faz. */
 const TECLAS: Record<string, Tecla> = {
   KeyA: 'esquerda', KeyD: 'direita', KeyS: 'defesa', KeyW: 'pulo', KeyF: 'soco', KeyG: 'chute',
-  KeyR: 'esp1', KeyT: 'esp2', KeyE: 'esp3', KeyQ: 'mana2', Digit1: 'mana1', Digit2: 'mana2',
+  KeyR: 'esp1', KeyT: 'esp2', KeyE: 'esp3', KeyQ: 'mana2', Digit1: 'mana1', Digit2: 'mana2', Digit3: 'forma', Numpad1: 'mana1', Numpad2: 'mana2', Numpad3: 'forma',
   ArrowLeft: 'esquerda', ArrowRight: 'direita', ArrowDown: 'defesa', ArrowUp: 'pulo',
 };
 

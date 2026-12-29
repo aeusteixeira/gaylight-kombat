@@ -2,7 +2,9 @@ import type { Scene } from 'phaser';
 import type { Personagem } from '../config/personagens';
 import { criaSilhueta } from './silhueta';
 
-export type Pose = 'parada' | 'andar' | 'soco' | 'chute' | 'especial' | 'defesa' | 'apanha' | 'caida' | 'vitoria' | 'conjura' | 'abalada' | 'entrada' | 'navalha';
+export type Pose = 'parada' | 'andar' | 'soco' | 'chute' | 'especial' | 'defesa' | 'apanha' | 'caida' | 'vitoria' | 'conjura' | 'conjurae' | 'abalada' | 'entrada' | 'navalha' | 'show' | 'bafo' | 'cartao' | 'marmita' | 'ofendida' | 'pisao' | 'gata' | 'danca' | 'socao';
+/** Folhas do corpo transformado: g = Velha genio, s = Matilda serafim (gparada.png, ssoco.png...). */
+export type PoseDaForma = `${'g' | 's'}${'parada' | 'soco' | 'chute' | 'defesa' | 'apanha' | 'magia'}`;
 export type Camada = 'corpo' | 'efeito' | 'detalhe';
 /** Recorte no atlas. ox/oy vao da base do corpo ate o centro do recorte. */
 export interface Quadro { x: number; y: number; w: number; h: number; ox: number; oy: number }
@@ -49,8 +51,11 @@ export function quadroDoEfeito(folha: Folha, camada: 'efeito' | 'detalhe', pose:
   return nome in folha.quadros ? nome : null;
 }
 
+/** A personagem tem o corpo da forma desenhado? */
+export const temForma = (p: Personagem) => !!p.forma?.corpo && `corpo_${p.forma.corpo}parada1` in (dados[`../gerado/${p.id}.json`]?.quadros ?? {});
+
 /** Quadros do corpo numa pose: a sequencia inteira, a pose unica ou, na falta, a parada. */
-export function quadrosDaPose(folha: Folha, pose: Pose): string[] {
+export function quadrosDaPose(folha: Folha, pose: Pose | PoseDaForma): string[] {
   const lista: string[] = [];
   while (`corpo_${pose}${lista.length + 1}` in folha.quadros) lista.push(`corpo_${pose}${lista.length + 1}`);
   if (lista.length) return lista;

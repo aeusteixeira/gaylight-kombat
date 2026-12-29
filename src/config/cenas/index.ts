@@ -1,14 +1,19 @@
 import { A_SAIDEIRA } from './a-saideira';
-import { ASSEMBLEIA_PERMANENTE } from './assembleia-permanente';
+import { A_CONTA } from './a-conta';
+import { PINGA_CURTIDA } from './pinga-curtida';
+import { A_PECA, DONA_DO_MORRO, NIQUI_MIAU, VELHA_FUMACA } from './supremos';
 import { FORCA_DO_RAPE } from './forca-do-rape';
 import { LUGAR_DE_FALA } from './lugar-de-fala';
 import { LIXO } from './lixo';
 import { RAMAL_JAPERI } from './ramal-japeri';
 import { APAGAR_LIXO } from './apagar-lixo';
+import { A_PALESTRA } from './a-palestra';
+import { SER_DE_LUZ } from './ser-de-luz';
+import { O_ROLE } from './o-role';
 import { O_CHA } from './o-cha';
 import { VIROU_PLANTA } from './virou-planta';
 import type { Cena } from './tipos';
 
 /** Cena nova: crie o arquivo ao lado e registre aqui. */
-export const CENAS = { 'o-cha': O_CHA, 'forca-do-rape': FORCA_DO_RAPE, 'virou-planta': VIROU_PLANTA, 'a-saideira': A_SAIDEIRA, 'assembleia-permanente': ASSEMBLEIA_PERMANENTE, 'lugar-de-fala': LUGAR_DE_FALA, lixo: LIXO, 'ramal-japeri': RAMAL_JAPERI, 'apagar-lixo': APAGAR_LIXO } satisfies Record<string, Cena>;
+export const CENAS = { 'o-cha': O_CHA, 'forca-do-rape': FORCA_DO_RAPE, 'virou-planta': VIROU_PLANTA, 'a-saideira': A_SAIDEIRA, 'a-conta': A_CONTA, 'pinga-curtida': PINGA_CURTIDA, 'velha-fumaca': VELHA_FUMACA, 'a-peca': A_PECA, 'dona-do-morro': DONA_DO_MORRO, 'niqui-miau': NIQUI_MIAU, 'lugar-de-fala': LUGAR_DE_FALA, lixo: LIXO, 'ramal-japeri': RAMAL_JAPERI, 'apagar-lixo': APAGAR_LIXO, 'o-role': O_ROLE, 'ser-de-luz': SER_DE_LUZ, 'a-palestra': A_PALESTRA } satisfies Record<string, Cena>;
 export type IdDaCena = keyof typeof CENAS;

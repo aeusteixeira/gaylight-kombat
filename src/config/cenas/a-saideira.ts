@@ -36,7 +36,7 @@ export const A_SAIDEIRA: Cena = {
         { tipo: 'adversaria', arte: 'bar', trocaEm: 0, rosto: [0.8, 0.82], x: [0.83, 0.83], y: [0.6, 0.61], zoom: [1.6, 1.7] },
       ],
       sons: [{ em: 100, som: 'ronco' }],
-      texto: 'AÍ EU FALEI PRO REITOR...',
+      texto: 'AÍ EU FALEI PRO GARÇOM...',
     },
     {
       // A camera desce do sorriso ate os bolsos vazios.

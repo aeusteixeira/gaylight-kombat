@@ -36,6 +36,7 @@ Sombra enorme com dois risquinhos azuis no lugar dos olhos. Nasceu de todas as m
 - Quer ser admin para: silenciar o grupo e fazer todo mundo respirar.
 - Ponto fraco: demora a reagir, estava meditando.
 - Medo: a floresta inteira de plástico.
+- Modo supremo: SER DE LUZ (barra cheia, uma vez por luta). Navega num rio de estrelas, os olhos se abrem no escuro e ela vira um anjo como os da Bíblia: rodas douradas cheias de olhos, seis asas e luz. "Não tenha medo." / "Apaga essa luz!" / "É só amor." Na luta ela deixa de ter corpo: vira um serafim, um olho grande no meio de oito asas cheias de olhos, com o colar de contas e as pontas das penas nas cores da capa de folhas. Bate com as asas: estocada de asa no soco e tapa com todas as asas no chute, que joga a outra longe; na defesa se fecha num casulo de penas. Por uns 8 segundos bate mais, apanha menos e se cura. É bonita e sagrada: a graça é só o susto da outra, nunca a fé dela.
 - Falas: "Chegou quem tava faltando." / "Bebeu porque quis." / "A mata agradece."
 - Versões:
   1. XAMÃ (em desenvolvimento): rapé que vira onça, defumação, cipó, chá que mostra os medos.
@@ -43,17 +44,19 @@ Sombra enorme com dois risquinhos azuis no lugar dos olhos. Nasceu de todas as m
   3. TECNOLÓGICA: drones, telas flutuantes, robôs e código. Golpe: "deploy na sexta", que pode dar muito certo ou explodir nela mesma.
 
 ### A VELHA
-- Quem é: veterana eterna de universidade federal, petista de carteirinha, cachaceira e fumante. Está no 14º semestre e não tem pressa. Parece que vai cair a qualquer momento e nunca cai.
-- Visual: cabelo cacheado com bobes, óculos redondos, bigode, cavanhaque ralo, camiseta vermelha com estrela branca, roupão florido, chinelo azul, ecobag cheia de xerox, garrafa com adesivos.
+- Quem é: a velha do boteco. Cachaceira, fumante e feliz. Ninguém sabe a idade nem o tamanho da conta. Parece que vai cair a qualquer momento e nunca cai. Só cachaça e cigarro: a versão FEDERAL (faculdade, militância, megafone, assembleia, reitoria) foi descartada a pedido dele, e os desenhos ficaram em `assets/guardados/velha-federal/`.
+- Visual: cabelo cacheado com bobes, óculos redondos, bigode, cavanhaque ralo, camiseta vermelha com estrela branca, roupão florido, chinelo azul, sacola, garrafa com adesivos e o cigarro aceso. A roupa não muda.
 - Luta: imprevisível, cambaleante. O golpe parece erro e acerta.
-- Quer ser admin para: transformar o grupo em assembleia permanente.
+- Quer ser admin para: ninguém cobrar a conta dela.
 - Ponto fraco: depois de beber, os controles se invertem.
 - Medo: o bar fechando, e a placa "AGORA SÓ SERVIMOS SUCO".
-- Falas: "Questão de ordem!" / "Eu tô ótima." / "Isso aí é culpa do neoliberalismo."
-- Versões:
-  1. FEDERAL (em desenvolvimento): ecobag, megafone, cartaz, chinelo, assembleia. Fatality: ocupação da reitoria.
-  2. BÊBADA: bate com a garrafa, arremessa a garrafa, solta tanta fumaça de cigarro que desaparece e reaparece atrás da adversária.
-  3. DO BOTECO: vira a mesa, puxa o banquinho, chama o garçom para bater no lugar dela.
+- Falas: "Eu tô ótima." / "Só mais uma." / "Bota na conta dela." / "Alguém tem fogo?"
+- Casa: Bar do Babado. O bandejão continua como cenário, sem ser de ninguém.
+- Especiais: 1. CHINELO (de longe). 2. BAFO DE FOGO (cospe cachaça na brasa do cigarro: "Isso aqui é 48 graus!"; curto, joga longe). 3. FUMACEIRA (prende a outra tossindo: "Abre a janela!").
+- Mana: 1. SAIDEIRA (bebem até as 5h, a outra volta com os controles trocados). 2. A CONTA ("Quem paga é ela.": a notinha não acaba, a Velha sai de fininho, "Vou ali comprar cigarro", e a outra leva o carimbo PENDURADO).
+- Fatality: PINGA CURTIDA (a outra vira ingrediente e vai parar dentro da garrafa, na prateleira, "envelhecida 12 anos"). Entrada: chega tropeçando, não cai, "Eu tô ótima." Vitória: o povo do boteco e um vira-lata caramelo vêm comemorar, "Bota na conta dela."
+- Modo supremo: VELHA FUMAÇA. "Eu parei de fumar. Agora eu sou a fumaça." Vira um gênio: da cintura para cima é a Velha de sempre, de braços cruzados e cigarro na boca; para baixo é um rabo de fumaça lilás. O cenário inteiro fica esfumaçado. O soco vira um punho gigante de fumaça e o chute é o rabo, que laça a outra e puxa para perto. Alguns golpes atravessam ("Passou reto!"), e a corridinha para a frente some e reaparece atrás da outra ("Cadê?").
+- Versões: 1. DO BOTECO (esta). 2 e 3 a decidir.
 
 ### PAPARELI
 - Quem é: gay orgulhosa, diva e convencida. Tem certeza de que todo mundo está a fim dela, inclusive o juiz. Ama drag, joguinho de bichinho de bolso e encanador de videogame. É embaixadora da PrEP: dá palestra de educação sexual no meio da pancadaria.
@@ -61,12 +64,13 @@ Sombra enorme com dois risquinhos azuis no lugar dos olhos. Nasceu de todas as m
 - Companheiro: bichinho lilás inventado, de asas de borboleta e coroa, sempre de mau humor. Se ofende junto com ela.
 - Segunda roupa: ENCANADORA (macacão rosa de glitter, boina roxa, desentupidor de arco-íris).
 - Luta: velocidade e manipulação. Soco é patada dupla, chute é rabada com o pompom, defesa é o leque.
-- Especiais: 1. PrEP (de longe: joga o pote, que estoura em glitter azul e arco-íris). 2. AGENDA (prende a outra em papéis de compromisso: "Tenho uma quarta, daqui a 2 meses."; às vezes ela remarca). 3. VAI, BABADO! (solta um bichinho de bolso sorteado, todos inventados; a fazer).
-- Mana: 1. O ROLÊ (arrasta a outra por três rolês aleatórios; a fazer). 2. LUGAR DE FALA (discursa das 14:00 às 23:47, sai fumaça do ouvido da outra e as orelhas fazem a mala e vão embora. Sem sangue).
-- Fatality: A PALESTRA (soterrada por folhetos de prevenção, a outra sai formada, de beca; a fazer). Vitória: O SHOW (volta montada de drag; a fazer).
+- Especiais: 1. PrEP (de longe: joga o pote, que estoura em glitter azul e arco-íris). 2. AGENDA (prende a outra em papéis de compromisso: "Tenho uma quarta, daqui a 2 meses."; às vezes ela remarca). 3. VAI, BABADO! (solta um bichinho de bolso sorteado, todos inventados: Caracolux, caracol de globo de espelhos; Saponina, sapa de peruca e boá; Zumbiba, abelha felpuda de patins).
+- Mana: 1. O ROLÊ ("Tá livre hoje? É rapidinho.": arrasta a outra por três rolês sorteados, das 14:00 às 20:00, e ela volta morta de cansaço, lenta. "Que dia é hoje?" / "Sábado tem mais!"). 2. LUGAR DE FALA (discursa das 14:00 às 23:47, sai fumaça do ouvido da outra e as orelhas fazem a mala e vão embora. Na volta o ouvido pinga sangue de desenho, a pedido).
+- Fatality: A PALESTRA (soterrada por folhetos de prevenção, a outra sai formada, de beca, em cima do monte). Entrada: escondida atrás do leque, espia, fecha de estalo. "Para de me olhar. Mentira, continua." Vitória: O SHOW (volta montada de drag, com holofote e glitter: "Obrigada, eu sei.").
+- Modo supremo: A PEÇA. Ela é atriz: abre a cortina, desce o holofote e a luta vira espetáculo em três atos: O DRAMA (quase não sente), O MUSICAL (bate forte) e A MORTE DELA (se cura morrendo). "Ser linda ou ser lindíssima, eis a questão." Voam rosas a cada golpe forte. A outra: "Eu sou figurante?" / "Você é o cenário." No fim agradece aplausos: "Obrigada! Sem flash!"
 - Jeito: ouve duplo sentido em tudo. A malícia fica na sobrancelha e no silêncio de quem ouviu; o jogo nunca mostra nem completa a frase. O texto tem sempre uma leitura inocente (é o leque, é o pilates, é a pia), sem gesto nem objeto em posição sugestiva.
-- Rolê aleatório: vive em passeio que ninguém entende como ela descobriu, e sempre arrasta alguém. "É rapidinho" dura seis horas. Exemplos: sarau de poesia para samambaia, ópera em libras no estacionamento do mercado, festival de curta-metragem de nove horas, feira de troca de tampa de pote, bingo beneficente de drag às 7 da manhã, visita guiada à caixa-d'água. A piada é a agenda dela, nunca o público do evento.
-- Militância: milita muito, o tempo todo e por qualquer coisa. A Velha milita em assembleia; a Papareli milita na fila do pão, no grupo e no meio do soco. Problematiza o cardápio, a playlist e o golpe que acabou de levar. A piada é a intensidade e a hora errada, nunca a causa: nas causas ela tem razão.
+- Rolê aleatório: vive em passeio que ninguém entende como ela descobriu, e sempre arrasta alguém. "É rapidinho" dura seis horas. Exemplos: sarau de poesia para samambaia, ópera em libras no estacionamento do mercado, festival de curta-metragem de nove horas, feira de troca de tampa de pote, show de talentos de drag às 7 da manhã, visita guiada à caixa-d'água. A piada é a agenda dela, nunca o público do evento.
+- Militância: milita muito, o tempo todo e por qualquer coisa. Milita na fila do pão, no grupo e no meio do soco. Problematiza o cardápio, a playlist e o golpe que acabou de levar. A piada é a intensidade e a hora errada, nunca a causa: nas causas ela tem razão.
 - Falas de militância: "Vamos problematizar esse soco?" / "Isso não é um chute, é uma estrutura." / "Eu não tô brava, eu tô politizada." / "Fiz um fio sobre isso." / "Senta que lá vem textão."
 - Agenda lotada: teatro, pilates e mais mil compromissos. Para marcar qualquer coisa, só tem uma quarta à noite daqui a dois meses. E ela ainda remarca.
 - Falas de agenda: "Deixa eu ver minha agenda..." / "Tenho uma quarta, daqui a dois meses." / "Consigo das 21h10 às 21h25." / "Hoje não dá, tenho pilates." / "Vamos remarcar?"
@@ -79,8 +83,14 @@ Sombra enorme com dois risquinhos azuis no lugar dos olhos. Nasceu de todas as m
 - Versões: 1. FATAL (beijo voador, leque). 2. DIVA (microfone, plateia e holofote). 3. DE FÉRIAS (canga, óculos escuros, drink de guarda-chuvinha).
 
 ### PEPE
-- Quem é: a memeira. Tem um meme para cada situação e um raciocínio que ninguém acompanha. Geek e colecionadora.
-- Visual: camiseta com estampa absurda, mochila cheia, celular na mão, pasta de cartas.
+- Quem é: a memeira. Tem um meme para cada situação e um raciocínio que ninguém acompanha. Geek e colecionadora: ama monstrinhos de bolso, cartas, drags e musical de escola americana, daqueles em que o time de basquete para o treino para cantar. No jogo tudo isso é inventado, sem marca, música nem personagem real.
+- Visual (APROVADO, folha `assets/folhas/pepe/parada.png` manda): SEMPRE de touca, creme e canelada, puxada para trás. Cabelo quase preto e liso, franja pesada caindo de lado. Olho redondo escuro e calmo, sobrancelha grossa e reta, bigode grosso e curto separado da barba, barba só no maxilar, duas pintinhas. Corpo fortinho com pernas como as da Léo, sem barriga. Jaqueta de couro preta, polo verde-escura, crachá em branco, mochila com chaveiros de monstrinho, fichário de cartas no cinto, tênis branco liso. Celular sempre à mão: ela grava tudo. Expressão sempre teatral (sobrancelha levantada, deboche, biquinho, careta): cara séria foi reprovada.
+- Tamanho: tem DOIS METROS. O apelido é DOIS METRÃO, e é a maior do jogo: passa de cabeça e ombros de todas, se curva para caber na foto e na porta. A graça é o tamanho dela contra o mundo pequeno, com carinho.
+- Gata: preta, de olho verde, com ares de diva. No jogo se chama NIQUI MIAU.
+- Golpe SOLTA A GATA (pedido, no lugar das cartas arremessadas): ela joga a Niqui Miau, que corre, gruda na adversária, arranha toda e volta para a dona. No supremo a mesma gata volta gigante. As cartas ficam na Troca Justa.
+- Prontos no jogo: FLASH (cega e troca os controles), GATA (corre, gruda e arranha), PISÃO (pé gigante), mão gigante no terceiro soco, entrada batendo a testa no teto e vitória com selfie. Falta: TROCA JUSTA, MUSICAL, a fatality da caixinha e o quarto gamer. Cada quadro de golpe tem uma careta diferente. Fala e grito nunca na frente do rosto dela.
+- Modo supremo: NIQUI MIAU (pronto; barra cheia, uma vez por luta). "Pspspsps... Vem com a mãe!" A gata preta de olho verde aparece na lua, ruge e senta gigante atrás da Pepe, entediada, lambendo a pata. A cada golpe forte ela salta e dá uma patada junto. "Isso é um gato?!" / "É a Niqui Miau. Respeita a diva." No fim: "Foi comer e dormir."
+- Golpes pedidos por ela: flash cegante do celular, mão ou pé que fica gigante para dar um pisão, e invocar a gata no supremo. (Aguardando aprovação do conjunto.)
 - Luta: caos. Nem ela sabe o que vai sair.
 - Quer ser admin para: o grupo só aceitar figurinha.
 - Ponto fraco: às vezes ri do próprio meme e fica aberta.
@@ -89,8 +99,13 @@ Sombra enorme com dois risquinhos azuis no lugar dos olhos. Nasceu de todas as m
 - Versões: 1. MEMEIRA (figurinhas gigantes, efeito aleatório). 2. COLECIONADORA (invoca criaturas de cartas inventadas). 3. CRONICAMENTE ONLINE (vira pixel, trava, teleporta com lag).
 
 ### SORIRI
-- Quem é: a boazinha. Pede desculpa antes, durante e depois de bater. Suspeita-se que seja a mais perigosa.
-- Visual: cores suaves, casaquinho, sorriso doce, potinho de comida para as amigas.
+- Quem é: a boazinha. Pede desculpa antes, durante e depois de bater. Suspeita-se que seja a mais perigosa. Gosta das mesmas coisas geeks da Pepe, mas é muito certinha: quando alguém fala uma coisa e ela entende errado, fica brava. A graça é sempre o mal-entendido, nunca ela ser boba.
+- Visual (APROVADO, folha `assets/folhas/soriri/parada.png` manda): sorrisão sincero que aperta os olhos, bochecha rosada, cabelo liso quase preto em topete para o lado, sobrancelha grossa e reta, barba cheia e bem aparada. Corpo médio e firme. Casaquinho claro aberto, camiseta de tom suave com um ursinho inventado, bermuda jeans clara, tênis preto liso, bolsinha atravessada e potinho de comida para as amigas. Não repetir a camiseta rosa solta da Léo nem a camisa florida da Velha.
+- Riqueza: é rica e passa tudo no CARTÃO BLACK DO PAI (cartão preto liso, sem banco nem bandeira). Compra o que quiser, inclusive a solução da briga. A graça é ela ser rica e educadíssima ao mesmo tempo: paga e pede desculpa. Nunca piada com quem não tem dinheiro.
+- Trabalho: mesmo rica, faz corrida de aplicativo. No jogo a empresa é inventada: táxi AMARELO com um 69 na logo, nunca marca real. Ninguém explica o número, e ela não entende por que riem.
+- Prontos no jogo: DINHEIRO (leque de notas), MARMITA (come, recupera vida e joga o pote) e BLACK (corte de perto com o cartão). Falta: O QUE VOCÊ QUIS DIZER?, COMPREI, fatality COMPREI VOCÊ, entrada e vitória.
+- Supremo da frota: pronto no jogo, com o 69 legível dos dois lados. "Seu carro chegou, tá?" / "Põe o cinto!" / "Me tira daqui!" / "Cinco estrelas!" / "Desculpa! Quer que eu chame outro?"
+- Golpes pedidos: jogar dinheiro, comprar o que quiser com o cartão e chamar a FROTA DO 69. O supremo é a frota do táxi (APROVADO, sequência pedida pelo dono do jogo): ela chama pelo celular, com o aplicativo "69 TÁXI" aparecendo grande na tela do aparelho; põe a adversária no táxi, ele dispara para longe e bate; ela avalia a corrida com 5 estrelas; aí chovem táxis em cima e tudo explode mais ainda. (O resto do conjunto aguarda aprovação.)
 - Luta: defesa, cura e contra-ataque. Quanto mais apanha, mais forte fica.
 - Quer ser admin para: ninguém mais brigar. À força, se precisar.
 - Ponto fraco: cura a adversária sem querer.
@@ -100,7 +115,7 @@ Sombra enorme com dois risquinhos azuis no lugar dos olhos. Nasceu de todas as m
 
 ### LÉO
 - Quem é: a GAMERONA (é a mesma pessoa da história). Viciada em videogame, chama todo mundo de "lixo" com o maior carinho do mundo. Cria de Nova Iguaçu e do funk carioca. Não começa briga, só termina, e começa também.
-- Visual: rosto cheio, risadão, óculos redondos fininhos, cabelo escuro ondulado, barba curta, grandona e forte. Se veste NORMAL: camiseta rosa com um monstrinho roxo inventado, jeans, tênis branco e relógio digital. Nada de fantasia de funkeira (rádio, juliet, corrente, bolsa e unha foram descartados).
+- Visual: rosto cheio, risadão, óculos redondos fininhos, cabelo escuro ondulado, barba curta, grandona e forte. Se veste NORMAL: camiseta rosa com um monstrinho roxo inventado, jeans, tênis branco e relógio digital. Nada de fantasia de funkeira (rádio, juliet, corrente e bolsa foram descartados). Unhão de acrigel vermelho com pedrinha, a pedido.
 - Luta: provoca, atira de longe e corta de perto.
 - Quer ser admin para: apagar todo mundo que joga mal.
 - Ponto fraco: se a internet cai, ela cai junto.
@@ -114,6 +129,7 @@ Sombra enorme com dois risquinhos azuis no lugar dos olhos. Nasceu de todas as m
 - Especiais: 1. 38 (saca das costas e atira: "Perdeu, piranha!"). 2. TRAVOU (a outra congela na bolinha de carregando: "É a tua internet, lixo."). 3. NAVALHA (navalha de barbeiro, cabo preto, sem marca: tira de baixo da língua, abre e corta com ela na mão, com sangue).
 - Mana: 1. LIXO! (ela grita e o caminhão de lixo vem buscar a outra). 2. RAMAL JAPERI (o trem lotado e sem ar-condicionado até Nova Iguaçu, o termômetro subindo de 43 a 58, "Next station: Nova Iguaçu", e o vulcão da cidade acorda de tanto calor; a outra volta vermelha de sol, soltando vapor (nunca escurecer a pele de ninguém como piada): "Tem água?" / "Só quinta, piranha." O Bonde das Gameronas foi descartado: ele não gostou).
 - Fatality: APAGAR LIXO (menu "Sim / Claro que sim"; a outra some em quadradinhos e vai parar na lixeira). Entrada: está jogando e nem olha, "Peraí, não dá pra pausar." Vitória: "Eu nem queria brigar. Era o calor."
+- Modo supremo: DONA DO MORRO. Trono de cadeira de praia na laje, tamborzão nosso, fogos e varal de luz. Ela manda na água: cada golpe forte derruba um balde na outra. "Quem abre o registro sou eu, piranha." / "Acabou a água, lixo." A graça é a laje, o calor e a água: nada de facção, tráfico ou arma nesse modo, e nunca piada com quem mora no morro.
 - Versões: 1. GAMERONA (pronta). 2. DO BAILE (passinho, grave que treme o chão). 3. a decidir (a SÍNDICA foi descartada).
 
 ## RIVALIDADES E FALAS DE ENTRADA
@@ -121,18 +137,22 @@ Sombra enorme com dois risquinhos azuis no lugar dos olhos. Nasceu de todas as m
 - Papareli x Léo: "Tá me encarando por quê?" / "Porque você tá na frente da minha TV, lixo."
 - Pepe x Velha: "Você é um meme de 1987." / "E você é uma nota de rodapé."
 - Soriri x qualquer uma: "Desculpa por isso." / "Pelo quê?" / "Já já você vê."
-- Papareli x Velha: "Companheira, sua fala foi problemática." / "Companheira, se inscreve e espera a sua vez."
+- Papareli x Velha: "Esse cigarro é problemático." / "Problemático é tu na minha frente."
 - Papareli x Matilda: "Vê meu futuro." / "Você vai apanhar."
 - Personagem contra ela mesma: "Eu sou a original."
 
 ## CENÁRIOS
 Prontos: bar, terreiro na mata, bandejão, camarim e calçadão de Nova Iguaçu. Cada um tem plateia que pula e reage aos golpes fortes (folhas e fogueira; panfletos e luz falhando; lâmpadas e chuva de glitter; no calçadão, balões, funk na porta da loja, o locutor gritando promoção e um termômetro que sobe a cada golpe forte, de 43 a 50). As lojas do calçadão são inventadas: nada de marca real. Escolhidos depois da personagem, com a casa dela já marcada.
-Terreiro na mata à noite (Matilda), bandejão da federal (Velha), camarim de espelhos (Papareli), quarto gamer com pilhas de coleção (Pepe), piquenique bonito demais (Soriri), calçadão de Nova Iguaçu (Léo; o baile do paredão foi trocado a pedido), e a conversa do grupo com mensagens passando ao fundo (chefe final).
+Terreiro na mata à noite (Matilda), bar do Babado (Velha), bandejão da federal (de ninguém), camarim de espelhos (Papareli), quarto gamer com pilhas de coleção (Pepe), piquenique bonito demais (Soriri), calçadão de Nova Iguaçu (Léo; o baile do paredão foi trocado a pedido), e a conversa do grupo com mensagens passando ao fundo (chefe final).
+
+## SOM
+Cada cenário tem o seu, todo feito por nós, sem música, letra ou gravação de ninguém. Mata: grilo, sapo, coruja, passarinho, fogueira estalando e uma onça lá longe. Calçadão: funk na porta da loja, locutor no alto-falante, pregão de camelô, ônibus, moto, buzina, sininho do picolé e pombo. Bar: copo, sinuca, risada e geladeira. Bandejão: talher, cadeira arrastando e aviso no megafone. Camarim: laquê, salto, leque e alguém aquecendo a voz. A Força do Rapé tem música de cerimônia própria (tambor, maraca, flauta de bambu e canto sem palavra), feita com respeito.
 
 ## NARRADOR
 Voz grave e solene. "ACABA COM ELA!", "FATALITY", "HUMILHAÇÃO", "PRINTOU, POSTOU", "ADMINISTRADORA... MATILDA!"
 
 ## REGRAS DE CONSISTÊNCIA
+- Pacote completo: toda personagem jogável tem soco, chute, a mesma sequência, 3 especiais, 2 golpes de mana, modo supremo (barra cheia, uma vez por luta), fatality, entrada e vitória. Nenhuma entra no jogo com menos.
 - Aparência: a folha original de cada personagem manda. Se este texto e a imagem discordarem, vale a imagem.
 - Personagem sem folha usa silhueta. Não invente rosto.
 - Falas, medos e frases ficam em arquivos editáveis.

@@ -2,3 +2,6 @@ node_modules
 dist
 src/gerado
 capturas
+
+# Gravacao de outras pessoas: toca so neste computador, nunca sobe.
+assets/sons/so-aqui

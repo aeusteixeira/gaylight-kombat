@@ -1,6 +1,7 @@
 import type { GameObjects, Scene } from 'phaser';
 import { carregaImagem, chaveDe } from '../cenas/cinema';
 import { CENARIOS, type Cenario, type IdDoCenario } from '../config/cenarios';
+import { Ambiente } from '../som/ambiente';
 import { COMPASSO, toca } from '../som/som';
 import { BOTECO, criaBoteco, criaFregues } from './boteco';
 
@@ -27,11 +28,19 @@ export class Fundo {
   private compasso = -1;
   private susto = 0;
   private antes = 0;
+  private ambiente: Ambiente;
 
   constructor(private cena: Scene, id: IdDoCenario) {
     const chave = chaveDe(`fundos/${id}`);
     const pronto = id !== 'bar' && cena.textures.exists(chave);
     this.c = pronto ? CENARIOS[id] : CENARIOS.bar;
+    this.ambiente = new Ambiente(pronto ? id : 'bar');
+    const [afasta, volta] = [() => this.ambiente.longe(true), () => this.ambiente.longe(false)];
+    cena.events.on('pause', afasta).on('resume', volta);
+    cena.events.once('shutdown', () => {
+      cena.events.off('pause', afasta).off('resume', volta); // so os daqui: o Phaser tambem escuta estes
+      this.ambiente.fim();
+    });
     this.criaMiudos();
     if (!pronto) {
       criaBoteco(cena);
@@ -118,8 +127,10 @@ export class Fundo {
 
   /** Chamado a cada desenho. animo: 1 logo depois de um golpe forte, caindo ate 0. */
   passo(animo: number, k: number) {
+    this.ambiente.passo();
     if (animo > this.antes + 0.15) { // so sobe quando alguem leva um golpe forte
       this.susto = 1;
+      this.ambiente.susto();
       this.brasa?.explode(16);
       this.chuva?.explode(this.c.vivo === 'camarim' ? 34 : 12);
       if (this.grito) {

@@ -23,8 +23,11 @@ as opções estão no começo de `ferramentas/recorta-folhas.mjs`).
 
 ## Teclas
 
-A e D ou setas andam, W pula, S defende, F soco, G chute. Especiais da Matilda: R onça, T fumaça, E cipó. Da Velha: R chinelo, T megafone, E quórum. Da Papareli: R PrEP, T agenda. Da Léo: R 38, T travou, E navalha. Mana: 1 e 2 (Matilda: Chá e Força do Rapé; Velha: Saideira e Assembleia Permanente; Papareli: 1 Lugar de Fala, com a barra cheia; Léo: Lixo! e Ramal Japeri). Dois toques rápidos para um lado: corridinha ou recuo. Soco e chute também funcionam no ar, e golpe que acerta emenda no próximo (soco, chute, especial, mana). Tempos em `src/config/ajustes.ts` (FLUIDEZ, AEREO, COMBO).
+A e D ou setas andam, W pula, S defende, F soco, G chute. Especiais da Matilda: R onça, T fumaça, E cipó. Da Velha: R chinelo, T bafo de fogo, E fumaceira. Da Papareli: R PrEP, T agenda, E Vai, Babado! Da Léo: R 38, T travou, E navalha. Mana: 1 e 2 (Matilda: Chá e Força do Rapé; Velha: Saideira e A Conta; Papareli: O Rolê e Lugar de Fala; Léo: Lixo! e Ramal Japeri). Dois toques rápidos para um lado: corridinha ou recuo. Soco e chute também funcionam no ar, e golpe que acerta emenda no próximo (soco, chute, especial, mana). Tempos em `src/config/ajustes.ts` (FLUIDEZ, AEREO, COMBO).
 1 solta o golpe de mana de nível 1 (meia barra: O Chá) e 2 ou Q o de nível 2 (barra cheia: A Força do Rapé). A barra enche batendo e apanhando; errar perde metade do custo.
+
+3 ou o botão que aparece com a barra cheia: modo supremo, uma vez por luta. Matilda: Ser de Luz; Velha: Velha Fumaça (corridinha para a frente reaparece atrás da outra); Papareli: A Peça, em três atos; Léo: Dona do Morro. Regras em `forma` (personagens.ts), desenho em volta delas em `src/arte/formas.ts`, cenas em `src/config/cenas/supremos.ts`. Corpo próprio da forma: `forma.corpo` é a letra das folhas (`velha/gparada.png`, `matilda/ssoco.png`: parada, soco, chute, defesa, apanha, magia) e `forma.golpes` é o que muda nos golpes.
+Gravação de outra pessoa vai em `assets/sons/so-aqui/` (`rape-voz.mp3`, `luz.mp3`): toca neste computador e fica fora do git e do site.
 
 No treino, os botões do alto trocam de personagem, mudam o que a outra faz (parada, defende, pula, bate)
 e tiram a espera dos especiais. Parada, ela recupera a vida sozinha.
@@ -36,6 +39,8 @@ e tiram a espera dos especiais. Parada, ela recupera a vida sozinha.
 - Fatality: sem vida, a outra fica zonza e aparece ACABA COM ELA! (X ou o botão). No treino, o botão FATALITY do menu já deixa ela zonza.
 - `assets/cenas/caras/<personagem>.png`: cabeça de frente, brava, fundo magenta (entra no vaso da fatality)
 - `assets/cenas/planta/`, `assets/cenas/bichos/`: desenhos soltos em fundo magenta, separados sozinhos no build
+- Rolês da Papareli: `src/config/cenas/o-role.ts`, um nome e uma frase por linha, com a imagem em `assets/cenas/papareli/role-<nome>.png`
+- O que fica no lugar da outra depois da fatality: `assets/cenas/objetos/<nome>-<adversaria>.png`
 - `src/config/historia.ts`: páginas da abertura (imagem, texto, movimento e som)
 - `src/config/medos.ts`: o medo de cada personagem na cena do Chá (imagem e texto da placa); sem cadastro, espelho
 - `assets/cenas/cartas/<personagem>.png`: arte da tela de seleção, em pé (3:4)
@@ -45,4 +50,6 @@ e tiram a espera dos especiais. Parada, ela recupera a vida sozinha.
 - `assets/cenas/<personagem>/`: imagens das cenas
 - `assets/cenas/rostos/<personagem>.png`: ela de perfil para a esquerda, duas caras lado a lado (normal e susto), fundo magenta; `<personagem>-cha.png` é a dupla com a xícara
 - `assets/vozes/<personagem>/`: áudio nosso no lugar do som do jogo, com o nome do som (`rugido.mp3`, `inspira.mp3`, `tunel.mp3`, `maraca.mp3`)
+- `src/som/ambiente.ts`: o que se ouve em cada cenário (fundo contínuo, sons soltos sorteados e a reação ao golpe forte). `src/som/musicas.ts`: música das cenas
+- `assets/sons/<cenario>.mp3` (`mata`, `calcadao`, `bar`, `bandejao`, `camarim`) ou `assets/sons/rape.mp3`: gravação nossa no lugar do som sintetizado
 - `src/config/ajustes.ts`: tremor, câmera lenta, gritos na tela

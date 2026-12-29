@@ -1,7 +1,8 @@
-// Som minimo da etapa 1: so o que faz o golpe ter peso. Musica e vozes entram depois.
+// Sons dos golpes e das cenas, sintetizados. O som de cada cenario fica em ambiente.ts e as musicas das cenas em musicas.ts.
 let ctx: AudioContext | null = null;
 let saida: GainNode;
 let chiado: AudioBuffer;
+let destino: AudioNode; // onde os sons entram: a saida ou, dentro de `com`, um ambiente ou musica
 let mudo = false;
 try {
   mudo = localStorage.getItem('gk-mudo') === '1';
@@ -14,7 +15,7 @@ export function acordaSom() {
     } catch {
       return;
     }
-    saida = ctx.createGain();
+    destino = saida = ctx.createGain();
     saida.gain.value = mudo ? 0 : 0.7;
     const aperto = ctx.createDynamicsCompressor();
     saida.connect(aperto).connect(ctx.destination);
@@ -34,14 +35,75 @@ export function trocaMudo() {
   } catch { /* tudo bem */ }
 }
 
+/** O audio ligado e com som, ou nada. */
+export const contexto = () => (ctx?.state === 'running' && !mudo ? { ctx, saida } : null);
+
+/** Roda sons em outro lugar: num volume proprio, de um lado (-1 a 1) ou com cara de alto-falante. */
+export function com(onde: { em?: AudioNode; lado?: number; radio?: boolean }, sons: () => void) {
+  const antes = destino;
+  if (onde.em) destino = onde.em;
+  if (onde.lado !== undefined) {
+    const p = ctx!.createStereoPanner();
+    p.pan.value = onde.lado;
+    p.connect(destino);
+    destino = p;
+  }
+  if (onde.radio) {
+    // Corneta de poste: so o meio da voz, e a rua devolvendo o eco.
+    const f = ctx!.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.value = 1300;
+    f.Q.value = 0.9;
+    const eco = ctx!.createDelay(0.5);
+    eco.delayTime.value = 0.17;
+    const g = ctx!.createGain();
+    g.gain.value = 0.32;
+    f.connect(destino);
+    f.connect(eco).connect(g).connect(destino);
+    destino = f;
+  }
+  try {
+    sons();
+  } finally {
+    destino = antes;
+  }
+}
+
+export const VOGAIS = { a: [780, 1250], e: [480, 1850], i: [320, 2300], o: [470, 860], u: [340, 720] };
+/** Voz sem palavra: uma vogal que vai de uma nota a outra. */
+export function voz(de: number, ate: number, dur: number, v: number, vogal: keyof typeof VOGAIS, espera = 0) {
+  const t = ctx!.currentTime + espera;
+  const o = ctx!.createOscillator();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(de, t);
+  o.frequency.exponentialRampToValueAtTime(ate, t + dur);
+  const g = ctx!.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(v * 3, t + Math.min(0.05, dur * 0.3));
+  g.gain.setValueAtTime(v * 3, t + dur * 0.65);
+  g.gain.linearRampToValueAtTime(0.0001, t + dur);
+  for (const [i, f] of VOGAIS[vogal].entries()) {
+    const b = ctx!.createBiquadFilter();
+    b.type = 'bandpass';
+    b.frequency.value = f;
+    b.Q.value = 6;
+    const q = ctx!.createGain();
+    q.gain.value = i ? 0.5 : 1;
+    o.connect(b).connect(q).connect(g);
+  }
+  g.connect(destino);
+  o.start(t);
+  o.stop(t + dur);
+}
+
 function volume(t: number, dur: number, v: number) {
   const g = ctx!.createGain();
   g.gain.setValueAtTime(v, t);
   g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  g.connect(saida);
+  g.connect(destino);
   return g;
 }
-function tom(de: number, ate: number, dur: number, v: number, tipo: OscillatorType = 'sine', espera = 0) {
+export function tom(de: number, ate: number, dur: number, v: number, tipo: OscillatorType = 'sine', espera = 0) {
   const t = ctx!.currentTime + espera;
   const o = ctx!.createOscillator();
   o.type = tipo;
@@ -51,7 +113,7 @@ function tom(de: number, ate: number, dur: number, v: number, tipo: OscillatorTy
   o.start(t);
   o.stop(t + dur);
 }
-function ruido(filtro: BiquadFilterType, de: number, ate: number, dur: number, v: number, espera = 0) {
+export function ruido(filtro: BiquadFilterType, de: number, ate: number, dur: number, v: number, espera = 0) {
   const t = ctx!.currentTime + espera;
   const f = ctx!.createBiquadFilter();
   f.type = filtro;
@@ -59,6 +121,7 @@ function ruido(filtro: BiquadFilterType, de: number, ate: number, dur: number, v
   f.frequency.exponentialRampToValueAtTime(ate, t + dur);
   const n = ctx!.createBufferSource();
   n.buffer = chiado;
+  if (dur > 0.4) n.loop = true;
   n.connect(f).connect(volume(t, dur, v));
   n.start(t, Math.random() * 0.1);
   n.stop(t + dur);
@@ -183,6 +246,35 @@ const SONS = {
     tom(260, 38, 0.2, 1.2, 'square');
     ruido('bandpass', 1400, 500, 0.5, 0.3, 0.12); // eco
   },
+  derrapa: () => {
+    ruido('bandpass', 2600, 1300, 0.5, 0.7);
+    tom(1250, 820, 0.42, 0.16, 'sawtooth');
+  },
+  explode: () => {
+    tom(95, 22, 0.95, 1.5, 'sine');
+    ruido('lowpass', 5200, 90, 0.95, 1.7);
+    ruido('bandpass', 900, 200, 0.6, 0.6, 0.18);
+  },
+  estrela: () => {
+    tom(1320, 1320, 0.09, 0.3, 'square');
+    tom(1760, 1760, 0.32, 0.26, 'triangle', 0.07);
+  },
+  flash: () => {
+    // Clique do obturador e o chiado do flash recarregando.
+    ruido('highpass', 5000, 9000, 0.04, 0.9);
+    ruido('highpass', 4200, 8000, 0.05, 0.7, 0.07);
+    tom(2400, 7600, 0.45, 0.1, 'sine', 0.12);
+  },
+  miau: () => {
+    tom(520, 980, 0.14, 0.4, 'sawtooth');
+    tom(980, 430, 0.34, 0.4, 'sawtooth', 0.13);
+    ruido('bandpass', 2600, 1400, 0.3, 0.2, 0.12);
+  },
+  pisao: () => {
+    tom(120, 28, 0.5, 1.4, 'sine');
+    ruido('lowpass', 1400, 90, 0.45, 1.3);
+    ruido('bandpass', 700, 260, 0.35, 0.5, 0.12);
+  },
   corte: () => {
     ruido('highpass', 3500, 9000, 0.09, 0.8);
     tom(2600, 4200, 0.13, 0.22, 'triangle');
@@ -215,6 +307,33 @@ const SONS = {
     tom(1900, 2500, 0.12, 0.16);
     for (const [i, n] of [210, 260, 190, 240].entries()) tom(n, n * 0.86, 0.1, 0.5, 'square', 0.08 + i * 0.1);
     ruido('bandpass', 1500, 900, 0.42, 0.7, 0.08);
+  },
+  bafo: () => {
+    ruido('bandpass', 700, 1500, 0.1, 0.5);
+    ruido('lowpass', 3200, 260, 0.6, 1.5, 0.08);
+    ruido('bandpass', 420, 900, 0.5, 1, 0.08);
+    tom(90, 40, 0.5, 0.7, 'sawtooth', 0.08);
+  },
+  baforada: () => {
+    ruido('bandpass', 1500, 380, 0.7, 0.9);
+    ruido('lowpass', 700, 240, 0.8, 0.6, 0.05);
+  },
+  tosse: () => {
+    for (const e of [0, 0.22, 0.4]) {
+      ruido('bandpass', 1100, 420, 0.12, 1.1, e);
+      tom(230, 120, 0.11, 0.5, 'sawtooth', e);
+    }
+  },
+  balde: () => {
+    ruido('lowpass', 5200, 500, 0.5, 1.1);
+    for (let i = 0; i < 7; i++) tom(500 + Math.random() * 700, 1300, 0.06, 0.16, 'sine', 0.12 + i * 0.06);
+  },
+  fogos: () => {
+    tom(500, 1900, 0.45, 0.12, 'sine');
+    for (const e of [0.46, 0.78]) {
+      ruido('lowpass', 3000, 160, 0.4, 1.1, e);
+      for (let i = 0; i < 6; i++) ruido('highpass', 5000, 3000, 0.03, 0.22, e + 0.12 + Math.random() * 0.4);
+    }
   },
   cadeiras: () => {
     for (let i = 0; i < 6; i++) {
@@ -311,6 +430,12 @@ const SONS = {
     ruido('bandpass', 1500, 500, 0.2, 0.9, 0.02);
     tom(420, 130, 0.17, 0.5, 'square');
   },
+  solta: () => {
+    // Capsula abrindo e o bichinho saindo aos pulinhos.
+    tom(520, 1560, 0.12, 0.4, 'triangle');
+    for (const [i, n] of [988, 1319, 1760, 1319, 1976].entries()) tom(n, n * 1.02, 0.08, 0.26, 'square', 0.12 + i * 0.07);
+    ruido('highpass', 5200, 7000, 0.3, 0.22, 0.1);
+  },
   final: () => {
     ruido('lowpass', 9000, 100, 1, 1.4);
     tom(240, 24, 1.1, 1.5);
@@ -336,6 +461,14 @@ export function carregaVozes(id: string) {
     prontas.set(chave, null);
     void fetch(url).then((r) => r.arrayBuffer()).then((b) => ctx!.decodeAudioData(b)).then((b) => prontas.set(chave, b)).catch(() => null);
   }
+}
+
+// Gravacoes compridas nossas: o som de um cenario (mata, calcadao...) ou a musica de uma cena (rape).
+// A pasta so-aqui fica fora do git: gravacao de outra pessoa toca neste computador e nao vai para o site.
+const trilhas = import.meta.glob<string>(['../../assets/sons/*.{mp3,ogg,wav,m4a}', '../../assets/sons/so-aqui/*.{mp3,ogg,wav,m4a}'], { eager: true, query: '?url', import: 'default' });
+export function carregaTrilha(nome: string): Promise<AudioBuffer> | null {
+  const url = Object.entries(trilhas).find(([a]) => a.replace(/^.*\//, '').replace(/\.\w+$/, '') === nome)?.[1];
+  return url && ctx ? fetch(url).then((r) => r.arrayBuffer()).then((b) => ctx!.decodeAudioData(b)) : null;
 }
 
 export function tocaDe(id: string, nome: Som) {
