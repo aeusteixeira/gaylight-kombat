@@ -33,6 +33,9 @@ e tiram a espera dos especiais. Parada, ela recupera a vida sozinha.
 
 - `src/config/personagens.ts`: atributos, golpes e especiais
 - `src/config/cenas/`: cenas dos golpes de mana, um arquivo por cena (imagem, zoom, movimento, tremor, cor, som, texto e duração)
+- Fatality: sem vida, a outra fica zonza e aparece ACABA COM ELA! (X ou o botão). No treino, o botão FATALITY do menu já deixa ela zonza.
+- `assets/cenas/caras/<personagem>.png`: cabeça de frente, brava, fundo magenta (entra no vaso da fatality)
+- `assets/cenas/planta/`, `assets/cenas/bichos/`: desenhos soltos em fundo magenta, separados sozinhos no build
 - `src/config/historia.ts`: páginas da abertura (imagem, texto, movimento e som)
 - `src/config/medos.ts`: o medo de cada personagem na cena do Chá (imagem e texto da placa); sem cadastro, espelho
 - `assets/cenas/medos/`: imagens dos medos, com a placa em branco

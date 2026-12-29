@@ -157,6 +157,32 @@ const SONS = {
   desgosto: () => {
     for (const [i, n] of [233, 220, 208, 175].entries()) tom(n, n * (i === 3 ? 0.82 : 0.985), i === 3 ? 0.55 : 0.17, 0.4, 'sawtooth', 0.1 + i * 0.18);
   },
+  semente: () => {
+    ruido('bandpass', 900, 2600, 0.4, 0.45);
+    for (const [i, n] of [880, 1175, 1480].entries()) tom(n, n * 1.01, 0.3, 0.16, 'sine', 0.2 + i * 0.09);
+  },
+  broto: () => {
+    tom(700, 320, 0.06, 0.6, 'sine');
+    tom(260, 880, 0.22, 0.45, 'triangle', 0.2);
+    tom(880, 1320, 0.09, 0.3, 'sine', 0.44);
+  },
+  brota: () => {
+    for (let i = 0; i < 8; i++) tom(110 + i * 34, 170 + i * 52, 0.1, 0.3, 'square', i * 0.075);
+    ruido('bandpass', 400, 2400, 0.7, 0.6);
+  },
+  agua: () => {
+    for (let i = 0; i < 16; i++) tom(900 + Math.random() * 900, 1500 + Math.random() * 900, 0.04, 0.14, 'sine', i * 0.05 + Math.random() * 0.03);
+    ruido('highpass', 3000, 4200, 0.8, 0.14);
+  },
+  tapinha: () => {
+    tom(230, 120, 0.08, 0.9);
+    ruido('lowpass', 1600, 400, 0.05, 0.6);
+  },
+  fatality: () => {
+    for (const n of [55, 82.4, 110, 164.8]) tom(n, n * 0.98, 1.5, 0.5, 'sawtooth');
+    tom(90, 30, 0.8, 1.4);
+    ruido('lowpass', 2600, 90, 1.1, 1);
+  },
   espirro: () => {
     ruido('highpass', 2600, 1200, 0.16, 0.9);
     ruido('bandpass', 1500, 500, 0.2, 0.9, 0.02);

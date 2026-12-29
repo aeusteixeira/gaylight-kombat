@@ -18,6 +18,7 @@ export class Placar extends Scene {
   private combo!: GameObjects.Text;
   private mana: { l: Lutadora; i: number; g: GameObjects.Container; capa: GameObjects.Graphics; raio: number; visto: number }[] = [];
   private poderes: { l: Lutadora; i: number; g: GameObjects.Container; capa: GameObjects.Graphics; raio: number; visto: number; pronto: boolean }[] = [];
+  private acabaCom!: GameObjects.Container;
   private botoes: { b: BotaoDeToque; g: GameObjects.Container }[] = [];
 
   constructor() {
@@ -58,6 +59,14 @@ export class Placar extends Scene {
       a.p.mana?.forEach((_, i) => this.criaMana(a, i, 76 + i * 112, 276, 44 + i * 4, String(i + 1)));
     }
 
+    // So aparece com a outra zonza: o aviso e o botao da finalizacao.
+    const grito = texto(w / 2, 205, 'ACABA COM ELA!', 50, '#ff3b3b').setOrigin(0.5);
+    const botao = this.add.text(w / 2, 662, temToque() ? 'FATALITY' : 'X: FATALITY', { fontFamily: FONTE, fontSize: '32px', color: '#fff6df', backgroundColor: '#b01030', padding: { x: 34, y: 24 } }).setOrigin(0.5).setInteractive();
+    const finaliza = () => this.luta.fatality();
+    botao.on('pointerup', finaliza);
+    this.input.keyboard?.on('keydown-X', finaliza);
+    this.acabaCom = this.add.container(0, 0, [grito, botao]).setVisible(false).setDepth(5);
+
     const aviso = texto(w / 2, 300, 'CAI DENTRO!', 58, '#ffd23f').setOrigin(0.5).setScale(0.2);
     this.tweens.add({ targets: aviso, scale: 1, duration: 220, ease: 'Back.Out' });
     this.tweens.add({ targets: aviso, alpha: 0, scale: 1.5, delay: 750, duration: 180, onComplete: () => aviso.destroy() });
@@ -79,7 +88,7 @@ export class Placar extends Scene {
   private menuDeTreino(w: number) {
     const { luta } = this;
     const botao = (rotulo: () => string, faz: () => void) => {
-      const t = this.add.text(0, 100, rotulo(), { fontFamily: FONTE, fontSize: '15px', color: '#ffffff', backgroundColor: '#150a1ecc', padding: { x: 16, y: 18 } }).setOrigin(0, 0.5).setInteractive();
+      const t = this.add.text(0, 100, rotulo(), { fontFamily: FONTE, fontSize: '13px', color: '#ffffff', backgroundColor: '#150a1ecc', padding: { x: 11, y: 18 } }).setOrigin(0, 0.5).setInteractive();
       t.on('pointerup', () => {
         acordaSom();
         faz();
@@ -99,12 +108,14 @@ export class Placar extends Scene {
         this.registry.set('modo', luta.treino.modo);
       }),
     ];
-    if (luta.lutadoras[0].p.especiais) itens.push(botao(() => `ESPERA: ${luta.semRecarga ? 'NÃO' : 'SIM'}`, () => (luta.semRecarga = !luta.semRecarga)));
+    if (luta.lutadoras[0].p.fatality) itens.push(botao(() => 'FATALITY', () => luta.deixaZonza()));
+    if (luta.lutadoras[0].p.especiais) itens.splice(2, 0, botao(() => `ESPERA: ${luta.semRecarga ? 'NÃO' : 'SIM'}`, () => (luta.semRecarga = !luta.semRecarga)));
     const arruma = () => {
-      let x = w / 2 - (itens.reduce((s, t) => s + t.width, 0) + 12 * (itens.length - 1)) / 2;
+      let x = w / 2 - (itens.reduce((s, t) => s + t.width, 0) + 8 * (itens.length - 1)) / 2;
+      x = Math.max(350, x); // nao encosta na barra de mana
       for (const t of itens) {
         t.x = x;
-        x += t.width + 12;
+        x += t.width + 8;
       }
     };
     arruma();
@@ -216,7 +227,7 @@ export class Placar extends Scene {
     this.tweens.add({ targets: de, scale: 1.06, duration: 420, yoyo: true, repeat: -1 });
     const denovo = () => {
       this.scene.stop();
-      this.luta.scene.restart();
+      this.luta.scene.restart({ revanche: true });
     };
     de.once('pointerup', denovo);
     this.input.keyboard?.once('keydown-ENTER', denovo);
@@ -238,7 +249,10 @@ export class Placar extends Scene {
     if (combo >= 2) this.combo.setText(`${combo} TAPAS!`).setAlpha(1).setScale(1 + Math.min(combo, 8) * 0.04);
     else if (this.combo.alpha > 0) this.combo.alpha = Math.max(0, this.combo.alpha - dt * 0.002);
     this.pintaPoderes();
-    for (const { b, g } of this.botoes) g.setScale(b.apertado ? 0.88 : 1).setAlpha(b.apertado ? 1 : 0.72);
+    const pode = this.luta.podeFinalizar;
+    this.acabaCom.setVisible(pode);
+    if (pode) (this.acabaCom.list[1] as GameObjects.Text).setScale(1 + Math.sin(tempo * 0.009) * 0.05);
+    for (const { b, g } of this.botoes) g.setScale(b.apertado ? 0.88 : 1).setAlpha(this.luta.acabou ? 0 : b.apertado ? 1 : 0.72);
     this.pintaMana(tempo);
   }
 

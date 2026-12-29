@@ -42,6 +42,7 @@ void fonte.catch(() => null).then(() => {
     audio: { noAudio: true },
     disableContextMenu: true,
     banner: false,
+    callbacks: { preBoot: (j) => j.registry.set('semEntrada', direto) },
     scene: direto ? [Selecao, Luta, Placar, Cinema] : [Abertura, Selecao, Luta, Placar, Cinema],
   });
   jogo.events.once('ready', () => {

@@ -77,7 +77,7 @@ export class Selecao extends Scene {
   escolhe(id: Id) {
     this.registry.set('eu', id);
     toca('pancada');
-    this.scene.start('luta');
+    this.scene.start('luta', { revanche: false });
   }
 
   update(t: number) {

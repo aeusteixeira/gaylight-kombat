@@ -461,12 +461,28 @@ async function rosto(arquivo, destino) {
   const partes = await Promise.all(caras.map((c) => inteira().extract({ left: c.x0, top: 0, width: c.x1 - c.x0 + 1, height: base }).png().toBuffer()));
   await grava(sharp({ create: { width: casa * 2, height: base, channels: 4, background: '#0000' } }).composite(partes.map((input, i) => ({ input, top: 0, left: casa * (i + 1) - 10 - (caras[i].x1 - caras[i].x0 + 1) }))));
 }
+// Sprites soltos das cenas: cada desenho do arquivo, em fundo liso, vira uma imagem. Um so: <nome>. Varios: <nome>1, <nome>2...
+const SOLTOS = { planta: 620, caras: 420, bichos: 300 }; // pasta -> altura maxima
+async function soltos(arquivo, destino, altura) {
+  const { data: d, info } = await sharp(arquivo).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width: W, height: H } = info;
+  removeFundo(d, W, H);
+  const pecas = componentes(W, H, (p) => d[p * 4 + 3] > TENUE, 30);
+  const maior = Math.max(...pecas.map((c) => c.px.length));
+  const boas = pecas.filter((c) => c.px.length > maior * 0.15).sort((a, b) => a.x0 - b.x0);
+  await Promise.all(boas.map(async (c, i) => {
+    const [w, h] = [c.x1 - c.x0 + 1, c.y1 - c.y0 + 1];
+    const s = Buffer.alloc(w * h * 4);
+    for (const p of c.px) d.copy(s, (((p / W | 0) - c.y0) * w + (p % W) - c.x0) * 4, p * 4, p * 4 + 4);
+    await sharp(s, { raw: { width: w, height: h, channels: 4 } }).resize({ height: altura, withoutEnlargement: true }).webp({ quality: 82, alphaQuality: 90, effort: 6 }).toFile(`${destino}${boas.length > 1 ? i + 1 : ''}.webp`);
+  }));
+}
 const CENAS = 'assets/cenas';
 if (!process.argv[2] && existsSync(CENAS)) {
   mkdirSync(join(SAIDA, 'cenas'));
   const imagens = readdirSync(CENAS, { withFileTypes: true }).filter((e) => e.isDirectory())
     .flatMap((e) => readdirSync(join(CENAS, e.name)).filter((a) => /\.(png|webp|jpg)$/i.test(a)).map((a) => [e.name, a]));
-  await Promise.all(imagens.map(([p, a]) => p === 'rostos' ? rosto(join(CENAS, p, a), join(SAIDA, 'cenas', `rostos-${basename(a, extname(a))}.webp`)) : sharp(join(CENAS, p, a)).resize({ width: 1440, withoutEnlargement: true }).webp({ quality: 76, effort: 6 }).toFile(join(SAIDA, 'cenas', `${p}-${basename(a, extname(a))}.webp`))));
+  await Promise.all(imagens.map(([p, a]) => SOLTOS[p] ? soltos(join(CENAS, p, a), join(SAIDA, 'cenas', `${p}-${basename(a, extname(a))}`), SOLTOS[p]) : p === 'rostos' ? rosto(join(CENAS, p, a), join(SAIDA, 'cenas', `rostos-${basename(a, extname(a))}.webp`)) : sharp(join(CENAS, p, a)).resize({ width: 1440, withoutEnlargement: true }).webp({ quality: 76, effort: 6 }).toFile(join(SAIDA, 'cenas', `${p}-${basename(a, extname(a))}.webp`))));
   console.log(`cenas: ${imagens.length} imagem(ns)`);
 }
 const grupos = new Map();

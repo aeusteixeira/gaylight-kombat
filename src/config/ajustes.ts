@@ -27,6 +27,12 @@ export const TONTA = { espirros: [58, 88, 118], cai: 142, levanta: 84 };
 /** Depois do Cha: quanto fica abracada nos joelhos, quando cada uma fala e o efeito nos controles. */
 export const VIAGEM = { dura: 96, falaEla: 6, falaEu: 50, lerda: 180, ritmo: 0.5, passo: 0.4 };
 
+/** Sem vida e de pe: quadros para escolher a fatality antes de ela cair sozinha. */
+export const ZONZA = 330;
+
+/** Entrada flutuando, em quadros: desce, abre um olho, fala, e a outra chega andando. */
+export const ENTRADA = { desce: 95, olho: 108, fala: 126, fecha: 212, outra: 132, fim: 236, alto: 640 };
+
 export const IMPACTO = {
   tremorFraco: 5,
   tremorForte: 15,

@@ -19,7 +19,7 @@ export class Treino {
     if (this.modo === 'manual') return;
     c.andar = 0;
     c.defesa = false;
-    if (outra.estado === 'caida' || eu.fora) return;
+    if (outra.estado === 'caida' || eu.fora || eu.estado === 'zonza') return;
     if ((eu.estado === 'livre' || eu.estado === 'defesa') && eu.t > DESCANSO) eu.vida = Math.min(eu.p.vida, eu.vida + 0.8);
     const nova = ameaca !== this.viu;
     this.viu = ameaca;

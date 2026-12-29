@@ -2,9 +2,10 @@ import { type GameObjects, Scene } from 'phaser';
 import { BOTECO, criaBoteco, criaFregues } from '../arte/boteco';
 import { criaMiudezas } from '../arte/miudezas';
 import { imagemDoEfeito } from '../arte/folhas';
-import { BARRA, CHAO, GRITOS, IMPACTO, TELA, TONTA, VIAGEM } from '../config/ajustes';
+import { BARRA, CHAO, ENTRADA, GRITOS, IMPACTO, TELA, TONTA, VIAGEM, ZONZA } from '../config/ajustes';
 import { type Golpe, PERSONAGENS } from '../config/personagens';
-import { carregaCena } from './cinema';
+import type { IdDaCena } from '../config/cenas';
+import { carregaCena, carregaImagem, chaveDe, criaCaraDaPlanta, poePlanta } from './cinema';
 import { Boneco } from '../luta/boneco';
 import { Controles } from '../luta/controles';
 import { Lutadora, separa } from '../luta/lutadora';
@@ -32,6 +33,10 @@ export class Luta extends Scene {
   private tremor = 0;
   private zoom = 0;
   private baloes: { g: GameObjects.Container; fundo: GameObjects.Graphics; texto: GameObjects.Text; meia: number; ate: number }[] = [];
+  private entrada = 0; // quadros da entrada; 0 = ja comecou
+  private revanche = false;
+  private planta: { vaso: GameObjects.Image; cara: GameObjects.Image; x: number } | null = null;
+  private bichos: { img: GameObjects.Image; x: number; ate: number; alto: number; voa: boolean; ritmo: number }[] = [];
   private olhinhos!: GameObjects.Graphics;
   private gritos: GameObjects.Text[] = [];
   private estouros: GameObjects.Image[] = [];
@@ -41,12 +46,18 @@ export class Luta extends Scene {
     super('luta');
   }
 
+  init(d: { revanche?: boolean }) {
+    this.revanche = !!d.revanche;
+  }
+
   create() {
     if (!this.textures.exists('estouro')) criaMiudezas(this);
     criaBoteco(this);
     criaFregues(this);
     this.sobra = this.pausa = this.lento = this.tremor = this.zoom = this.combo = 0;
     this.acabou = false;
+    this.planta = null;
+    this.bichos = [];
     this.fregueses = [];
 
     this.add.image(0, BOTECO.topo, 'boteco').setOrigin(0.5, 0);
@@ -104,16 +115,142 @@ export class Luta extends Scene {
     this.input.keyboard?.on('keydown', acordaSom);
     this.input.on('pointerup', acordaSom);
     this.events.once('shutdown', () => this.controles.fim());
-    this.scene.launch('placar');
+    this.preparaEntrada();
     // Treino: ja comeca com a barra cheia, para testar os golpes de cinema de cara.
     this.lutadoras[0].barra = 100;
-    const { mana } = this.lutadoras[0].p;
-    if (mana) {
-      for (const m of mana) carregaCena(this, m.cena, this.lutadoras[1].p.id);
-      this.load.start();
-    }
+    const { mana, fatality } = this.lutadoras[0].p;
+    for (const id of [...(mana ?? []).map((m) => m.cena), ...(fatality ? [fatality] : [])]) carregaCena(this, id, this.lutadoras[1].p.id);
+    for (const { p } of this.lutadoras) if (p.vitoria?.bichos) for (let i = 1; i <= 5; i++) carregaImagem(this, `bichos/${p.vitoria.bichos}${i}`);
+    this.load.start();
     this.input.once('pointerup', () => carregaVozes(this.lutadoras[0].p.id));
     this.input.keyboard?.once('keydown', () => carregaVozes(this.lutadoras[0].p.id));
+  }
+
+  /** Tela vazia, folhas caindo, e quem tem entrada desce flutuando. Toque ou tecla pula. */
+  private preparaEntrada() {
+    this.entrada = 0;
+    const alguem = this.lutadoras.some((l) => l.p.entrada);
+    if (!alguem || this.revanche || this.registry.get('semEntrada')) {
+      this.scene.launch('placar');
+      return;
+    }
+    this.entrada = 1;
+    for (const l of this.lutadoras) {
+      if (l.p.entrada) {
+        l.muda('entrada');
+        l.y = l.yAntes = ENTRADA.alto;
+      } else l.x = -l.lado * 980;
+    }
+    const pula = () => this.entrada > 15 && this.fimDaEntrada();
+    this.input.on('pointerup', pula);
+    this.input.keyboard?.on('keydown', pula);
+  }
+
+  private passoEntrada() {
+    const t = ++this.entrada;
+    if (t < ENTRADA.fala && t % 3 === 0) this.particulas.folha.explode(1, (Math.random() - 0.5) * 1200, CHAO - 260 - Math.random() * 330);
+    for (const l of this.lutadoras) {
+      l.t = t;
+      l.yAntes = l.y;
+      if (l.p.entrada) {
+        l.y = ENTRADA.alto * (1 - Math.min(1, t / ENTRADA.desce)) ** 2.2;
+        if (t === ENTRADA.fala) this.fala(l, l.p.entrada, 1650);
+        if (t === ENTRADA.olho) toca('broto');
+        if (t === 4) toca('maraca');
+        continue;
+      }
+      // A outra chega andando, como quem nao viu nada.
+      const falta = Math.abs(l.x) - 270;
+      const anda = t >= ENTRADA.outra && falta > 0;
+      l.andando = anda ? 1 : 0;
+      l.vx = anda ? l.lado * Math.min(falta, 710 / (ENTRADA.fim - ENTRADA.outra - 8)) : 0;
+      l.x += l.vx;
+    }
+    this.bonecos.forEach((b) => b.passo(false));
+    if (t >= ENTRADA.fim) this.fimDaEntrada();
+  }
+
+  private fimDaEntrada() {
+    if (!this.entrada) return;
+    this.entrada = 0;
+    for (const l of this.lutadoras) {
+      l.x = -l.lado * 270;
+      l.vx = l.y = l.yAntes = l.andando = 0;
+      l.muda('livre');
+    }
+    this.scene.launch('placar');
+  }
+
+  /** Congela a luta, toca a cena por cima e chama `volta` com tudo ainda parado. */
+  private abreCinema(id: IdDaCena, quem: Lutadora, em: Lutadora, volta: () => void) {
+    this.combo = 0;
+    this.scene.pause();
+    this.scene.pause('placar');
+    this.scene.setVisible(false, 'placar');
+    this.scene.launch('cinema', {
+      id, eu: quem.p, ela: em.p,
+      fim: () => {
+        volta();
+        this.controles.comandos.forEach((c) => (c.apertos.length = 0));
+        this.sobra = 0;
+        this.scene.setVisible(true, 'placar');
+        this.scene.resume('placar');
+        this.scene.resume();
+      },
+    });
+    this.scene.bringToTop('cinema');
+  }
+
+  /** A outra esta zonza e sem vida: da para finalizar? */
+  get podeFinalizar() {
+    return !this.acabou && this.lutadoras[1].estado === 'zonza' && !!this.lutadoras[0].p.fatality;
+  }
+
+  fatality() {
+    const [quem, em] = this.lutadoras;
+    if (!this.podeFinalizar) return;
+    this.acabou = true;
+    this.abreCinema(quem.p.fatality!, quem, em, () => {
+      quem.x = -150 * quem.lado;
+      quem.vx = em.vx = 0;
+      quem.cura = quem.golpe = quem.especial = null;
+      quem.muda('livre');
+      em.x = 170 * quem.lado;
+      this.bonecos[1].some();
+      const chave = chaveDe('planta/vaso');
+      if (this.textures.exists(chave)) this.planta = { vaso: this.add.image(0, 0, chave).setDepth(10), cara: criaCaraDaPlanta(this, em.p).setDepth(10), x: em.x };
+      this.time.delayedCall(350, () => this.vence(quem));
+    });
+  }
+
+  /** Atalho do treino: deixa a outra pronta para a finalizacao. */
+  deixaZonza() {
+    const [, em] = this.lutadoras;
+    if (this.acabou || em.fora || em.y > 0 || !this.lutadoras[0].p.fatality) return;
+    em.vida = 0;
+    em.golpe = em.especial = em.cura = null;
+    em.muda('zonza');
+  }
+
+  private vence(quem: Lutadora) {
+    quem.muda('vitoria');
+    const { vitoria } = quem.p;
+    if (vitoria) {
+      this.fala(quem, vitoria.fala, 2300);
+      toca('maraca');
+      // Vem um de cada canto e para perto dela.
+      const lugares = [[-235, 118, 0], [250, 104, 250], [-345, 118, 0], [225, 86, 0], [345, 112, 0]];
+      const meia = this.scale.width / 2;
+      if (vitoria.bichos) for (const [i, [d, alto, voo]] of lugares.entries()) {
+        const chave = chaveDe(`bichos/${vitoria.bichos}${i + 1}`);
+        if (!this.textures.exists(chave)) continue;
+        const ate = Math.max(70 - meia, Math.min(meia - 70, quem.x + d));
+        const img = this.add.image(0, 0, chave).setOrigin(0.5, 1).setDepth(14).setFlipX(ate > quem.x);
+        img.setScale(alto / img.height);
+        this.bichos.push({ img, x: Math.sign(d) * (meia + 120 + i * 40), ate, alto: voo, voa: voo > 0, ritmo: 0.012 + i * 0.0013 });
+      }
+    }
+    this.time.delayedCall(vitoria ? 2300 : 300, () => this.events.emit('fim', quem.p.nome));
   }
 
   /** Acertou o golpe de cinema: congela a luta, roda a cena e volta com as duas afastadas. */
@@ -121,13 +258,7 @@ export class Luta extends Scene {
     const m = quem.mana!;
     quem.acertou = true;
     quem.barra -= m.custo;
-    this.combo = 0;
-    this.scene.pause();
-    this.scene.pause('placar');
-    this.scene.setVisible(false, 'placar');
-    this.scene.launch('cinema', {
-      id: m.cena, eu: quem.p, ela: em.p,
-      fim: () => {
+    this.abreCinema(m.cena, quem, em, () => {
         const { lado } = quem;
         const viaja = m.depois === 'viaja';
         quem.x = (viaja ? -210 : -270) * lado;
@@ -139,16 +270,9 @@ export class Luta extends Scene {
         em.vx = viaja ? 0 : lado * 9;
         em.golpe = em.especial = em.cura = null;
         em.muda(viaja ? 'viagem' : 'tonta');
-        this.controles.comandos.forEach((c) => (c.apertos.length = 0));
-        this.sobra = 0;
         this.tremor = viaja ? 0 : 16;
         if (!viaja) this.particulas.folha.explode(16, em.x, CHAO - 180);
-        this.scene.setVisible(true, 'placar');
-        this.scene.resume('placar');
-        this.scene.resume();
-      },
     });
-    this.scene.bringToTop('cinema');
   }
 
   /** Tres espirros e desaba. O dano da cena sai aqui, um pouco em cada. */
@@ -207,10 +331,10 @@ export class Luta extends Scene {
       const b = this.baloes[i];
       if (b.g.visible) {
         const borda = this.scale.width / 2 - b.meia;
-        b.g.setPosition(Math.max(-borda, Math.min(borda, l.x)), topo - (sentada || l.lerda > 0 ? 88 : 62));
+        b.g.setPosition(Math.max(-borda, Math.min(borda, l.x)), Math.max(160, topo - this.bonecos[i].subida - (sentada || l.lerda > 0 ? 88 : 62)));
         if (agora > b.ate) b.g.setVisible(false);
       }
-      if (!sentada && l.lerda <= 0) return;
+      if (!sentada && l.lerda <= 0 && (l.estado !== 'zonza' || this.planta)) return;
       for (let n = 0; n < 4; n++) {
         const a = agora * 0.004 + (n * Math.PI) / 2;
         const [x, y, r] = [l.x + Math.cos(a) * 86, topo - 2 + Math.sin(a) * 16, 11 + Math.sin(a) * 3];
@@ -235,10 +359,27 @@ export class Luta extends Scene {
     this.bonecos.forEach((b) => b.desenha(a));
     this.magias.desenha(a);
     this.enfeita();
+    this.festeja(ms);
     this.camera(ms);
   }
 
+  /** O vaso no lugar dela e os bichos chegando perto de quem ganhou. */
+  private festeja(ms: number) {
+    const agora = this.time.now;
+    if (this.planta) poePlanta(this.planta.vaso, this.planta.cara, this.planta.x, CHAO + 8, 300, 1, 0, Math.sin(agora * 0.003) * 0.02);
+    for (const b of this.bichos) {
+      const falta = b.ate - b.x;
+      const passo = Math.min(Math.abs(falta), ms * 0.36);
+      b.x += Math.sign(falta) * passo;
+      const andando = Math.abs(falta) > 1;
+      const pulo = Math.abs(Math.sin(agora * b.ritmo)) * (andando ? 13 : 0);
+      const y = b.voa ? CHAO - b.alto - Math.sin(agora * 0.005) * 12 : CHAO + 14 - pulo;
+      b.img.setPosition(b.x, y).setRotation(andando && !b.voa ? Math.sin(agora * b.ritmo * 2) * 0.05 : 0);
+    }
+  }
+
   private umPasso() {
+    if (this.entrada) return this.passoEntrada();
     const [a, b] = this.lutadoras;
     this.controles.le();
     const [ca, cb] = this.controles.comandos;
@@ -270,6 +411,12 @@ export class Luta extends Scene {
       l.soltou = null;
       if (l.estado === 'pulo' && l.t === 1) toca('pulo');
       if (l.estado === 'tonta') this.passoTonta(l, outra);
+      if (l.estado === 'zonza' && l.t >= ZONZA) {
+        // Ninguem finalizou: cai sozinha.
+        l.vx = -l.lado * 4;
+        l.muda('caida');
+        this.termina(outra);
+      }
       if (l.estado === 'viagem') this.passoViagem(l, outra);
       if (l.estado === 'mana' && l.t === 1) tocaDe(l.p.id, 'maraca');
       if (l.buscando) {
@@ -304,7 +451,8 @@ export class Luta extends Scene {
   /** `voando`: o golpe chegou sozinho (onca), nao pela mao de quem bate. */
   private bate(quem: Lutadora, em: Lutadora, g: Golpe, voando?: { x: number; y: number; lado: 1 | -1 }) {
     const forte = g.pausa >= 9;
-    const r = em.recebe(g, voando ? { lado: voando.lado, vx: 0 } : quem);
+    const poupa = quem === this.lutadoras[0] && !!quem.p.fatality && em.estado !== 'zonza';
+    const r = em.recebe(g, voando ? { lado: voando.lado, vx: 0 } : quem, poupa);
     if (!voando) quem.acertou = true;
     quem.enche(g.dano * BARRA.porDanoDado * (r === 'defendido' ? BARRA.naDefesa : 1));
     const alvo = this.bonecos[this.lutadoras.indexOf(em)];
@@ -344,8 +492,7 @@ export class Luta extends Scene {
   private termina(quem: Lutadora) {
     this.acabou = true;
     this.lento = IMPACTO.duracaoFinal;
-    this.time.delayedCall(IMPACTO.duracaoFinal + 700, () => quem.muda('vitoria'));
-    this.time.delayedCall(IMPACTO.duracaoFinal + 1000, () => this.events.emit('fim', quem.p.nome));
+    this.time.delayedCall(IMPACTO.duracaoFinal + 700, () => this.vence(quem));
   }
 
   private caiu(l: Lutadora) {

@@ -1,5 +1,5 @@
 // Abre o jogo num celular simulado, joga com toque de verdade e grava capturas em capturas/.
-// Uso: npm run build && npm run testa [toque|golpes|especiais|maximo|cha|abertura|telas|fps]   (sem nada: roda tudo, em paralelo)
+// Uso: npm run build && npm run testa [toque|golpes|especiais|maximo|cha|fatality|entrada|abertura|telas|fps]   (sem nada: roda tudo, em paralelo)
 import puppeteer from 'puppeteer-core';
 import sharp from 'sharp';
 import { spawn } from 'node:child_process';
@@ -10,7 +10,8 @@ mkdirSync('capturas', { recursive: true });
 const parte = process.argv[2];
 if (!parte) {
   const roda = (p) => new Promise((r) => spawn(process.execPath, [process.argv[1], p], { stdio: 'inherit' }).on('exit', r));
-  const saidas = await Promise.all(['toque', 'golpes', 'especiais', 'maximo', 'cha', 'abertura', 'telas'].map(roda));
+  const saidas = await Promise.all(['toque', 'golpes', 'especiais', 'maximo', 'cha', 'fatality', 'entrada', 'telas'].map(roda));
+  saidas.push(await roda('abertura')); // anda sozinha pelo relogio: nao pode disputar a maquina
   saidas.push(await roda('fps')); // sozinho, para a medida nao sofrer com os outros
   process.exit(saidas.some(Boolean) ? 1 : 0);
 }
@@ -379,6 +380,84 @@ if (parte === 'cha') {
   }
 }
 
+if (parte === 'fatality') {
+  const m = await abre(844, 390, 1.5, true);
+  await espera(2500);
+  await m.evaluate(congela);
+  const passo = (n) => m.evaluate((n) => { for (let i = 0; i < n; i++) { window.tempo += 16.6667; jogo.step(window.tempo, 16.6667); } }, n);
+  const ve = () => m.evaluate(() => { const l = jogo.scene.getScene('luta'); const [a, b] = l.lutadoras; return { cena: jogo.scene.isActive('cinema'), eu: a.estado, vida: +b.vida.toFixed(1), estado: b.estado, pode: l.podeFinalizar, acabou: l.acabou, aviso: jogo.scene.getScene('placar').acabaCom.visible }; });
+  const confere = (nome, ok, veio) => { if (!ok) erros.push(`${nome}: ${JSON.stringify(veio)}`); };
+  const tela = async (larg = 640) => { const b = await m.evaluate(() => { window.tempo += 0.01; jogo.step(window.tempo, 0.01); return jogo.canvas.toDataURL('image/png'); }); return sharp(Buffer.from(b.split(',')[1], 'base64')).resize(larg).png().toBuffer(); };
+  const grade = async (nome, fotos) => { const meta = await sharp(fotos[0]).metadata(); await sharp({ create: { width: 640 * 3, height: meta.height * Math.ceil(fotos.length / 3), channels: 3, background: '#000' } }).composite(fotos.map((input, i) => ({ input, left: (i % 3) * 640, top: Math.floor(i / 3) * meta.height }))).png().toFile(`capturas/${nome}.png`); };
+  const soca = () => m.evaluate(() => { const l = jogo.scene.getScene('luta'); l.controles.le = () => {}; const [a, b] = l.lutadoras; a.x = -100; b.x = 120; a.vx = b.vx = 0; b.vida = Math.min(b.vida, 3); l.controles.comandos[0].apertos.push('soco'); });
+  const denovo = async () => { await m.evaluate(() => { jogo.scene.getScene('placar').scene.stop(); jogo.scene.getScene('luta').scene.restart({ revanche: true }); }); await passo(20); await m.evaluate(congela); };
+
+  // Soco que zera a vida: fica zonza; mais um soco: nocaute comum.
+  await soca(); await passo(30); let v = await ve(); confere('soco final devia deixar zonza', v.estado === 'zonza' && v.vida === 0 && v.pode && v.aviso, v);
+  await sharp(await tela(1500)).toFile('capturas/50-zonza.png');
+  await soca(); await passo(30); v = await ve(); confere('bater na zonza nocauteia', v.estado === 'caida' && v.acabou && !v.aviso, v);
+  await passo(330); v = await ve(); confere('ganhou por nocaute', v.eu === 'vitoria', v);
+  await sharp(await tela(1500)).toFile('capturas/53-vitoria.png');
+  await denovo();
+  // Ninguem finaliza: cai sozinha.
+  await m.evaluate(() => jogo.scene.getScene('luta').deixaZonza()); await passo(345); v = await ve(); confere('zonza cai sozinha', v.estado === 'caida' && v.acabou, v);
+  await denovo();
+  // Fatality.
+  await m.evaluate(() => jogo.scene.getScene('luta').deixaZonza()); await passo(5);
+  await m.evaluate(() => jogo.scene.getScene('luta').fatality()); await passo(2); v = await ve(); confere('fatality abre a cena', v.cena, v);
+  const fotos = []; let q = 0;
+  for (const em of [12, 45, 70, 82, 100, 125, 145, 165, 200, 225, 262, 278, 308, 325, 395]) { await passo(em - q); q = em; fotos.push(await tela()); if (em === 395) await sharp(await tela(1500)).toFile('capturas/52-fatality-fim.png'); }
+  await grade('51-fatality', fotos);
+  while ((await ve()).cena && q < 700) { await passo(1); q++; }
+  console.log('fatality:', (q / 60).toFixed(1), 's');
+  await passo(60); const volta = [await tela()]; await passo(75); volta.push(await tela()); await passo(100); volta.push(await tela());
+  await grade('54-fatality-volta', volta);
+  v = await ve(); confere('vence depois da fatality', v.eu === 'vitoria' && v.acabou, v);
+  await denovo(); v = await ve(); confere('de novo limpa tudo', !v.acabou && v.estado === 'livre' && v.vida === 100, v);
+  await m.close();
+
+  // Em tempo real e no dedo: menu FATALITY, botao FATALITY, cena, vitoria.
+  const t = await abre(844, 390, 1.5, true);
+  await espera(1800);
+  const toca = async (y) => { const [px, py] = await t.evaluate((y) => { const o = jogo.scene.getScene('placar').children.list.flatMap((o) => o.list ?? [o]).filter((o) => o.text === 'FATALITY').find((o) => (y ? o.y > 400 : o.y < 400)); const b = o.getBounds(), q = jogo.canvas.getBoundingClientRect(); return [q.left + (b.centerX / jogo.scale.width) * q.width, q.top + (b.centerY / jogo.scale.height) * q.height]; }, y); await t.touchscreen.tap(px, py); };
+  await toca(false); await espera(500); await toca(true); await espera(600);
+  if (!(await t.evaluate(() => jogo.scene.isActive('cinema')))) erros.push('tocar em FATALITY nao abriu a cena');
+  await t.waitForFunction("!jogo.scene.isActive('cinema')", { timeout: 12000 });
+  await espera(5200); await foto(t, '59-fatality-real');
+}
+
+if (parte === 'entrada') {
+  const a = await nav.newPage();
+  a.on('pageerror', (e) => erros.push(String(e)));
+  a.on('console', (m) => ['error', 'warn'].includes(m.type()) && erros.push(m.text()));
+  await a.setViewport({ width: 844, height: 390, deviceScaleFactor: 1.5, hasTouch: true, isMobile: true });
+  const fotos = [];
+  for (const eu of ['matilda', 'velha']) {
+    await a.goto(url + '=abertura');
+    await a.waitForFunction('window.jogo?.scene.isActive("abertura")', { timeout: 15000 });
+    await a.evaluate(() => jogo.scene.getScene('abertura').acaba());
+    await a.waitForFunction('jogo.scene.isActive("selecao")');
+    await a.evaluate(() => { jogo.loop.stop(); window.tempo = performance.now(); });
+    const passo = (n) => a.evaluate((n) => { for (let i = 0; i < n; i++) { window.tempo += 16.6667; jogo.step(window.tempo, 16.6667); } }, n);
+    await a.evaluate((eu) => jogo.scene.getScene('selecao').escolhe(eu), eu);
+    await passo(2);
+    let q = 0;
+    for (const em of eu === 'matilda' ? [15, 45, 75, 105, 118, 150, 185, 225, 262] : [60, 150, 200]) {
+      await passo(em - q); q = em;
+      const b = await a.evaluate(() => { window.tempo += 0.01; jogo.step(window.tempo, 0.01); return jogo.canvas.toDataURL('image/png'); });
+      const img = sharp(Buffer.from(b.split(',')[1], 'base64'));
+      if (eu === 'matilda' && em === 150) await img.clone().toFile('capturas/56-olho.png');
+      fotos.push(await img.resize(640).png().toBuffer());
+      if (em === 45 && (await a.evaluate(() => jogo.scene.isActive('placar')))) erros.push('placar apareceu durante a entrada');
+    }
+    if (eu === 'matilda' && !(await a.evaluate(() => { const l = jogo.scene.getScene('luta'); return jogo.scene.isActive('placar') && l.lutadoras.every((x) => x.estado === 'livre' && Math.abs(x.x) === 270 && x.y === 0); }))) erros.push('a entrada nao terminou com as duas no lugar');
+    if (eu === 'velha') { await a.evaluate(() => jogo.scene.getScene('luta').input.emit('pointerup')); await passo(3); if (!(await a.evaluate(() => jogo.scene.isActive('placar')))) erros.push('toque nao pulou a entrada'); }
+  }
+  const meta = await sharp(fotos[0]).metadata();
+  await sharp({ create: { width: 1920, height: meta.height * 4, channels: 3, background: '#000' } }).composite(fotos.map((input, i) => ({ input, left: (i % 3) * 640, top: Math.floor(i / 3) * meta.height }))).png().toFile('capturas/55-entrada.png');
+  await a.close();
+}
+
 if (parte === 'abertura') {
   const a = await nav.newPage();
   a.on('pageerror', (e) => erros.push(String(e)));
@@ -396,6 +475,8 @@ if (parte === 'abertura') {
     const cabe = await a.evaluate(() => { const { texto } = jogo.scene.getScene('abertura'); return texto.y + texto.height <= jogo.scale.height - 4 && texto.x + texto.width <= jogo.scale.width; });
     if (!cabe) erros.push(`texto da pagina ${i} nao cabe`);
     await foto(a, `40-abertura-${i + 1}`);
+    // Maquina ocupada: a foto pode demorar mais que a leitura. Volta o relogio para a pagina nao virar sozinha antes do toque.
+    await a.evaluate((i) => { const c = jogo.scene.getScene('abertura'); if (c.pagina === i) c.t = c.tamanho * 24; }, i);
     await a.touchscreen.tap(300, 150); // vira
     await espera(350);
   }

@@ -6,7 +6,7 @@ import type { Folha, Pose } from './folhas';
 type P = [number, number]; // x para a frente, y para cima, a partir do meio dos pes
 interface Osso { quadril: P; pescoco: P; cabeca: P; pernas: P[][]; bracos: P[][] }
 
-const POSES: Record<Exclude<Pose, 'andar' | 'conjura' | 'abalada'>, Osso> = {
+const POSES: Record<Exclude<Pose, 'andar' | 'conjura' | 'abalada' | 'entrada'>, Osso> = {
   parada: { quadril: [-2, 42], pescoco: [2, 76], cabeca: [6, 95], pernas: [[[-10, 20], [-14, 3]], [[10, 20], [12, 3]]], bracos: [[[-8, 56], [8, 62]], [[18, 58], [28, 72]]] },
   soco: { quadril: [6, 40], pescoco: [18, 73], cabeca: [25, 91], pernas: [[[-10, 22], [-26, 3]], [[22, 22], [24, 3]]], bracos: [[[0, 58], [10, 66]], [[40, 72], [66, 75]]] },
   chute: { quadril: [0, 44], pescoco: [-14, 75], cabeca: [-15, 94], pernas: [[[-2, 22], [-6, 3]], [[36, 56], [74, 64]]], bracos: [[[-30, 60], [-20, 72]], [[4, 60], [16, 70]]] },

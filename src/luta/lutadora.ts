@@ -2,7 +2,7 @@ import { BARRA, COMBATE, PAREDE, TONTA, VIAGEM } from '../config/ajustes';
 import type { Acao, Botao, Especial, Golpe, GolpeDeMana, Personagem } from '../config/personagens';
 import type { Comando } from './controles';
 
-export type Estado = 'livre' | 'golpe' | 'especial' | 'pulo' | 'presa' | 'mana' | 'tonta' | 'viagem' | 'defesa' | 'apanha' | 'caida' | 'vitoria';
+export type Estado = 'livre' | 'golpe' | 'especial' | 'pulo' | 'presa' | 'mana' | 'tonta' | 'viagem' | 'zonza' | 'entrada' | 'defesa' | 'apanha' | 'caida' | 'vitoria';
 export type Resultado = 'acerto' | 'defendido' | 'final';
 
 /** Regras de uma lutadora. Nao sabe nada de imagem: quem desenha e o Boneco. */
@@ -114,7 +114,7 @@ export class Lutadora {
 
   /** O cipo fechou. Quem esta no ar ou ja caiu escapa. */
   prende(quadros: number) {
-    if (this.y > COMBATE.alturaQueEscapa || this.fora || this.estado === 'vitoria') return false;
+    if (this.y > COMBATE.alturaQueEscapa || this.fora || this.estado === 'vitoria' || this.estado === 'zonza') return false;
     this.golpe = this.especial = this.memoria = null;
     this.vx = 0;
     this.travada = quadros;
@@ -214,7 +214,8 @@ export class Lutadora {
     return d > -20 && d - outra.p.largura <= alcance;
   }
 
-  recebe(g: Golpe, de: Pick<Lutadora, 'lado' | 'vx'>): Resultado {
+  /** `poupa`: sem vida, fica zonza de pe em vez de cair, esperando a finalizacao. */
+  recebe(g: Golpe, de: Pick<Lutadora, 'lado' | 'vx'>, poupa = false): Resultado {
     const defendeu = this.estado === 'defesa' && this.lado === -de.lado;
     this.vida = Math.max(0, this.vida - (defendeu ? g.dano * COMBATE.danoNaDefesa : g.dano));
     this.enche(g.dano * BARRA.porDanoLevado * (defendeu ? BARRA.naDefesa : 1));
@@ -232,6 +233,10 @@ export class Lutadora {
     this.memoria = null;
     this.curaCortada = this.cura !== null;
     this.cura = null;
+    if (this.vida <= 0 && poupa) {
+      this.muda('zonza');
+      return 'acerto';
+    }
     if (this.vida <= 0) {
       this.vx = de.lado * 11;
       this.muda('caida');

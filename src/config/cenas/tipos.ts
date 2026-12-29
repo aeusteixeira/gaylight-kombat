@@ -7,8 +7,9 @@ export type DeAte = [number, number];
 export interface Camada {
   /** imagem: 'matilda/olhos' = assets/cenas/matilda/olhos.png. adversaria: recorte da folha dela.
    *  tunel: fumaca vindo para a camera. folhas: folhas voando. olhar: os olhos dela, com a pupila crescendo
-   *  (assets/cenas/olhares/<id>.png). mandala: gira, entorta e troca de cor. medo: o de config/medos.ts. */
-  tipo: 'imagem' | 'adversaria' | 'tunel' | 'folhas' | 'olhar' | 'mandala' | 'medo';
+   *  (assets/cenas/olhares/<id>.png). mandala: gira, entorta e troca de cor. medo: o de config/medos.ts.
+   *  broto: a semente cai na cabeca dela e nasce uma folhinha. planta: o vaso com a cara dela. */
+  tipo: 'imagem' | 'adversaria' | 'tunel' | 'folhas' | 'olhar' | 'mandala' | 'medo' | 'broto' | 'planta';
   imagem?: string;
   pose?: Pose; // da adversaria
   /** Centro da camada em fracao da tela: 0.5 e o meio. */
@@ -23,6 +24,10 @@ export interface Camada {
   arte?: 'cha'; // outra dupla de caras: assets/cenas/rostos/<id>-cha.png
   trocaEm?: number; // em que parte do plano (0 a 1) entra a segunda cara
   pupila?: DeAte; // olhar: 1 = toma a iris inteira
+  brota?: boolean; // planta: cresce do vaso para cima e a cara aparece no fim
+  gotas?: [number, number]; // planta: agua caindo deste ponto da imagem do plano
+  tapinhas?: number[]; // planta: momentos do plano (0 a 1)
+  vizinhas?: boolean; // planta: outros vasos ao lado
   matiz?: DeAte; // mandala: giro das cores, em graus
   /** imagem: 1 = cobre a tela. adversaria: altura do corpo em alturas de tela. folhas e tunel: velocidade. */
   zoom?: DeAte;
@@ -40,11 +45,13 @@ export interface Plano {
   palpebras?: boolean; // a tela se abre do meio, como um olho
   sons?: { em: number; som: Som }[]; // em = ms desde o comeco do plano
   texto?: string;
+  titulo?: string; // letra enorme no meio da tela
 }
 
 /** Uma cena inteira. O dano e o que acontece depois ficam no golpe da personagem. */
 export interface Cena {
   id: string;
+  faixa?: number; // altura das faixas pretas; sem isto, 84
   texto?: { cor: string; contorno: string };
   planos: Plano[];
 }

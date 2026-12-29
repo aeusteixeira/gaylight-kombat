@@ -1,5 +1,5 @@
 import type { GameObjects, Scene } from 'phaser';
-import { CHAO, TONTA, VIAGEM } from '../config/ajustes';
+import { CHAO, ENTRADA, TONTA, VIAGEM } from '../config/ajustes';
 import { type Folha, type Pose, preparaFolha, quadroDoEfeito, quadrosDaPose, temArte } from '../arte/folhas';
 import type { Lutadora } from './lutadora';
 
@@ -53,6 +53,7 @@ export class Boneco {
   private branco = 0;
   private treme = 0;
   private quicadas = 0;
+  subida = 0; // quanto ja subiu em meditacao na vitoria
   aoCair: (() => void) | null = null;
 
   constructor(private cena: Scene, private l: Lutadora) {
@@ -131,6 +132,12 @@ export class Boneco {
     this.branco = 4;
     this.treme = forte ? 14 : 8;
     if (forte) this.vy = 9;
+  }
+
+  /** Virou planta: o corpo sai de cena. */
+  some() {
+    this.corpo.setAlpha(0);
+    this.sombra.setVisible(false);
   }
 
   /** Quem bate fica por cima: o golpe nunca some atras da outra. */
@@ -221,6 +228,15 @@ export class Boneco {
       // Balanca abracada nos joelhos; no fim olha para cima, iluminada.
       this.mostra('abalada', l.t < VIAGEM.falaEu ? 1 : 2);
       this.giro.alvo = Math.sin(l.t * 0.11) * 0.05;
+    } else if (l.estado === 'entrada') {
+      // Desce de olhos fechados, abre um so, e debocha.
+      this.mostra('entrada', l.t < ENTRADA.olho ? 0 : l.t < ENTRADA.fecha ? 1 : 2);
+      this.giro.alvo = Math.sin(l.t * 0.05) * 0.04;
+    } else if (l.estado === 'zonza') {
+      this.mostra('apanha', this.lista('apanha').length > 2 ? 2 : 0);
+      this.giro.alvo = Math.sin(l.t * 0.09) * 0.17;
+      this.dx.alvo = Math.sin(l.t * 0.09) * 16;
+      [forca, freio] = [0.1, 0.8];
     } else if (l.estado === 'tonta') {
       this.espirra();
     } else if (l.estado === 'pulo') {
@@ -254,6 +270,7 @@ export class Boneco {
       this.cai();
     } else if (l.estado === 'vitoria') {
       this.mostra('vitoria', (this.relogio / 11) % this.lista('vitoria').length);
+      if (l.p.flutua) this.subida += (34 - this.subida) * 0.03;
       this.sy.alvo = 1 + Math.sin(this.relogio * 0.16) * 0.045;
       this.sx.alvo = 1 - Math.sin(this.relogio * 0.16) * 0.03;
       if (l.p.flutua === 0 && this.y === 0 && this.relogio % 36 < 1) this.vy = 9;
@@ -366,7 +383,7 @@ export class Boneco {
     const { l, escala } = this;
     const caida = this.pose === 'caida';
     const flutua = l.p.flutua && l.estado !== 'caida' ? l.p.flutua + Math.sin(this.relogio * 0.06) * 7 : 0;
-    const altura = this.yAntes + (this.y - this.yAntes) * a + l.yAntes + (l.y - l.yAntes) * a + flutua;
+    const altura = this.yAntes + (this.y - this.yAntes) * a + l.yAntes + (l.y - l.yAntes) * a + flutua + this.subida;
     const treme = this.treme > 0.5 ? Math.sin(this.cena.game.loop.frame * 2.4) * this.treme : 0;
     const x = this.xAntes + (l.x - this.xAntes) * a + this.dx.entre(a) * l.lado + treme;
     const y = CHAO - altura;

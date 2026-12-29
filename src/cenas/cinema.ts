@@ -7,7 +7,7 @@ import { medoDe } from '../config/medos';
 import { tocaDe } from '../som/som';
 
 const FONTE = '"Press Start 2P"';
-const FAIXA = 84; // altura das faixas pretas
+const FAIXA = 84; // altura padrao das faixas pretas
 const imagens = import.meta.glob<string>('../gerado/cenas/*.webp', { eager: true, query: '?url', import: 'default' });
 export const chaveDe = (imagem: string) => `cena-${imagem.replace('/', '-')}`;
 
@@ -22,8 +22,40 @@ function imagemDa(c: Camada, ela: string): string | undefined {
   if (c.rosto) return `rostos/${ela}${c.arte ? `-${c.arte}` : ''}`;
   if (c.tipo === 'olhar') return `olhares/${ela}`;
   if (c.tipo === 'medo') return medoDe(ela).imagem;
+  if (c.tipo === 'planta') return 'planta/vaso';
   if (c.tipo === 'mandala') return 'matilda/mandala';
   return c.imagem;
+}
+
+/** Onde a cara entra na planta: fracao do vaso, e altura da cara em relacao a ele. */
+const CARA_NA_PLANTA = { x: 0.5, y: 0.325, altura: 0.42 };
+
+/** A cara dela no meio das folhas. Sem assets/cenas/caras/<id>.png, recorta a cabeca da folha. */
+export function criaCaraDaPlanta(cena: Scene, ela: Personagem) {
+  const chave = chaveDe(`caras/${ela.id}`);
+  if (cena.textures.exists(chave)) return cena.add.image(0, 0, chave);
+  const folha = preparaFolha(cena, ela);
+  const nome = quadrosDaPose(folha, 'parada')[0];
+  const q = folha.quadros[nome];
+  const pes = q.h / 2 + q.oy; // da borda de cima ate a base do corpo, no recorte
+  const [topo, queixo] = [Math.max(0, pes - folha.altura), Math.min(q.h, pes - ela.nariz.y + 46)];
+  const meio = q.w / 2 - q.ox + ela.nariz.x * 0.5;
+  const img = cena.add.image(0, 0, ela.id, nome).setCrop(meio - 75, topo, 150, queixo - topo);
+  return img.setOrigin(meio / q.w, (topo + queixo) / 2 / q.h).setData('altura', queixo - topo).setFlipX(false);
+}
+
+/** Vaso com a base em x, y e a cara encaixada. `cresce` de 0 a 1 revela de baixo para cima. */
+export function poePlanta(vaso: GameObjects.Image, cara: GameObjects.Image, x: number, y: number, altura: number, cresce = 1, amassa = 0, giro = 0) {
+  const k = altura / vaso.height;
+  const [sx, sy] = [k * (1 + amassa * 0.5), k * (1 - amassa)];
+  vaso.setOrigin(0.5, 1).setPosition(x, y).setScale(sx, sy).setRotation(giro);
+  const visivel = Math.min(1, cresce / 0.62);
+  vaso.setCrop(0, vaso.height * (1 - visivel), vaso.width, vaso.height * visivel);
+  const sai = Math.min(1, Math.max(0, (cresce - 0.6) / 0.22));
+  const pula = sai < 1 ? sai * (1 + Math.sin(sai * Math.PI) * 0.5) : 1;
+  const alto = (1 - CARA_NA_PLANTA.y) * vaso.height * sy;
+  const kc = ((CARA_NA_PLANTA.altura * altura) / ((cara.getData('altura') as number | undefined) ?? cara.height)) * pula;
+  cara.setVisible(sai > 0).setPosition(x + (CARA_NA_PLANTA.x - 0.5) * vaso.width * sx + Math.sin(giro) * alto, y - Math.cos(giro) * alto).setScale(kc * (1 + amassa * 0.5), kc * (1 - amassa)).setRotation(giro);
 }
 
 /** Bola em degraus, para combinar com o desenho em pixel. */
@@ -40,6 +72,7 @@ export function carregaCena(cena: Scene, id: IdDaCena, ela: string) {
   for (const p of CENAS[id].planos as Plano[]) for (const c of p.camadas) {
     const nome = imagemDa(c, ela);
     if (nome) carregaImagem(cena, nome);
+    if (c.tipo === 'planta') carregaImagem(cena, `caras/${ela}`);
   }
 }
 
@@ -68,6 +101,8 @@ export class Cinema extends Scene {
   private fundo!: GameObjects.Rectangle;
   private faixas!: GameObjects.Rectangle[];
   private texto!: GameObjects.Text;
+  private faixa = FAIXA;
+  private titulo!: GameObjects.Text;
 
   constructor() {
     super('cinema');
@@ -76,6 +111,7 @@ export class Cinema extends Scene {
   init(pedido: PedidoDeCena) {
     this.pedido = pedido;
     this.roteiro = CENAS[pedido.id];
+    this.faixa = this.roteiro.faixa ?? FAIXA;
   }
 
   preload() {
@@ -91,10 +127,11 @@ export class Cinema extends Scene {
     this.palco = this.add.container(0, 0);
     this.veu = this.add.rectangle(w / 2, h / 2, w * 1.2, h * 1.2, 0x000000).setAlpha(0);
     this.faixas = [0, 1].map(() => this.add.rectangle(w / 2, 0, w * 1.2, h, 0x000000));
-    this.texto = this.add.text(w / 2, h - FAIXA - 58, '', { fontFamily: FONTE, fontSize: '46px', color: this.roteiro.texto?.cor ?? '#d8ff9a', stroke: this.roteiro.texto?.contorno ?? '#0b2413', strokeThickness: 14 }).setOrigin(0.5);
+    this.texto = this.add.text(w / 2, h - this.faixa - 58, '', { fontFamily: FONTE, fontSize: '46px', color: this.roteiro.texto?.cor ?? '#d8ff9a', stroke: this.roteiro.texto?.contorno ?? '#0b2413', strokeThickness: 14 }).setOrigin(0.5);
+    this.titulo = this.add.text(w / 2, h * 0.36, '', { fontFamily: FONTE, fontSize: '104px', color: '#ff3b3b', stroke: '#1a0408', strokeThickness: 26 }).setOrigin(0.5);
     const { id } = this.pedido;
     if (jaViu(id)) {
-      const pula = this.add.text(w - 24, h - FAIXA / 2, 'PULAR >', { fontFamily: FONTE, fontSize: '20px', color: '#ffffff', padding: { x: 26, y: 24 } }).setOrigin(1, 0.5).setInteractive();
+      const pula = this.add.text(w - 24, h - 42, 'PULAR >', { fontFamily: FONTE, fontSize: '20px', color: '#ffffff', stroke: '#000000', strokeThickness: 6, padding: { x: 26, y: 24 } }).setOrigin(1, 0.5).setInteractive();
       pula.on('pointerup', () => this.acaba());
       this.input.keyboard?.on('keydown', (e: KeyboardEvent) => ['Enter', 'Space', 'Escape'].includes(e.code) && this.acaba());
     }
@@ -110,9 +147,10 @@ export class Cinema extends Scene {
     const p = this.roteiro.planos[this.plano];
     if (!p) return this.acaba();
     this.fundo.setFillStyle(p.fundo ?? 0x000000).setAlpha(1);
-    this.texto.setText(p.texto ?? '');
+    this.texto.setText(p.texto ?? '').setFontSize((p.texto?.length ?? 0) > 20 ? 34 : 46);
+    this.titulo.setText(p.titulo ?? '');
     for (const c of p.camadas) {
-      const quantas = c.tipo === 'tunel' ? 26 : c.tipo === 'folhas' ? 16 : c.tipo === 'mandala' || c.tipo === 'medo' ? 2 : 1;
+      const quantas = c.tipo === 'tunel' ? 26 : c.tipo === 'folhas' ? 16 : c.tipo === 'mandala' || c.tipo === 'medo' ? 2 : c.tipo === 'planta' ? 4 : c.tipo === 'broto' ? 0 : 1;
       const pecas: GameObjects.Image[] = [];
       for (let i = 0; i < quantas; i++) {
         const img = this.criaPeca(c, i);
@@ -121,7 +159,7 @@ export class Cinema extends Scene {
       this.palco.add(pecas);
       const viva: Cinema['vivas'][number] = { c, pecas, sorte: pecas.map(() => Math.random()) };
       if (c.tipo === 'mandala') viva.matiz = pecas[0]?.preFX?.addColorMatrix();
-      if (c.tipo === 'olhar') this.palco.add((viva.tinta = this.add.graphics()));
+      if (['olhar', 'broto', 'planta'].includes(c.tipo)) this.palco.add((viva.tinta = this.add.graphics()));
       const placa = c.tipo === 'medo' ? medoDe(this.pedido.ela.id).placa : undefined;
       if (placa) this.palco.add((viva.placa = this.add.text(0, 0, placa.linhas.join('\n'), { fontFamily: FONTE, fontSize: '40px', color: placa.cor, align: 'center', lineSpacing: 14 }).setOrigin(0.5)));
       this.vivas.push(viva);
@@ -130,6 +168,8 @@ export class Cinema extends Scene {
 
   private criaPeca(c: Camada, i: number): GameObjects.Image | null {
     const chave = chaveDe(imagemDa(c, this.pedido.ela.id) ?? '');
+    // As duas primeiras sao as vizinhas de vaso, atras; depois o vaso dela e a cara.
+    if (c.tipo === 'planta') return i === 3 ? criaCaraDaPlanta(this, this.pedido.ela) : this.add.image(0, 0, chave).setVisible(i === 2 || !!c.vizinhas);
     if (c.tipo === 'medo' && i === 1) return medoDe(this.pedido.ela.id).reflexo ? this.recorte('parada') : null;
     if (c.tipo === 'olhar' && !this.textures.exists(chave)) return this.recorte('parada');
     if (['imagem', 'mandala', 'olhar', 'medo'].includes(c.tipo)) {
@@ -158,6 +198,93 @@ export class Cinema extends Scene {
     const nome = quadrosDaPose(folha, pose)[0];
     const q = folha.quadros[nome];
     return this.add.image(0, 0, ela.id, nome).setOrigin(0.5 - q.ox / q.w, 0.5 - q.oy / q.h);
+  }
+
+  /** A semente cai na cabeca dela, some, e nasce um caule com duas folhinhas. */
+  private pintaBroto(g: GameObjects.Graphics, a: number) {
+    const dela = this.vivas.find((o) => o.c.tipo === 'adversaria')?.pecas[0];
+    const { ela } = this.pedido;
+    if (!dela) return;
+    const topo = ela.rosto?.topo;
+    const temCara = topo && dela.texture.key !== ela.id;
+    const x = temCara ? dela.x + (topo.x - 0.5) * dela.displayWidth : dela.x;
+    const y = temCara ? dela.y + (topo.y - 0.5) * dela.displayHeight : dela.y - 335 * dela.scaleY;
+    const u = 11;
+    g.clear();
+    const bloco = (cor: number, bx: number, by: number, bw: number, bh: number) => g.fillStyle(cor).fillRect(x + bx * u, y + by * u, bw * u, bh * u);
+    const queda = a / 0.36;
+    if (queda < 1) {
+      const cy = (-34 * (1 - queda * queda) * 8) / u;
+      const cx = Math.sin(queda * 9) * 4 * (1 - queda);
+      bloco(0x12301a, cx - 2, cy - 2.5, 4, 5);
+      bloco(0xc8a04a, cx - 1.3, cy - 1.8, 2.6, 3.6);
+      bloco(0xf4e08a, cx - 0.8, cy - 1.4, 1, 1.4);
+      return;
+    }
+    // Um respiro de suspense antes de brotar.
+    const n = Math.min(1, Math.max(0, (a - 0.5) / 0.2));
+    if (n === 0) return;
+    const mola = n < 1 ? n * (1 + Math.sin(n * Math.PI) * 0.4) : 1 + Math.sin((a - 0.7) * 30) * 0.03;
+    const alto = 8 * mola;
+    bloco(0x12301a, -1, -alto, 2, alto + 1.5);
+    bloco(0x6fc043, -0.4, -alto, 0.9, alto + 1.2);
+    for (const l of [-1, 1]) {
+      for (const [d, larg, alt] of [[1, 1.6, 2.4], [2.6, 1.6, 3.6], [4.2, 1.6, 3], [5.8, 1.4, 1.6]]) {
+        const [bx, bw, bh] = [l * d * mola - (l < 0 ? larg * mola : 0), larg * mola + 0.2, alt * mola];
+        const by = -alto - d * 0.55 * mola - bh / 2;
+        bloco(0x12301a, bx - 0.5, by - 0.6, bw + 1, bh + 1.2);
+      }
+      for (const [d, larg, alt] of [[1, 1.6, 2.4], [2.6, 1.6, 3.6], [4.2, 1.6, 3], [5.8, 1.4, 1.6]]) {
+        const [bx, bw, bh] = [l * d * mola - (l < 0 ? larg * mola : 0), larg * mola + 0.2, alt * mola];
+        const by = -alto - d * 0.55 * mola - bh / 2;
+        bloco(l < 0 ? 0x5fb03a : 0x8df04a, bx, by, bw, bh);
+        bloco(0xc9ff8a, bx, by, bw, bh * 0.22);
+      }
+    }
+  }
+
+  private pintaPlanta({ c, pecas, tinta }: Cinema['vivas'][number], a: number, x: number, y: number, altura: number) {
+    const [v1, v2, vaso, cara] = pecas;
+    // Rega primeiro, leva os tapinhas, e so no fim ela e empurrada para junto das outras.
+    const anda = c.tapinhas ? Math.min(1, Math.max(0, (a - 0.76) / 0.2)) : 1;
+    const px = c.x && c.tapinhas ? (c.x[0] + (c.x[1] - c.x[0]) * anda * anda * (3 - 2 * anda)) * this.scale.width : x;
+    let amassa = 0;
+    for (const t of c.tapinhas ?? []) if (a >= t) amassa += Math.max(0, 1 - (a - t) / 0.07) * 0.09;
+    const cresce = c.brota ? a * 1.15 : 1;
+    const giro = c.brota ? Math.sin(a * 40) * 0.03 * (1 - a) : Math.sin(this.total * 0.003) * 0.012;
+    poePlanta(vaso, cara, px, y, altura, cresce, amassa, giro);
+    if (c.vizinhas) for (const [i, img] of [v1, v2].entries()) {
+      const k = (altura * (i ? 0.66 : 0.8)) / img.height;
+      img.setOrigin(0.5, 1).setPosition((i ? 0.985 : 0.86) * this.scale.width, y - 4).setScale(i ? -k : k, k).setTint(i ? 0xb8a8d8 : 0xd8c8a0);
+    }
+    if (!tinta) return;
+    tinta.clear();
+    // Folhas novas na ponta de quem esta crescendo, para o corte nao aparecer.
+    const visivel = Math.min(1, cresce / 0.62);
+    if (visivel < 1) for (let i = 0; i < 11; i++) {
+      const larg = vaso.displayWidth * (visivel < 0.4 ? 0.2 : 0.44);
+      const fx = px + ((i / 10) * 2 - 1) * larg;
+      const fy = y - altura * visivel + Math.sin(i * 2.3 + this.t * 0.02) * 9;
+      const r = 24 + ((i * 7) % 5) * 4;
+      bola(tinta, fx, fy, r + 5, 0x12301a, 5);
+      bola(tinta, fx, fy, r, [0x4f9a35, 0x6fc043, 0x3f8a3a][i % 3], 5);
+    }
+    // As vizinhas dormem.
+    if (c.vizinhas) for (const img of [v1, v2]) {
+      const [cx, cy, u] = [img.x, img.y - img.displayHeight * (1 - CARA_NA_PLANTA.y), img.displayHeight / 90];
+      tinta.fillStyle(0x0c2410);
+      for (const l of [-1, 1]) tinta.fillRect(cx + l * 7 * u - 3.5 * u, cy, 7 * u, 1.6 * u).fillRect(cx + l * 7 * u - 4.5 * u, cy - 1.6 * u, 1.6 * u, 1.6 * u).fillRect(cx + l * 7 * u + 2.9 * u, cy - 1.6 * u, 1.6 * u, 1.6 * u);
+      tinta.fillRect(cx - 2.2 * u, cy + 6 * u, 4.4 * u, 1.6 * u);
+    }
+    const fundo = this.vivas[0].pecas[0];
+    if (!c.gotas || a > 0.5 || !fundo) return;
+    const [gx, gy] = [fundo.x + (c.gotas[0] - 0.5) * fundo.displayWidth, fundo.y + (c.gotas[1] - 0.5) * fundo.displayHeight];
+    for (let i = 0; i < 18; i++) {
+      const p = (this.t / 420 + i / 18) % 1;
+      if (this.t / 420 + i / 18 < 1 && p < i / 18) continue; // ainda nao saiu do bico
+      const [ix, iy] = [gx + p * (px - gx + ((i * 37) % 60) - 30), gy + p * p * 150];
+      tinta.fillStyle(0x1d5fa8).fillRect(ix - 4, iy - 7, 8, 14).fillStyle(0x8fe0ff).fillRect(ix - 2, iy - 5, 4, 9);
+    }
   }
 
   private acaba() {
@@ -196,6 +323,11 @@ export class Cinema extends Scene {
 
     for (const viva of this.vivas) {
       const { c, pecas, sorte } = viva;
+      if (c.tipo === 'broto') this.pintaBroto(viva.tinta!, a);
+      if (c.tipo === 'planta') {
+        this.pintaPlanta(viva, a, v(c.x, 0.5) * w, v(c.y, 0.9) * h, v(c.zoom, 0.7) * h);
+        continue;
+      }
       pecas.forEach((img, i) => {
         const x = v(c.x, 0.5) * w;
         const y = v(c.y, 0.5) * h;
@@ -290,13 +422,16 @@ export class Cinema extends Scene {
       if (c.tipo === 'tunel') this.palco.sort('depth');
     }
     this.veu.setFillStyle(p.veu?.cor ?? 0).setAlpha(v(p.veu?.alfa, 0));
-    this.texto.setPosition(w / 2, h - FAIXA - 58).setAlpha(Math.min(1, Math.max(0, (this.t - 180) / 160))).setScale(1 + 0.05 * a);
+    // O titulo cai de cima, bate e fica.
+    const cai = Math.min(1, this.t / 170);
+    this.titulo.setPosition(w / 2, h * 0.36).setAlpha(cai).setScale(1.7 - 0.7 * cai + Math.max(0, 1 - Math.abs(this.t - 230) / 60) * 0.06);
+    this.texto.setPosition(w / 2, h - this.faixa - 58).setAlpha(Math.min(1, Math.max(0, (this.t - 180) / 160))).setScale(1 + 0.05 * a);
 
     // As faixas entram com a cena; no plano do olho, elas se abrem a partir do meio.
-    let borda = FAIXA * Math.min(1, this.total / 220);
+    let borda = this.faixa * Math.min(1, this.total / 220);
     if (p.palpebras) {
       const abre = Math.min(1, Math.max(0, (a - 0.22) / 0.38));
-      borda = h / 2 - (h / 2 - FAIXA) * (1 - (1 - abre) ** 3);
+      borda = h / 2 - (h / 2 - this.faixa) * (1 - (1 - abre) ** 3);
     }
     this.faixas[0].setPosition(w / 2, borda - h / 2);
     this.faixas[1].setPosition(w / 2, h - borda + h / 2);

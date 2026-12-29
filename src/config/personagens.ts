@@ -71,7 +71,7 @@ export interface Personagem {
   /** Ponta do nariz na folha: quanto a frente do meio do corpo e a que altura (corpo = 340). */
   nariz: { x: number; y: number };
   /** Narina na arte de assets/cenas/rostos/<id>.png, em fracao de uma das duas caras. */
-  rosto?: { x: number; y: number };
+  rosto?: { x: number; y: number; topo: { x: number; y: number } }; // topo: onde acaba a cabeca
   /** Centro e raio dos olhos em assets/cenas/olhares/<id>.png, em fracao da imagem (raio: da largura). */
   olhar?: { olhos: [number, number][]; raio: number };
   silhueta: { bobes?: boolean; saia?: boolean };
@@ -82,6 +82,12 @@ export interface Personagem {
   especiais?: Especial[];
   /** Nivel 1 e nivel 2 da barra. */
   mana?: [GolpeDeMana, GolpeDeMana];
+  /** Cena de finalizacao, quando a outra fica zonza sem vida. */
+  fatality?: IdDaCena;
+  /** Desce flutuando no comeco da luta e fala isto. */
+  entrada?: string;
+  /** O que fala quando ganha, e quem vem comemorar (assets/cenas/bichos/<nome>.png). */
+  vitoria?: { fala: string; bichos?: string };
 }
 
 export const PERSONAGENS = {
@@ -116,6 +122,9 @@ export const PERSONAGENS = {
         preparo: 16, retorno: 14, recarga: 360, naoRepete: true, prende: 90,
       },
     ],
+    fatality: 'virou-planta',
+    entrada: 'CHEGOU QUEM TAVA FALTANDO.',
+    vitoria: { fala: 'A MATA AGRADECE.', bichos: 'mata' },
     mana: [
       {
         nome: 'CHÁ', cena: 'o-cha', custo: 50, pose: 'conjura', quadros: [1, 2, 3], depois: 'viaja',
@@ -141,7 +150,7 @@ export const PERSONAGENS = {
     material: 'cachaca',
     cor: 0xff5fa2,
     nariz: { x: 72, y: 258 },
-    rosto: { x: 0.25, y: 0.482 },
+    rosto: { x: 0.25, y: 0.482, topo: { x: 0.56, y: 0.09 } },
     olhar: { olhos: [[0.261, 0.589], [0.74, 0.589]], raio: 0.108 },
     silhueta: { bobes: true, saia: true },
     soco: { dano: 5, preparo: 4, ativo: 3, retorno: 10, alcance: 180, avanco: 10, empurrao: 7, pausa: 6, travado: 17 },
