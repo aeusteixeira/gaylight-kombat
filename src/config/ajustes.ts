@@ -43,6 +43,12 @@ export const TONTA = { espirros: [58, 88, 118], cai: 142, levanta: 84 };
 /** Depois do Cha: quanto fica abracada nos joelhos, quando cada uma fala e o efeito nos controles. */
 export const VIAGEM = { dura: 96, falaEla: 6, falaEu: 50, lerda: 180, ritmo: 0.5, passo: 0.4 };
 
+/** Depois da Saideira: quanto cambaleia, quando cada uma fala, e por quanto tempo os controles ficam trocados. */
+export const BEBADA = { dura: 84, falaEla: 6, falaEu: 46, invertida: 180 };
+
+/** Depois da Assembleia Permanente: esmagada, desamassa, fica tonta e cai. */
+export const CARIMBADA = { solta: 44, cai: 100 };
+
 /** Sem vida e de pe: quadros para escolher a fatality antes de ela cair sozinha. */
 export const ZONZA = 330;
 
@@ -61,8 +67,6 @@ export const GRITOS = {
   fraco: ['PÁ!', 'TÓIN!', 'PLAF!', 'TOMA!'],
   forte: ['VRAAAU!', 'POU!', 'SEGURA!', 'LACROU!', 'RECEBA!'],
   defesa: ['NEM VEM', 'HOJE NÃO', 'SAI FORA'],
-  presa: ['ME SOLTA!', 'OXE!', 'QUE MATO É ESSE?', 'TÔ PLANTADA!'],
-  escapou: ['AQUI, Ó!', 'ERROU!', 'SAI, MATO!'],
   espirro: ['ATCHIM!', 'AAATCHIM!', 'ATCHIIIIM!'],
   interrompida: ['APAGOU!', 'CORTOU A CURA!'],
 };

@@ -2,7 +2,7 @@ import { type GameObjects, Scene } from 'phaser';
 import { BOTECO, criaBoteco, criaFregues } from '../arte/boteco';
 import { criaMiudezas } from '../arte/miudezas';
 import { imagemDoEfeito } from '../arte/folhas';
-import { BARRA, CHAO, ENTRADA, FLUIDEZ, GRITOS, IMPACTO, TELA, TONTA, VIAGEM, ZONZA } from '../config/ajustes';
+import { BARRA, BEBADA, CARIMBADA, CHAO, ENTRADA, FLUIDEZ, GRITOS, IMPACTO, TELA, TONTA, VIAGEM, ZONZA } from '../config/ajustes';
 import { type Golpe, PERSONAGENS } from '../config/personagens';
 import type { IdDaCena } from '../config/cenas';
 import { carregaCena, carregaImagem, chaveDe, criaCaraDaPlanta, poePlanta } from './cinema';
@@ -37,6 +37,7 @@ export class Luta extends Scene {
   private revanche = false;
   private planta: { vaso: GameObjects.Image; cara: GameObjects.Image; x: number } | null = null;
   private bichos: { img: GameObjects.Image; x: number; ate: number; alto: number; voa: boolean; ritmo: number }[] = [];
+  private selo!: GameObjects.Container;
   private olhinhos!: GameObjects.Graphics;
   private gritos: GameObjects.Text[] = [];
   private estouros: GameObjects.Image[] = [];
@@ -73,14 +74,14 @@ export class Luta extends Scene {
     this.magias = new Magias(this, {
       acerta: (de, em, g, x, y, lado) => this.bate(de, em, g, { x, y, lado }),
       rastro: (x, y) => this.fumaca.explode(1, x, y),
-      prendeu: (em) => {
-        this.particulas.folha.explode(9, em.x, CHAO - 60);
+      prendeu: (de, em, gritos) => {
+        this.particulas[de.p.material].explode(9, em.x, CHAO - 60);
         this.particulas.poeira.explode(8, em.x, CHAO - 6);
         this.tremor = Math.max(this.tremor, 6);
-        this.grita(this.sorteia(GRITOS.presa), em.x, CHAO - 400, 0.6, '#ffffff');
+        this.grita(this.sorteia(gritos), em.x, CHAO - 400, 0.6, '#ffffff');
         toca('prende');
       },
-      escapou: (em) => this.grita(this.sorteia(GRITOS.escapou), em.x, CHAO - 440, 0.55, '#ffffff'),
+      escapou: (em, gritos) => this.grita(this.sorteia(gritos), em.x, CHAO - 440, 0.55, '#ffffff'),
     });
 
     const emissor = (nome: string, g: number, vida: number, v: [number, number]) =>
@@ -104,6 +105,8 @@ export class Luta extends Scene {
     this.estouros = [0, 1, 2].map(() => this.add.image(0, 0, 'estouro').setDepth(11).setVisible(false));
 
     this.olhinhos = this.add.graphics().setDepth(19);
+    const carimbo = this.add.text(0, 0, 'APROVADO', { fontFamily: '"Press Start 2P"', fontSize: '24px', color: '#2a5bd7', stroke: '#fff1d6', strokeThickness: 6 }).setOrigin(0.5);
+    this.selo = this.add.container(0, 0, [this.add.graphics().lineStyle(12, 0xfff1d6).strokeRect(-114, -26, 228, 52).lineStyle(6, 0x2a5bd7).strokeRect(-114, -26, 228, 52), carimbo]).setDepth(15).setVisible(false);
     this.baloes = [0, 1].map(() => {
       const fundo = this.add.graphics();
       const texto = this.add.text(0, 2, '', { fontFamily: '"Press Start 2P"', fontSize: '22px', color: '#150a1e' }).setOrigin(0.5);
@@ -260,7 +263,7 @@ export class Luta extends Scene {
     quem.barra -= m.custo;
     this.abreCinema(m.cena, quem, em, () => {
         const { lado } = quem;
-        const viaja = m.depois === 'viaja';
+        const viaja = m.depois === 'viaja' || m.depois === 'inverte'; // volta de pe, longe, sem voar
         quem.x = (viaja ? -210 : -270) * lado;
         quem.vx = 0;
         quem.muda('livre');
@@ -269,9 +272,14 @@ export class Luta extends Scene {
         em.lado = -lado as 1 | -1;
         em.vx = viaja ? 0 : lado * 9;
         em.golpe = em.especial = em.cura = null;
-        em.muda(viaja ? 'viagem' : 'tonta');
+        em.muda(({ viaja: 'viagem', inverte: 'bebada', espirra: 'tonta', carimba: 'carimbada' } as const)[m.depois]);
         this.tremor = viaja ? 0 : 16;
-        if (!viaja) this.particulas.folha.explode(16, em.x, CHAO - 180);
+        if (m.depois === 'carimba') {
+          em.x = 90 * lado;
+          em.vx = 0;
+          this.particulas.poeira.explode(14, em.x, CHAO - 10);
+        }
+        if (m.depois === 'espirra') this.particulas.folha.explode(16, em.x, CHAO - 180);
     });
   }
 
@@ -293,6 +301,33 @@ export class Luta extends Scene {
       l.muda('caida');
       if (l.vida <= 0) this.termina(de);
     }
+  }
+
+  /** Volta da Saideira: cambaleia jurando que esta otima, e depois anda para o lado errado. */
+  private passoBebada(l: Lutadora, de: Lutadora) {
+    const m = de.mana!;
+    if (l.t === 1) l.vida = Math.max(0, l.vida - m.dano);
+    if (l.t === BEBADA.falaEla && m.falas) this.fala(l, m.falas.ela, 1000);
+    if (l.t === BEBADA.falaEu && m.falas) this.fala(de, m.falas.eu, 1300);
+    if (l.t < BEBADA.dura) return;
+    l.invertida = BEBADA.invertida;
+    l.muda(l.vida > 0 ? 'livre' : 'caida');
+    if (l.vida <= 0) this.termina(de);
+  }
+
+  /** Volta da Assembleia: chapada no chao, desamassa, roda e desaba. */
+  private passoCarimbada(l: Lutadora, de: Lutadora) {
+    const { dano } = de.mana!;
+    if (l.t === 1 || l.t === CARIMBADA.cai) l.vida = Math.max(0, l.vida - dano / 2);
+    if (l.t === CARIMBADA.solta) {
+      toca('pulo');
+      this.grita('APROVADO POR QUEM?', l.x, CHAO - 430, 0.5, '#ffffff');
+    }
+    if (l.t < CARIMBADA.cai) return;
+    l.vx = -l.lado * 4;
+    l.levanta = l.vida > 0;
+    l.muda('caida');
+    if (l.vida <= 0) this.termina(de);
   }
 
   /** Volta do Cha: sentada no chao, com o dano ja sentido, e depois tres segundos em camera lenta. */
@@ -324,6 +359,9 @@ export class Luta extends Scene {
   /** Baloes e os olhinhos girando em volta de quem ainda esta na viagem. */
   private enfeita() {
     const agora = this.time.now;
+    const carimbada = this.lutadoras.find((l) => l.estado === 'carimbada');
+    this.selo.setVisible(!!carimbada);
+    if (carimbada) this.selo.setPosition(carimbada.x, CHAO - (carimbada.t < CARIMBADA.solta ? 40 : 165) - carimbada.p.flutua).setRotation(-0.13);
     this.olhinhos.clear();
     this.lutadoras.forEach((l, i) => {
       const sentada = l.estado === 'viagem';
@@ -331,13 +369,13 @@ export class Luta extends Scene {
       const b = this.baloes[i];
       if (b.g.visible) {
         const borda = this.scale.width / 2 - b.meia;
-        b.g.setPosition(Math.max(-borda, Math.min(borda, l.x)), Math.max(160, topo - this.bonecos[i].subida - (sentada || l.lerda > 0 ? 88 : 62)));
+        b.g.setPosition(Math.max(-borda, Math.min(borda, l.x)), Math.max(160, topo - this.bonecos[i].subida - (sentada || l.lerda > 0 || l.invertida > 0 || l.estado === 'bebada' ? 88 : 62)));
         if (agora > b.ate) b.g.setVisible(false);
       }
-      if (!sentada && l.lerda <= 0 && (l.estado !== 'zonza' || this.planta)) return;
+      if (!sentada && l.lerda <= 0 && l.invertida <= 0 && l.estado !== 'bebada' && (l.estado !== 'zonza' || this.planta)) return;
       for (let n = 0; n < 4; n++) {
         const a = agora * 0.004 + (n * Math.PI) / 2;
-        const [x, y, r] = [l.x + Math.cos(a) * 86, topo - 2 + Math.sin(a) * 16, 11 + Math.sin(a) * 3];
+        const [x, y, r] = [l.x + Math.cos(a) * 86, topo - 24 + Math.sin(a) * 16, 11 + Math.sin(a) * 3];
         this.olhinhos.fillStyle(0x150a1e).fillEllipse(x, y, r * 3 + 6, r * 2 + 6).fillStyle(0xfff6df).fillEllipse(x, y, r * 3, r * 2);
         this.olhinhos.fillStyle([0xff4d8d, 0x4de3ff, 0xffa21f, 0x8df04a][n]).fillCircle(x, y, r * 0.85).fillStyle(0x150a1e).fillCircle(x, y, r * 0.42);
       }
@@ -407,6 +445,7 @@ export class Luta extends Scene {
       if (l.soltou && !this.acabou) {
         toca(l.soltou.som);
         this.magias.solta(l.soltou, l, outra);
+        if (l.soltou.fala) this.fala(l, l.soltou.fala, 1100);
       }
       l.soltou = null;
       if (l.estado === 'pulo' && l.t === 1) toca('pulo');
@@ -422,9 +461,12 @@ export class Luta extends Scene {
         this.termina(outra);
       }
       if (l.estado === 'viagem') this.passoViagem(l, outra);
-      if (l.estado === 'mana' && l.t === 1) tocaDe(l.p.id, 'maraca');
+      if (l.estado === 'bebada') this.passoBebada(l, outra);
+      if (l.estado === 'carimbada') this.passoCarimbada(l, outra);
+      if (l.estado === 'mana' && l.t === 1) tocaDe(l.p.id, l.mana?.som ?? 'maraca');
       if (l.buscando) {
-        if (l.t % 3 === 0) this.fumaca.explode(1, l.x - l.lado * 80, CHAO - 160 - Math.random() * 90);
+        const rastro = l.p.material === 'folha' ? this.fumaca : this.particulas.cachaca;
+        if (l.t % 3 === 0) rastro.explode(1, l.x - l.lado * 80, CHAO - 160 - Math.random() * 90);
         if (!outra.fora && l.alcanca(outra, l.mana!.alcance)) {
           if (outra.estado !== 'defesa') return this.comecaCena(l, outra);
           l.erraMana();

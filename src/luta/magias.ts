@@ -5,20 +5,19 @@ import { imagemDoEfeito } from '../arte/folhas';
 import type { Lutadora } from './lutadora';
 
 type Imagem = GameObjects.Image;
-interface Voo { de: Lutadora; em: Lutadora; g: Golpe; img: Imagem; id: string; x: number; antes: number; lado: 1 | -1; v: number; y: number; t: number; fim: number }
-interface Raiz { em: Lutadora; e: Especial; img: Imagem; id: string; t: number; pegou: boolean; fim: number }
+interface Voo { de: Lutadora; em: Lutadora; g: Golpe; img: Imagem; id: string; x: number; antes: number; lado: 1 | -1; v: number; y: number; t: number; fim: number; gira: number; tamanho: number; dura: number; fumaca: boolean }
+interface Raiz { de: Lutadora; em: Lutadora; e: Especial; img: Imagem; id: string; t: number; pegou: boolean; fim: number }
 interface Nuvem { de: Lutadora; bolas: Imagem[]; id: string; t: number; fim: number }
 
 export interface Avisos {
   acerta: (de: Lutadora, em: Lutadora, g: Golpe, x: number, y: number, lado: 1 | -1) => void;
   rastro: (x: number, y: number) => void;
-  prendeu: (em: Lutadora) => void;
-  escapou: (em: Lutadora) => void;
+  prendeu: (de: Lutadora, em: Lutadora, gritos: string[]) => void;
+  escapou: (em: Lutadora, gritos: string[]) => void;
 }
 
 const BROTA = 26; // quadros entre a terra mexer e o cipo fechar: e o tempo de pular
 const SOME = 16;
-const RAIZ = 0.66; // tamanho do cipo: prende as pernas e deixa o rosto a mostra
 
 /** Golpes que vivem fora do corpo: o que voa, o que brota do chao e a nuvem em volta. */
 export class Magias {
@@ -42,12 +41,12 @@ export class Magias {
     const { id } = de.p;
     if (e.tipo === 'projetil') {
       const x = de.x + de.lado * 150;
-      this.voos.push({ de, em, g: e.golpe, img: this.nova(id, `${e.efeito}1`, 18), id: `${id}/${e.efeito}`, x, antes: x, lado: de.lado, v: e.velocidade, y: CHAO - 262, t: 0, fim: 0 });
+      this.voos.push({ de, em, g: e.golpe, img: this.nova(id, `${e.efeito}1`, 18), id: `${id}/${e.efeito}`, x, antes: x, lado: de.lado, v: e.velocidade, y: CHAO - (e.altura ?? 262), t: 0, fim: 0, gira: e.gira ?? 0, tamanho: e.tamanho ?? 1, dura: e.dura ?? Infinity, fumaca: !!e.fumaca });
     } else if (e.tipo === 'cura') {
       de.cura = { resta: e.duracao, porQuadro: e.cura / e.duracao };
       this.nuvens.push({ de, id: `${id}/${e.efeito}`, t: 0, fim: 0, bolas: [0, 1, 2, 3, 4, 5].map(() => this.nova(id, `${e.efeito}1`, 13)) });
     } else {
-      this.raizes.push({ em, e, id: `${id}/${e.efeito}`, t: 0, fim: 0, pegou: false, img: this.nova(id, `${e.efeito}1`, 19).setOrigin(0.5, 1) });
+      this.raizes.push({ de, em, e, id: `${id}/${e.efeito}`, t: 0, fim: 0, pegou: false, img: this.nova(id, `${e.efeito}1`, 19).setOrigin(0.5, 1) });
     }
   }
 
@@ -66,12 +65,12 @@ export class Magias {
         continue;
       }
       v.x += v.lado * v.v;
-      if (v.t % 3 === 0) this.avisa.rastro(v.x - v.lado * 110, v.y + (Math.random() - 0.5) * 70);
+      if (v.fumaca && v.t % 3 === 0) this.avisa.rastro(v.x - v.lado * 110, v.y + (Math.random() - 0.5) * 70);
       if (!v.em.fora && Math.abs(v.em.x - v.x) < v.em.p.largura + 40) {
         v.fim = 1;
         v.img.setDepth(9); // passa por ela e se desfaz atras: a careta aparece
         this.avisa.acerta(v.de, v.em, v.g, v.em.x - v.lado * v.em.p.largura * 0.4, v.y, v.lado);
-      } else if (Math.abs(v.x) > PAREDE + 260) v.fim = 1;
+      } else if (Math.abs(v.x) > PAREDE + 260 || v.t >= v.dura) v.fim = 1;
     }
     for (const r of this.raizes) {
       r.t++;
@@ -79,12 +78,13 @@ export class Magias {
       else if (r.pegou) {
         if (r.em.estado !== 'presa') r.fim = 1; // apanhou ou o tempo acabou: solta
       } else if (r.t === BROTA) {
-        if (r.e.tipo === 'prisao' && r.em.prende(r.e.prende)) {
+        if (r.e.tipo !== 'prisao') continue;
+        if (r.em.prende(r.e.prende)) {
           r.pegou = true;
-          this.avisa.prendeu(r.em);
+          this.avisa.prendeu(r.de, r.em, r.e.presa);
         } else {
           r.fim = 1;
-          this.avisa.escapou(r.em);
+          this.avisa.escapou(r.em, r.e.escapou);
         }
       }
     }
@@ -107,9 +107,10 @@ export class Magias {
     for (const v of this.voos) {
       const [id, nome] = parte(v.id);
       const some = v.fim / SOME;
-      this.poe(v.img, id, `${nome}${v.fim ? 4 : v.t < 5 ? 1 : v.t < 10 ? 2 : 3}`);
-      const cresce = Math.min(1, 0.45 + v.t * 0.06) + some * 0.35;
+      this.poe(v.img, id, `${nome}${v.fim ? 4 : v.t < 5 ? 1 : v.t < 10 || v.gira ? 2 : 3}`);
+      const cresce = (Math.min(1, 0.45 + v.t * 0.06) + some * 0.35) * v.tamanho;
       v.img.setPosition(v.antes + (v.x - v.antes) * a, v.y + Math.sin(v.t * 0.35) * 5).setScale(v.lado * cresce, cresce).setAlpha(1 - some).setVisible(true);
+      v.img.setRotation(v.fim ? 0 : (v.t + a) * v.gira * Math.PI * 2 * v.lado);
     }
     for (const r of this.raizes) {
       const [id, nome] = parte(r.id);
@@ -118,7 +119,8 @@ export class Magias {
       this.poe(r.img, id, `${nome}${q}`);
       const aperta = r.pegou && !r.fim ? Math.sin(r.t * 0.5) * 0.025 : 0;
       const sobe = r.pegou || r.fim ? 1 : 0.55 + 0.45 * Math.min(1, (r.t + a) / (BROTA * 0.6));
-      r.img.setPosition(r.em.x, CHAO + 14).setScale(RAIZ * (1 + aperta), RAIZ * (sobe - aperta) * (1 - some * 0.5)).setAlpha(1 - some).setVisible(true);
+      const tam = r.e.tipo === 'prisao' ? r.e.tamanho : 1;
+      r.img.setPosition(r.em.x, CHAO + 14).setScale(tam * (1 + aperta), tam * (sobe - aperta) * (1 - some * 0.5)).setAlpha(1 - some).setVisible(true);
     }
     for (const n of this.nuvens) {
       const [id, nome] = parte(n.id);

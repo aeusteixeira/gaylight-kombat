@@ -1,3 +1,4 @@
+import type { Acao } from '../config/personagens';
 import type { Comando } from './controles';
 import type { Lutadora } from './lutadora';
 
@@ -51,12 +52,19 @@ export class Treino {
       return;
     }
     const d = Math.abs(outra.x - eu.x);
+    const chegou = --this.espera <= 0;
+    if (chegou) this.espera = 55 + Math.random() * 90;
+    // De longe quase sempre, de perto de vez em quando: usa um especial que esteja pronto.
+    const prontos = [0, 1, 2].filter((i) => eu.pronto(i));
+    if (chegou && prontos.length && eu.estado === 'livre' && Math.random() < (d > 245 ? 0.7 : 0.25)) {
+      c.apertos.push(`esp${prontos[Math.floor(Math.random() * prontos.length)] + 1}` as Acao);
+      return;
+    }
     if (d > 245) {
       c.andar = eu.lado;
       return;
     }
-    if (--this.espera > 0) return;
-    this.espera = 55 + Math.random() * 90;
+    if (!chegou) return;
     c.apertos.push(Math.random() < 0.3 ? 'chute' : 'soco');
   }
 }

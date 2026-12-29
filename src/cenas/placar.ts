@@ -53,7 +53,7 @@ export class Placar extends Scene {
     this.menuDeTreino(w);
     if (temToque()) this.criaBotoes(w);
     else {
-      const ajuda = texto(w / 2, 690, 'A D ANDA, 2X CORRE   W PULA   S DEFESA   F SOCO   G CHUTE' + (a.p.especiais ? '   R T E ESPECIAIS   1 2 MANA' : ''), 13).setOrigin(0.5);
+      const ajuda = texto(w / 2, 690, 'A D ANDA, 2X CORRE   W PULA   S DEFESA   F SOCO   G CHUTE' + (a.p.especiais ? '   R T E ESPECIAIS' : '') + (a.p.mana ? '   1 2 MANA' : ''), 13).setOrigin(0.5);
       this.tweens.add({ targets: ajuda, alpha: 0.45, delay: 6000, duration: 800 });
       a.p.especiais?.forEach((_, i) => this.criaPoder(a, i, 72 + i * 100, 176, 38, 'RTE'[i]));
       a.p.mana?.forEach((_, i) => this.criaMana(a, i, 76 + i * 112, 276, 44 + i * 4, String(i + 1)));
@@ -157,12 +157,12 @@ export class Placar extends Scene {
   /** Botao de especial com o desenho do golpe. A capa escura vai abrindo enquanto recarrega. */
   private criaPoder(l: Lutadora, i: number, x: number, y: number, raio: number, rotulo: string) {
     const e = l.p.especiais![i];
-    const disco = this.add.graphics().fillStyle(0x150a1e, 0.6).fillCircle(0, 0, raio).fillStyle(0x7ed957, 0.3).fillCircle(0, 0, raio - 4).lineStyle(5, 0x7ed957, 0.95).strokeCircle(0, 0, raio - 4);
+    const disco = this.add.graphics().fillStyle(0x150a1e, 0.6).fillCircle(0, 0, raio).fillStyle(l.p.cor, 0.3).fillCircle(0, 0, raio - 4).lineStyle(5, l.p.cor, 0.95).strokeCircle(0, 0, raio - 4);
     const [textura, quadro] = imagemDoEfeito(this, l.p.id, `${e.efeito}3`);
     const icone = this.add.image(0, -raio * 0.12, textura, quadro);
     icone.setScale((raio * 1.45) / Math.max(icone.width, icone.height * 1.2));
     const capa = this.add.graphics();
-    const t = this.add.text(1, raio * 0.62, rotulo, { fontFamily: FONTE, fontSize: `${rotulo.length > 1 ? 14 : 18}px`, color: '#fff', stroke: '#150a1e', strokeThickness: 6 }).setOrigin(0.5);
+    const t = this.add.text(1, raio * 0.62, rotulo, { fontFamily: FONTE, fontSize: `${rotulo.length > 8 ? 11 : rotulo.length > 1 ? 14 : 18}px`, color: '#fff', stroke: '#150a1e', strokeThickness: 6 }).setOrigin(0.5);
     const g = this.add.container(x, y, [disco, icone, capa, t]);
     this.poderes.push({ l, i, g, capa, raio, visto: -1, pronto: true });
     return g;
@@ -173,19 +173,30 @@ export class Placar extends Scene {
     const cor = i ? 0xffd23f : 0x4de3ff;
     const disco = this.add.graphics().fillStyle(0x150a1e, 0.7).fillCircle(0, 0, raio).fillStyle(cor, 0.45).fillCircle(0, 0, raio - 4).lineStyle(6, cor, 1).strokeCircle(0, 0, raio - 4);
     const icone = this.add.graphics();
-    // Nivel 2: o olho verde que se abre no comeco da cena. Nivel 1: a xicara com fumacinha.
-    if (i) icone.fillStyle(0x150a1e).fillEllipse(0, -raio * 0.12, raio * 1.62, raio * 0.94).fillStyle(0xf3ead2).fillEllipse(0, -raio * 0.12, raio * 1.46, raio * 0.78);
-    if (i) icone.fillStyle(0x1f7a2c).fillCircle(0, -raio * 0.12, raio * 0.38).fillStyle(0x8df04a).fillCircle(0, -raio * 0.05, raio * 0.26).fillStyle(0x0a1408).fillCircle(0, -raio * 0.12, raio * 0.16).fillStyle(0xffffff).fillCircle(-raio * 0.14, -raio * 0.27, raio * 0.08);
-    else {
-      const u = raio / 10;
-      const bloco = (c: number, bx: number, by: number, bw: number, bh: number) => icone.fillStyle(c).fillRect(bx * u, by * u, bw * u, bh * u);
+    const { icone: tipo } = l.p.mana![i];
+    const u = raio / 10;
+    const bloco = (c: number, bx: number, by: number, bw: number, bh: number) => icone.fillStyle(c).fillRect(bx * u, by * u, bw * u, bh * u);
+    if (tipo === 'olho') {
+      icone.fillStyle(0x150a1e).fillEllipse(0, -raio * 0.12, raio * 1.62, raio * 0.94).fillStyle(0xf3ead2).fillEllipse(0, -raio * 0.12, raio * 1.46, raio * 0.78);
+      icone.fillStyle(0x1f7a2c).fillCircle(0, -raio * 0.12, raio * 0.38).fillStyle(0x8df04a).fillCircle(0, -raio * 0.05, raio * 0.26).fillStyle(0x0a1408).fillCircle(0, -raio * 0.12, raio * 0.16).fillStyle(0xffffff).fillCircle(-raio * 0.14, -raio * 0.27, raio * 0.08);
+    } else if (tipo === 'xicara') {
       bloco(0x150a1e, -5, -4, 10, 7); bloco(0x150a1e, -4, 2, 8, 2);
       bloco(0xb5622f, -4.2, -3.2, 8.4, 5.4); bloco(0xb5622f, -3.2, 2, 6.4, 1.2);
       bloco(0xd98a4e, -4.2, -1, 8.4, 0.9); bloco(0x3a1d10, -3.6, -3, 7.2, 1.4);
       for (const s of [-1.8, 1.4]) { bloco(0xfff6df, s, -5.6, 0.8, 1.2); bloco(0xfff6df, s + 0.8, -6.9, 0.8, 1.3); bloco(0xfff6df, s, -8, 0.8, 1.1); }
+    } else if (tipo === 'copo') {
+      // Copo americano cheio, com colarinho.
+      bloco(0x150a1e, -4, -7, 8, 10.6);
+      bloco(0xffb627, -3.2, -4.4, 6.4, 7.2); bloco(0xffd97a, -2.4, -4.4, 1, 7.2); bloco(0xffd97a, 1.2, -4.4, 0.8, 7.2);
+      bloco(0xfff6df, -3.2, -6.2, 6.4, 2.2); bloco(0xfff6df, -2.4, -7, 2.6, 1);
+    } else {
+      // Carimbo: cabo, base e a tinta pingando.
+      bloco(0x150a1e, -2.6, -8, 5.2, 6); bloco(0x150a1e, -5.8, -2.6, 11.6, 5.4);
+      bloco(0xb5622f, -1.8, -7.2, 3.6, 5); bloco(0xd98a4e, -1.8, -7.2, 1.2, 5);
+      bloco(0x8a4522, -5, -1.8, 10, 2.4); bloco(0x3f74ff, -5, 0.6, 10, 1.5); bloco(0x3f74ff, -3, 2, 1, 1.4); bloco(0x3f74ff, 2.4, 2, 1, 1);
     }
     const capa = this.add.graphics();
-    const t = this.add.text(1, raio * 0.6, rotulo, { fontFamily: FONTE, fontSize: `${rotulo.length > 1 ? 16 : 20}px`, color: i ? '#ffd23f' : '#8ff0ff', stroke: '#150a1e', strokeThickness: 7 }).setOrigin(0.5);
+    const t = this.add.text(1, raio * 0.6, rotulo, { fontFamily: FONTE, fontSize: `${rotulo.length > 8 ? 12 : rotulo.length > 6 ? 13 : rotulo.length > 1 ? 16 : 20}px`, color: i ? '#ffd23f' : '#8ff0ff', stroke: '#150a1e', strokeThickness: 7 }).setOrigin(0.5);
     const g = this.add.container(x, y, [disco, icone, capa, t]);
     this.mana.push({ l, i, g, capa, raio, visto: -1 });
     return g;

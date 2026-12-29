@@ -2,6 +2,7 @@
 // Tempos em quadros de 1/60 s. Distancias em pixels de uma tela com 720 de altura.
 
 import type { IdDaCena } from './cenas';
+import type { Som } from '../som/som';
 
 export type Botao = 'soco' | 'chute';
 /** Tudo que se aperta. esp1, esp2 e esp3 sao os golpes especiais, na ordem da lista da personagem. */
@@ -29,12 +30,15 @@ interface EspecialBase {
   retorno: number;
   recarga: number; // espera ate poder usar de novo
   naoRepete?: boolean; // so volta depois de usar outro golpe
-  som: 'sopro' | 'maraca' | 'raiz';
+  som: 'sopro' | 'maraca' | 'raiz' | 'arremesso' | 'megafone' | 'cadeiras';
+  fala?: string; // o que ela grita ao soltar
 }
 export type Especial = EspecialBase & (
-  | { tipo: 'projetil'; velocidade: number; golpe: Golpe }
+  /** gira: voltas por quadro. dura: quadros ate sumir (sem isto, atravessa a tela). fumaca: deixa rastro. */
+  | { tipo: 'projetil'; velocidade: number; golpe: Golpe; gira?: number; dura?: number; fumaca?: boolean; altura?: number; tamanho?: number }
   | { tipo: 'cura'; cura: number; duracao: number }
-  | { tipo: 'prisao'; prende: number }
+  /** presa e escapou: o que a outra grita. */
+  | { tipo: 'prisao'; prende: number; tamanho: number; presa: string[]; escapou: string[] }
 );
 
 /** Golpe de cinema: gasta mana e so roda a cena se acertar. Errou, perde metade do custo. */
@@ -42,10 +46,13 @@ export interface GolpeDeMana {
   nome: string;
   custo: number; // a barra vai de 0 a 100: 50 = nivel 1, 100 = nivel 2
   /** Como ela avanca: pose e quadros do preparo, do avanco e do erro. */
-  pose: 'especial' | 'conjura';
+  pose: 'especial' | 'conjura' | 'vitoria';
   quadros: [number, number, number];
-  /** Volta da cena espirrando e cai, ou abracada nos joelhos e depois com os controles lentos. */
-  depois: 'espirra' | 'viaja';
+  /** Volta da cena: espirra e cai; abracada nos joelhos e depois com os controles lentos; bebada, com os
+   *  controles trocados; ou esmagada pelo carimbo, tonta e cai. */
+  depois: 'espirra' | 'viaja' | 'inverte' | 'carimba';
+  icone: 'olho' | 'xicara' | 'copo' | 'carimbo'; // desenho do botao
+  som?: Som; // ao avancar; sem isto, maraca
   falas?: { ela: string; eu: string };
   errou: string[];
   cena: IdDaCena;
@@ -103,6 +110,7 @@ export const PERSONAGENS = {
     material: 'folha',
     cor: 0x7ed957,
     nariz: { x: 34, y: 300 },
+    rosto: { x: 0.2, y: 0.45, topo: { x: 0.5, y: 0.08 } },
     silhueta: { saia: true },
     soco: { dano: 4, preparo: 3, ativo: 3, retorno: 10, alcance: 185, avanco: 9, empurrao: 7, pausa: 3, travado: 17 },
     socoFinal: { dano: 8, preparo: 5, retorno: 20, avanco: 13, empurrao: 20, pausa: 8, travado: 22 },
@@ -110,7 +118,7 @@ export const PERSONAGENS = {
     especiais: [
       {
         nome: 'ONÇA', tipo: 'projetil', efeito: 'onca', pose: 'especial', impacto: 3, som: 'sopro',
-        preparo: 22, retorno: 20, recarga: 240, velocidade: 15,
+        preparo: 22, retorno: 20, recarga: 240, velocidade: 15, fumaca: true,
         golpe: { dano: 12, preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, empurrao: 18, pausa: 10, travado: 28 },
       },
       {
@@ -119,7 +127,8 @@ export const PERSONAGENS = {
       },
       {
         nome: 'CIPÓ', tipo: 'prisao', efeito: 'cipo', pose: 'conjura', impacto: 2, som: 'raiz',
-        preparo: 16, retorno: 14, recarga: 360, naoRepete: true, prende: 90,
+        preparo: 16, retorno: 14, recarga: 360, naoRepete: true, prende: 90, tamanho: 0.66,
+        presa: ['ME SOLTA!', 'OXE!', 'QUE MATO É ESSE?', 'TÔ PLANTADA!'], escapou: ['AQUI, Ó!', 'ERROU!', 'SAI, MATO!'],
       },
     ],
     fatality: 'virou-planta',
@@ -127,12 +136,12 @@ export const PERSONAGENS = {
     vitoria: { fala: 'A MATA AGRADECE.', bichos: 'mata' },
     mana: [
       {
-        nome: 'CHÁ', cena: 'o-cha', custo: 50, pose: 'conjura', quadros: [1, 2, 3], depois: 'viaja',
+        nome: 'CHÁ', cena: 'o-cha', custo: 50, pose: 'conjura', quadros: [1, 2, 3], depois: 'viaja', icone: 'xicara',
         falas: { ela: 'EU ENTENDI TUDO', eu: 'BEBEU PORQUE QUIS' }, errou: ['DERRAMOU!', 'ESFRIOU!'],
         preparo: 14, ativo: 14, retorno: 26, alcance: 175, avanco: 17, dano: 18,
       },
       {
-        nome: 'FORÇA', cena: 'forca-do-rape', custo: 100, pose: 'especial', quadros: [2, 1, 4], depois: 'espirra',
+        nome: 'FORÇA', cena: 'forca-do-rape', custo: 100, pose: 'especial', quadros: [2, 1, 4], depois: 'espirra', icone: 'olho',
         errou: ['ERROU O SOPRO!', 'QUASE!'],
         preparo: 14, ativo: 14, retorno: 26, alcance: 175, avanco: 17, dano: 32,
       },
@@ -156,5 +165,35 @@ export const PERSONAGENS = {
     soco: { dano: 5, preparo: 4, ativo: 3, retorno: 10, alcance: 180, avanco: 10, empurrao: 7, pausa: 3, travado: 17 },
     socoFinal: { dano: 9, preparo: 6, retorno: 20, avanco: 14, empurrao: 21, pausa: 8, travado: 22 },
     chute: { dano: 9, preparo: 8, ativo: 4, retorno: 17, alcance: 230, avanco: 8, empurrao: 18, pausa: 6, travado: 24 },
+    especiais: [
+      {
+        nome: 'CHINELO', tipo: 'projetil', efeito: 'chinelo', pose: 'especial', impacto: 3, som: 'arremesso',
+        preparo: 18, retorno: 16, recarga: 170, velocidade: 21, gira: 0.07, altura: 235, tamanho: 0.58,
+        golpe: { dano: 8, preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, empurrao: 10, pausa: 6, travado: 24 },
+      },
+      {
+        // Curto e nao machuca tanto, mas joga longe: tira a outra de cima dela.
+        nome: 'MEGAFONE', tipo: 'projetil', efeito: 'megafone', pose: 'conjura', impacto: 2, som: 'megafone', fala: 'QUESTÃO DE ORDEM!',
+        preparo: 20, retorno: 22, recarga: 300, velocidade: 12, dura: 20, altura: 235,
+        golpe: { dano: 10, preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, empurrao: 34, pausa: 9, travado: 30 },
+      },
+      {
+        nome: 'QUÓRUM', tipo: 'prisao', efeito: 'assembleia', pose: 'conjura', impacto: 2, som: 'cadeiras', fala: 'PRECISO DE QUÓRUM!',
+        preparo: 18, retorno: 16, recarga: 400, naoRepete: true, prende: 85, tamanho: 1.2,
+        presa: ['TEM ATA DISSO?', 'QUEM CONVOCOU?', 'EU SÓ VIM COMER!', 'ISSO DEMORA?'], escapou: ['NÃO DEU QUÓRUM!', 'TÔ DE SAÍDA!', 'VOTO CONTRA!'],
+      },
+    ],
+    mana: [
+      {
+        nome: 'SAIDEIRA', cena: 'a-saideira', custo: 50, pose: 'vitoria', quadros: [0, 0, 3], depois: 'inverte', icone: 'copo', som: 'copo',
+        falas: { ela: 'EU TÔ ÓTIMA!', eu: 'EU TAMBÉM.' }, errou: ['DERRAMOU!', 'MAIS PRA MIM!'],
+        preparo: 14, ativo: 14, retorno: 26, alcance: 170, avanco: 17, dano: 18,
+      },
+      {
+        nome: 'ASSEMBLEIA', cena: 'assembleia-permanente', custo: 100, pose: 'conjura', quadros: [1, 3, 4], depois: 'carimba', icone: 'carimbo', som: 'megafone',
+        errou: ['ADIADA!', 'SEM QUÓRUM!'],
+        preparo: 14, ativo: 14, retorno: 26, alcance: 170, avanco: 17, dano: 32,
+      },
+    ],
   },
 } satisfies Record<string, Personagem>;

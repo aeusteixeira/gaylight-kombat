@@ -462,7 +462,7 @@ async function rosto(arquivo, destino) {
   await grava(sharp({ create: { width: casa * 2, height: base, channels: 4, background: '#0000' } }).composite(partes.map((input, i) => ({ input, top: 0, left: casa * (i + 1) - 10 - (caras[i].x1 - caras[i].x0 + 1) }))));
 }
 // Sprites soltos das cenas: cada desenho do arquivo, em fundo liso, vira uma imagem. Um so: <nome>. Varios: <nome>1, <nome>2...
-const SOLTOS = { planta: 620, caras: 420, bichos: 300 }; // pasta -> altura maxima
+const SOLTOS = { planta: 620, caras: 420, bichos: 300, objetos: 520 }; // pasta -> altura maxima
 async function soltos(arquivo, destino, altura) {
   const { data: d, info } = await sharp(arquivo).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const { width: W, height: H } = info;

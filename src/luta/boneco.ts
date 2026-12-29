@@ -1,5 +1,5 @@
 import type { GameObjects, Scene } from 'phaser';
-import { CHAO, ENTRADA, TONTA, VIAGEM } from '../config/ajustes';
+import { CARIMBADA, CHAO, ENTRADA, TONTA, VIAGEM } from '../config/ajustes';
 import { type Folha, type Pose, preparaFolha, quadroDoEfeito, quadrosDaPose, temArte } from '../arte/folhas';
 import type { Lutadora } from './lutadora';
 
@@ -256,6 +256,24 @@ export class Boneco {
       // Balanca abracada nos joelhos; no fim olha para cima, iluminada.
       this.mostra('abalada', l.t < VIAGEM.falaEu ? 1 : 2);
       this.giro.alvo = Math.sin(l.t * 0.11) * 0.05;
+    } else if (l.estado === 'bebada') {
+      // Vai e volta sem sair do lugar, com o tronco atrasado em relacao aos pes.
+      this.mostra('apanha', this.lista('apanha').length > 2 ? 2 : 0);
+      this.giro.alvo = Math.sin(l.t * 0.13) * 0.24;
+      this.dx.alvo = Math.sin(l.t * 0.13 - 0.7) * 34;
+      [forca, freio] = [0.12, 0.8];
+    } else if (l.estado === 'carimbada') {
+      this.mostra('apanha', this.lista('apanha').length > 2 ? 2 : 0);
+      if (l.t <= CARIMBADA.solta) {
+        this.sx.alvo = 1.5;
+        this.sy.alvo = 0.24;
+        if (l.t === 1) {
+          this.sx.tranco(1.6);
+          this.sy.tranco(0.2);
+        }
+        if (l.t === CARIMBADA.solta) this.vy = 9;
+        [forca, freio] = [0.5, 0.6];
+      } else this.giro.alvo = Math.sin(l.t * 0.22) * 0.2;
     } else if (l.estado === 'entrada') {
       // Desce de olhos fechados, abre um so, e debocha.
       this.mostra('entrada', l.t < ENTRADA.olho ? 0 : l.t < ENTRADA.fecha ? 1 : 2);

@@ -2,7 +2,7 @@ import { AEREO, BARRA, COMBATE, COMBO, FLUIDEZ, PAREDE, TONTA, VIAGEM } from '..
 import type { Acao, Botao, Especial, Golpe, GolpeDeMana, Personagem } from '../config/personagens';
 import type { Comando } from './controles';
 
-export type Estado = 'livre' | 'golpe' | 'especial' | 'pulo' | 'aereo' | 'corre' | 'presa' | 'mana' | 'tonta' | 'viagem' | 'zonza' | 'entrada' | 'defesa' | 'apanha' | 'caida' | 'vitoria';
+export type Estado = 'livre' | 'golpe' | 'especial' | 'pulo' | 'aereo' | 'corre' | 'presa' | 'mana' | 'tonta' | 'viagem' | 'bebada' | 'carimbada' | 'zonza' | 'entrada' | 'defesa' | 'apanha' | 'caida' | 'vitoria';
 export type Resultado = 'acerto' | 'defendido' | 'final';
 
 /** Regras de uma lutadora. Nao sabe nada de imagem: quem desenha e o Boneco. */
@@ -29,6 +29,7 @@ export class Lutadora {
   mana: GolpeDeMana | null = null; // o golpe de cinema que esta tentando
   errou = false; // passou direto neste quadro
   lerda = 0; // quadros que faltam com os controles lentos
+  invertida = 0; // quadros que faltam com esquerda e direita trocadas
   private ritmo = 1;
   sentidoDaCorrida: 1 | -1 = 1; // 1 = para cima dela, -1 = recuando
   private bateuNoAr = false;
@@ -83,7 +84,7 @@ export class Lutadora {
 
   /** Ninguem encosta nela agora: ja caiu ou ainda esta voltando de uma cena. */
   get fora() {
-    return this.estado === 'caida' || this.estado === 'tonta' || this.estado === 'viagem';
+    return ['caida', 'tonta', 'viagem', 'bebada', 'carimbada'].includes(this.estado);
   }
 
   erraMana() {
@@ -110,7 +111,7 @@ export class Lutadora {
     this.memoria = null;
     const emendado = this.estado === 'golpe';
     if (acao === 'correE' || acao === 'correD') {
-      this.sentidoDaCorrida = ((acao === 'correD' ? 1 : -1) * this.lado) as 1 | -1;
+      this.sentidoDaCorrida = ((acao === 'correD' ? 1 : -1) * (this.invertida > 0 ? -1 : 1) * this.lado) as 1 | -1;
       this.muda('corre');
       return;
     }
@@ -170,7 +171,9 @@ export class Lutadora {
     this.muda('aereo');
   }
 
-  anda(c: Comando, outra: Lutadora) {
+  anda(comando: Comando, outra: Lutadora) {
+    if (this.invertida > 0) this.invertida--;
+    const c = this.invertida > 0 ? { ...comando, andar: -comando.andar } : comando;
     this.t += this.ritmo;
     if (this.lerda > 0) this.lerda--;
     this.errou = false;

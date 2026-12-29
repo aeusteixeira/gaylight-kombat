@@ -99,6 +99,53 @@ const SONS = {
     tom(70, 38, 0.45, 0.9);
     ruido('lowpass', 420, 160, 0.45, 0.9);
   },
+  copo: () => {
+    tom(2100, 2050, 0.35, 0.28);
+    tom(3150, 3080, 0.22, 0.16);
+    ruido('highpass', 5000, 3500, 0.03, 0.3);
+  },
+  copos: () => {
+    for (let i = 0; i < 12; i++) {
+      const n = 1700 + Math.random() * 900;
+      tom(n, n * 0.98, 0.16, 0.16, 'sine', i * 0.085);
+    }
+  },
+  luz: () => {
+    for (const e of [0, 0.11, 0.22]) ruido('bandpass', 1400, 500, 0.05, 1, e);
+    tom(120, 48, 0.4, 0.7, 'sine', 0.22);
+  },
+  plateia: () => {
+    for (let i = 0; i < 7; i++) ruido('bandpass', 350 + Math.random() * 500, 300 + Math.random() * 500, 0.22, 0.32, i * 0.11);
+  },
+  papel: () => {
+    for (let i = 0; i < 12; i++) ruido('highpass', 2600 + Math.random() * 1800, 1900, 0.05, 0.32, i * 0.075);
+  },
+  ronco: () => {
+    for (const e of [0, 0.7]) {
+      tom(72, 104, 0.34, 0.5, 'sawtooth', e);
+      ruido('bandpass', 1300, 2300, 0.26, 0.2, e + 0.36);
+    }
+  },
+  carimbo: () => {
+    tom(120, 28, 0.5, 1.6);
+    ruido('lowpass', 5200, 180, 0.28, 1.4);
+    tom(300, 90, 0.09, 0.6, 'square');
+  },
+  arremesso: () => {
+    for (const e of [0, 0.09, 0.18]) ruido('bandpass', 600, 2200, 0.08, 0.6, e);
+  },
+  megafone: () => {
+    // Microfonia e depois a voz rouca, sem palavra.
+    tom(1900, 2500, 0.12, 0.16);
+    for (const [i, n] of [210, 260, 190, 240].entries()) tom(n, n * 0.86, 0.1, 0.5, 'square', 0.08 + i * 0.1);
+    ruido('bandpass', 1500, 900, 0.42, 0.7, 0.08);
+  },
+  cadeiras: () => {
+    for (let i = 0; i < 6; i++) {
+      tom(330 + Math.random() * 190, 150, 0.06, 0.4, 'square', i * 0.07);
+      ruido('bandpass', 2100, 700, 0.07, 0.7, i * 0.07);
+    }
+  },
   prende: () => {
     for (let i = 0; i < 4; i++) tom(240 - i * 35, 120, 0.05, 0.3, 'square', i * 0.045);
     ruido('lowpass', 1800, 300, 0.16, 0.8);
