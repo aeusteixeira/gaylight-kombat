@@ -1,0 +1,32 @@
+@font-face {
+  font-family: 'Press Start 2P';
+  src: url('@fontsource/press-start-2p/files/press-start-2p-latin-400-normal.woff2') format('woff2');
+  font-display: block;
+}
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html, body {
+  height: 100%; overflow: hidden; background: #120a1c; overscroll-behavior: none;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  font-family: 'Press Start 2P', monospace; color: #fff;
+}
+#jogo {
+  position: fixed;
+  inset: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  height: 100dvh;
+}
+#jogo canvas { display: block; touch-action: none; }
+#carregando, #vire {
+  position: fixed; inset: 0; z-index: 2; background: #120a1c; text-align: center; line-height: 1.5;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px;
+}
+#carregando { font-size: min(9vw, 44px); color: #ffd23f; text-shadow: 4px 4px 0 #d81e5b; }
+#carregando small { font-size: 11px; color: #fff; text-shadow: none; }
+#vire { display: none; z-index: 3; }
+#vire b {
+  width: 62px; height: 108px; border: 6px solid #ffd23f; border-bottom-width: 16px; border-radius: 12px; background: #d81e5b;
+  animation: vira 1.6s ease-in-out infinite; }
+#vire button {
+  font: inherit; font-size: 12px; padding: 16px; border: 0; background: #ffd23f; color: #120a1c;
+}
+@keyframes vira { 0%, 30% { transform: rotate(0) } 60%, 100% { transform: rotate(-90deg) } }
+@media (orientation: portrait) and (pointer: coarse) { #vire { display: flex } }

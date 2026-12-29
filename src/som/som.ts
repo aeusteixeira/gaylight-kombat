@@ -1,0 +1,200 @@
+// Som minimo da etapa 1: so o que faz o golpe ter peso. Musica e vozes entram depois.
+let ctx: AudioContext | null = null;
+let saida: GainNode;
+let chiado: AudioBuffer;
+let mudo = false;
+try {
+  mudo = localStorage.getItem('gk-mudo') === '1';
+} catch { /* navegador sem armazenamento: comeca com som */ }
+
+export function acordaSom() {
+  if (!ctx) {
+    try {
+      ctx = new AudioContext({ latencyHint: 'interactive' });
+    } catch {
+      return;
+    }
+    saida = ctx.createGain();
+    saida.gain.value = mudo ? 0 : 0.7;
+    const aperto = ctx.createDynamicsCompressor();
+    saida.connect(aperto).connect(ctx.destination);
+    chiado = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate);
+    const d = chiado.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ctx.state !== 'running') void ctx.resume();
+}
+
+export const estaMudo = () => mudo;
+export function trocaMudo() {
+  mudo = !mudo;
+  if (ctx) saida.gain.value = mudo ? 0 : 0.7;
+  try {
+    localStorage.setItem('gk-mudo', mudo ? '1' : '0');
+  } catch { /* tudo bem */ }
+}
+
+function volume(t: number, dur: number, v: number) {
+  const g = ctx!.createGain();
+  g.gain.setValueAtTime(v, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  g.connect(saida);
+  return g;
+}
+function tom(de: number, ate: number, dur: number, v: number, tipo: OscillatorType = 'sine', espera = 0) {
+  const t = ctx!.currentTime + espera;
+  const o = ctx!.createOscillator();
+  o.type = tipo;
+  o.frequency.setValueAtTime(de, t);
+  o.frequency.exponentialRampToValueAtTime(ate, t + dur);
+  o.connect(volume(t, dur, v));
+  o.start(t);
+  o.stop(t + dur);
+}
+function ruido(filtro: BiquadFilterType, de: number, ate: number, dur: number, v: number, espera = 0) {
+  const t = ctx!.currentTime + espera;
+  const f = ctx!.createBiquadFilter();
+  f.type = filtro;
+  f.frequency.setValueAtTime(de, t);
+  f.frequency.exponentialRampToValueAtTime(ate, t + dur);
+  const n = ctx!.createBufferSource();
+  n.buffer = chiado;
+  n.connect(f).connect(volume(t, dur, v));
+  n.start(t, Math.random() * 0.1);
+  n.stop(t + dur);
+}
+
+const SONS = {
+  vento: () => ruido('bandpass', 700, 2600, 0.1, 0.3),
+  soco: () => {
+    ruido('lowpass', 5000, 500, 0.09, 1);
+    tom(210 + Math.random() * 50, 55, 0.14, 1);
+  },
+  pancada: () => {
+    ruido('lowpass', 7000, 300, 0.2, 1.2);
+    tom(170, 36, 0.32, 1.3);
+    tom(420, 90, 0.1, 0.35, 'square');
+  },
+  defesa: () => {
+    tom(520, 330, 0.07, 0.3, 'square');
+    ruido('highpass', 3000, 1500, 0.05, 0.35);
+  },
+  queda: () => {
+    tom(110, 30, 0.4, 1.3);
+    ruido('lowpass', 900, 120, 0.3, 1);
+  },
+  pulo: () => tom(190, 420, 0.13, 0.35, 'triangle'),
+  sopro: () => {
+    ruido('bandpass', 500, 2400, 0.28, 0.8);
+    // Rugido: duas serras graves desafinadas com chiado por baixo.
+    tom(150, 62, 0.5, 0.5, 'sawtooth', 0.06);
+    tom(97, 48, 0.55, 0.5, 'sawtooth', 0.06);
+    ruido('lowpass', 1300, 260, 0.45, 0.8, 0.06);
+  },
+  maraca: () => {
+    for (const [i, v] of [0.5, 0.25, 0.4, 0.2, 0.5, 0.3].entries()) ruido('highpass', 5200, 4200, 0.07, v, i * 0.11);
+    tom(82, 60, 0.5, 0.6);
+  },
+  raiz: () => {
+    tom(70, 38, 0.45, 0.9);
+    ruido('lowpass', 420, 160, 0.45, 0.9);
+  },
+  prende: () => {
+    for (let i = 0; i < 4; i++) tom(240 - i * 35, 120, 0.05, 0.3, 'square', i * 0.045);
+    ruido('lowpass', 1800, 300, 0.16, 0.8);
+  },
+  inspira: () => {
+    const t = ctx!.currentTime;
+    const f = ctx!.createBiquadFilter();
+    f.type = 'bandpass';
+    f.Q.value = 1.4;
+    f.frequency.setValueAtTime(500, t);
+    f.frequency.exponentialRampToValueAtTime(2600, t + 0.95);
+    const g = ctx!.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.exponentialRampToValueAtTime(0.9, t + 0.85);
+    g.gain.linearRampToValueAtTime(0, t + 1); // corta seco: silencio antes do sopro
+    const n = ctx!.createBufferSource();
+    n.buffer = chiado;
+    n.loop = true;
+    n.connect(f).connect(g).connect(saida);
+    n.start(t);
+    n.stop(t + 1);
+  },
+  tunel: () => {
+    for (const e of [0, 0.4]) ruido('bandpass', 300, 2600, 0.48, 1.1, e);
+    for (const e of [0, 0.3, 0.55, 0.75]) tom(88, 40, 0.26, 1.2, 'sine', e);
+  },
+  rugido: () => {
+    tom(130, 46, 1.15, 0.7, 'sawtooth');
+    tom(87, 34, 1.2, 0.7, 'sawtooth');
+    tom(61, 30, 1.2, 1.1);
+    for (const e of [0, 0.4, 0.78]) ruido('lowpass', 1700, 240, 0.48, 1.1, e);
+  },
+  fogo: () => {
+    ruido('lowpass', 380, 300, 1.1, 0.35);
+    for (let i = 0; i < 9; i++) ruido('highpass', 2500 + Math.random() * 2500, 1800, 0.025, 0.25 + Math.random() * 0.3, Math.random() * 1.05);
+  },
+  tambor: () => {
+    tom(96, 42, 0.42, 1.2);
+    ruido('lowpass', 500, 120, 0.1, 0.5);
+  },
+  gole: () => {
+    for (const [i, e] of [0, 0.17, 0.34].entries()) tom(190 - i * 14, 92, 0.11, 0.9, 'sine', e);
+    ruido('bandpass', 900, 1700, 0.18, 0.35, 0.58); // aaah
+  },
+  mandala: () => {
+    for (const [i, n] of [110, 165, 220, 277, 330].entries()) tom(n, n * 1.5, 1, 0.24, 'triangle', i * 0.06);
+    for (let i = 0; i < 9; i++) ruido('highpass', 5200, 4200, 0.06, i % 2 ? 0.16 : 0.34, i * 0.11);
+    for (const e of [0, 0.33, 0.66]) tom(88, 40, 0.3, 1, 'sine', e);
+  },
+  porta: () => {
+    // Porta de aco descendo e batendo.
+    for (let i = 0; i < 6; i++) ruido('bandpass', 1500 - i * 120, 900, 0.05, 0.6, i * 0.055);
+    ruido('lowpass', 3200, 160, 0.4, 1.2, 0.34);
+    tom(120, 40, 0.35, 1.2, 'sine', 0.34);
+  },
+  desgosto: () => {
+    for (const [i, n] of [233, 220, 208, 175].entries()) tom(n, n * (i === 3 ? 0.82 : 0.985), i === 3 ? 0.55 : 0.17, 0.4, 'sawtooth', 0.1 + i * 0.18);
+  },
+  espirro: () => {
+    ruido('highpass', 2600, 1200, 0.16, 0.9);
+    ruido('bandpass', 1500, 500, 0.2, 0.9, 0.02);
+    tom(420, 130, 0.17, 0.5, 'square');
+  },
+  final: () => {
+    ruido('lowpass', 9000, 100, 1, 1.4);
+    tom(240, 24, 1.1, 1.5);
+  },
+};
+
+export function toca(nome: keyof typeof SONS) {
+  if (ctx?.state === 'running' && !mudo) SONS[nome]();
+}
+
+export type Som = keyof typeof SONS;
+
+// Audio gravado por nos ganha do sintetizado: assets/vozes/matilda/rugido.mp3 substitui o rugido dela.
+const vozes = import.meta.glob<string>('../../assets/vozes/*/*.{mp3,ogg,wav,m4a}', { eager: true, query: '?url', import: 'default' });
+const prontas = new Map<string, AudioBuffer | null>();
+
+/** Baixa os audios de uma personagem. Sem arquivo na pasta, nao faz nada. */
+export function carregaVozes(id: string) {
+  if (!ctx) return;
+  for (const [arquivo, url] of Object.entries(vozes)) {
+    const chave = arquivo.replace(/^.*vozes\//, '').replace(/\.\w+$/, '');
+    if (!chave.startsWith(`${id}/`) || prontas.has(chave)) continue;
+    prontas.set(chave, null);
+    void fetch(url).then((r) => r.arrayBuffer()).then((b) => ctx!.decodeAudioData(b)).then((b) => prontas.set(chave, b)).catch(() => null);
+  }
+}
+
+export function tocaDe(id: string, nome: Som) {
+  const voz = prontas.get(`${id}/${nome}`);
+  if (!voz) return toca(nome);
+  if (ctx?.state !== 'running' || mudo) return;
+  const n = ctx.createBufferSource();
+  n.buffer = voz;
+  n.connect(saida);
+  n.start();
+}

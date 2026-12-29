@@ -1,0 +1,23 @@
+{
+  "name": "gaylight-kombat",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "folhas": "node ferramentas/recorta-folhas.mjs",
+    "dev": "npm run folhas && vite --host",
+    "build": "npm run folhas && tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "testa": "node ferramentas/testa.mjs"
+  },
+  "dependencies": {
+    "@fontsource/press-start-2p": "^6.0.0",
+    "phaser": "^3.90.0"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.3.0",
+    "sharp": "^0.35.6",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

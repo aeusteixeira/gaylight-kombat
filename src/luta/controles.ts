@@ -1,0 +1,103 @@
+import type { Acao } from '../config/personagens';
+
+/** O que uma jogadora (ou a maquina) quer fazer neste instante. */
+export interface Comando {
+  andar: -1 | 0 | 1;
+  defesa: boolean;
+  apertos: Acao[]; // consumidos a cada passo da luta
+}
+export const comandoVazio = (): Comando => ({ andar: 0, defesa: false, apertos: [] });
+
+type Tecla = 'esquerda' | 'direita' | 'defesa' | Acao;
+/** Uma jogadora por aparelho: letras ou setas, tanto faz. */
+const TECLAS: Record<string, Tecla> = {
+  KeyA: 'esquerda', KeyD: 'direita', KeyS: 'defesa', KeyW: 'pulo', KeyF: 'soco', KeyG: 'chute',
+  KeyR: 'esp1', KeyT: 'esp2', KeyE: 'esp3', KeyQ: 'mana2', Digit1: 'mana1', Digit2: 'mana2',
+  ArrowLeft: 'esquerda', ArrowRight: 'direita', ArrowDown: 'defesa', ArrowUp: 'pulo',
+};
+
+export interface BotaoDeToque { tecla: Tecla; x: number; y: number; raio: number; apertado: boolean }
+
+export class Controles {
+  readonly comandos = [comandoVazio(), comandoVazio()] as const;
+  readonly botoes: BotaoDeToque[] = [];
+  aoTocar: (() => void) | null = null;
+  private presas = new Set<Tecla>();
+  private dedos = new Map<number, BotaoDeToque>();
+  private limpa: () => void;
+
+  constructor(private canvas: HTMLCanvasElement, private tela: () => { w: number; h: number }) {
+    const desce = (e: KeyboardEvent) => {
+      const t = TECLAS[e.code];
+      if (!t) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      this.presas.add(t);
+      this.dispara(t);
+    };
+    const sobe = (e: KeyboardEvent) => {
+      const t = TECLAS[e.code];
+      if (t) this.presas.delete(t);
+    };
+    const toque = (e: TouchEvent) => this.toque(e);
+    const solta = () => {
+      this.presas.clear();
+      this.dedos.clear();
+      this.botoes.forEach((b) => (b.apertado = false));
+    };
+    const tipos = ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const;
+    addEventListener('keydown', desce);
+    addEventListener('keyup', sobe);
+    addEventListener('blur', solta);
+    tipos.forEach((t) => canvas.addEventListener(t, toque, { passive: false }));
+    this.limpa = () => {
+      removeEventListener('keydown', desce);
+      removeEventListener('keyup', sobe);
+      removeEventListener('blur', solta);
+      tipos.forEach((t) => canvas.removeEventListener(t, toque));
+    };
+  }
+
+  private dispara(t: Tecla) {
+    if (t !== 'esquerda' && t !== 'direita' && t !== 'defesa') this.comandos[0].apertos.push(t);
+  }
+
+  private toque(e: TouchEvent) {
+    e.preventDefault();
+    this.aoTocar?.();
+    const area = this.canvas.getBoundingClientRect();
+    const { w, h } = this.tela();
+    for (const t of e.changedTouches) {
+      if (e.type === 'touchend' || e.type === 'touchcancel') {
+        this.dedos.delete(t.identifier);
+        continue;
+      }
+      const x = ((t.clientX - area.left) / area.width) * w;
+      const y = ((t.clientY - area.top) / area.height) * h;
+      // Folga de 30%: dedo de verdade erra o centro. Ganha o botao mais perto.
+      const perto = this.botoes
+        .map((b) => ({ b, d: Math.hypot(b.x - x, b.y - y) / b.raio }))
+        .filter((o) => o.d < 1.3)
+        .sort((a, b) => a.d - b.d)[0]?.b;
+      const antes = this.dedos.get(t.identifier);
+      if (perto === antes) continue;
+      if (perto) {
+        this.dedos.set(t.identifier, perto);
+        this.dispara(perto.tecla);
+      } else this.dedos.delete(t.identifier);
+    }
+    const ativos = new Set(this.dedos.values());
+    this.botoes.forEach((b) => (b.apertado = ativos.has(b)));
+  }
+
+  le() {
+    const [c] = this.comandos;
+    const tem = (t: Tecla) => this.presas.has(t) || this.botoes.some((b) => b.apertado && b.tecla === t);
+    c.andar = (Number(tem('direita')) - Number(tem('esquerda'))) as -1 | 0 | 1;
+    c.defesa = tem('defesa');
+  }
+
+  fim() {
+    this.limpa();
+  }
+}

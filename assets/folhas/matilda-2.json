@@ -1,0 +1,4 @@
+{
+  "poses": ["parada", "soco", "especial", "defesa", "vitoria", "efeito_soco", "efeito_especial"],
+  "opaco": 248
+}

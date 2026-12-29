@@ -1,0 +1,62 @@
+import type { Comando } from './controles';
+import type { Lutadora } from './lutadora';
+
+/** O que a parceira de treino faz. `manual` e so para os testes automaticos: ninguem mexe nela. */
+export type Modo = 'parada' | 'defende' | 'pula' | 'bate' | 'manual';
+export const MODOS: Modo[] = ['parada', 'defende', 'pula', 'bate'];
+
+const DESCANSO = 70; // quadros sem apanhar ate a vida voltar
+
+export class Treino {
+  private espera = 100;
+  private guarda = 0;
+  private apanhou = 0;
+  private viu: 'raiz' | 'voo' | null = null;
+
+  constructor(public modo: Modo = 'parada') {}
+
+  pensa(eu: Lutadora, outra: Lutadora, c: Comando, ameaca: 'raiz' | 'voo' | null = null) {
+    if (this.modo === 'manual') return;
+    c.andar = 0;
+    c.defesa = false;
+    if (outra.estado === 'caida' || eu.fora) return;
+    if ((eu.estado === 'livre' || eu.estado === 'defesa') && eu.t > DESCANSO) eu.vida = Math.min(eu.p.vida, eu.vida + 0.8);
+    const nova = ameaca !== this.viu;
+    this.viu = ameaca;
+    if (this.modo === 'defende') c.defesa = true;
+    else if (this.modo === 'pula') {
+      if (nova && ameaca === 'raiz') c.apertos.push('pulo');
+      else if (!ameaca && --this.espera <= 0) {
+        this.espera = 80;
+        c.apertos.push('pulo');
+      }
+    } else if (this.modo === 'bate') this.briga(eu, outra, c, nova ? ameaca : null);
+  }
+
+  /** Chega perto, ameaca e bate devagar. A maquina de verdade vem depois. */
+  private briga(eu: Lutadora, outra: Lutadora, c: Comando, ameaca: 'raiz' | 'voo' | null) {
+    // Reage uma vez a cada magia, e nem sempre: tem que apanhar tambem.
+    if (ameaca === 'raiz' && Math.random() < 0.3) c.apertos.push('pulo');
+    if (ameaca === 'voo' && Math.random() < 0.35) this.guarda = 40;
+    if (eu.estado === 'apanha') {
+      if (eu.t === 1 && ++this.apanhou >= 5) {
+        this.guarda = 55;
+        this.apanhou = 0;
+      }
+      return;
+    }
+    if (this.guarda > 0) {
+      this.guarda--;
+      c.defesa = true;
+      return;
+    }
+    const d = Math.abs(outra.x - eu.x);
+    if (d > 245) {
+      c.andar = eu.lado;
+      return;
+    }
+    if (--this.espera > 0) return;
+    this.espera = 55 + Math.random() * 90;
+    c.apertos.push(Math.random() < 0.3 ? 'chute' : 'soco');
+  }
+}

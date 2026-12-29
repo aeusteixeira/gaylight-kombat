@@ -1,0 +1,399 @@
+import { type GameObjects, Scene } from 'phaser';
+import { BOTECO, criaBoteco, criaFregues } from '../arte/boteco';
+import { criaMiudezas } from '../arte/miudezas';
+import { imagemDoEfeito } from '../arte/folhas';
+import { BARRA, CHAO, GRITOS, IMPACTO, TELA, TONTA, VIAGEM } from '../config/ajustes';
+import { type Golpe, PERSONAGENS } from '../config/personagens';
+import { carregaCena } from './cinema';
+import { Boneco } from '../luta/boneco';
+import { Controles } from '../luta/controles';
+import { Lutadora, separa } from '../luta/lutadora';
+import { Magias } from '../luta/magias';
+import { type Modo, Treino } from '../luta/treino';
+import { acordaSom, carregaVozes, toca, tocaDe } from '../som/som';
+
+const PASSO = 1000 / 60;
+
+export class Luta extends Scene {
+  lutadoras!: [Lutadora, Lutadora];
+  controles!: Controles;
+  combo = 0;
+  acabou = false;
+  private bonecos!: [Boneco, Boneco];
+  treino!: Treino;
+  semRecarga = false;
+  private magias!: Magias;
+  private fumaca!: GameObjects.Particles.ParticleEmitter;
+  private fregueses: GameObjects.Image[] = [];
+  private animo = 0;
+  private sobra = 0;
+  private pausa = 0;
+  private lento = 0;
+  private tremor = 0;
+  private zoom = 0;
+  private baloes: { g: GameObjects.Container; fundo: GameObjects.Graphics; texto: GameObjects.Text; meia: number; ate: number }[] = [];
+  private olhinhos!: GameObjects.Graphics;
+  private gritos: GameObjects.Text[] = [];
+  private estouros: GameObjects.Image[] = [];
+  private particulas!: Record<'folha' | 'cachaca' | 'faisca' | 'poeira', GameObjects.Particles.ParticleEmitter>;
+
+  constructor() {
+    super('luta');
+  }
+
+  create() {
+    if (!this.textures.exists('estouro')) criaMiudezas(this);
+    criaBoteco(this);
+    criaFregues(this);
+    this.sobra = this.pausa = this.lento = this.tremor = this.zoom = this.combo = 0;
+    this.acabou = false;
+    this.fregueses = [];
+
+    this.add.image(0, BOTECO.topo, 'boteco').setOrigin(0.5, 0);
+    for (const [x, lado] of [[-215, 1], [60, 1], [205, -1]]) {
+      this.fregueses.push(this.add.image(x, 352, 'fregues').setOrigin(0.5, 1).setFlipX(lado < 0).setDepth(1));
+    }
+
+    const [minha, dela] = this.registry.get('eu') === 'velha' ? [PERSONAGENS.velha, PERSONAGENS.matilda] : [PERSONAGENS.matilda, PERSONAGENS.velha];
+    this.lutadoras = [new Lutadora(minha, -270, 1), new Lutadora(dela, 270, -1)];
+    this.bonecos = [new Boneco(this, this.lutadoras[0]), new Boneco(this, this.lutadoras[1])];
+    for (const [i, b] of this.bonecos.entries()) b.aoCair = () => this.caiu(this.lutadoras[i]);
+    this.treino = new Treino((this.registry.get('modo') as Modo | undefined) ?? 'parada');
+    this.magias = new Magias(this, {
+      acerta: (de, em, g, x, y, lado) => this.bate(de, em, g, { x, y, lado }),
+      rastro: (x, y) => this.fumaca.explode(1, x, y),
+      prendeu: (em) => {
+        this.particulas.folha.explode(9, em.x, CHAO - 60);
+        this.particulas.poeira.explode(8, em.x, CHAO - 6);
+        this.tremor = Math.max(this.tremor, 6);
+        this.grita(this.sorteia(GRITOS.presa), em.x, CHAO - 400, 0.6, '#ffffff');
+        toca('prende');
+      },
+      escapou: (em) => this.grita(this.sorteia(GRITOS.escapou), em.x, CHAO - 440, 0.55, '#ffffff'),
+    });
+
+    const emissor = (nome: string, g: number, vida: number, v: [number, number]) =>
+      this.add.particles(0, 0, nome, {
+        emitting: false, gravityY: g, lifespan: { min: vida * 0.6, max: vida }, speed: { min: v[0], max: v[1] },
+        rotate: { min: 0, max: 360 }, scale: { start: 1.3, end: 0.4 }, maxAliveParticles: 40,
+      }).setDepth(30);
+    this.particulas = {
+      folha: emissor('folha', 700, 800, [200, 620]),
+      cachaca: emissor('cachaca', 1500, 650, [250, 700]),
+      faisca: emissor('faisca', 0, 320, [350, 850]),
+      poeira: emissor('poeira', -60, 500, [60, 260]),
+    };
+    const [textura, quadro] = imagemDoEfeito(this, 'matilda', 'fumaca1');
+    this.fumaca = this.add.particles(0, 0, textura, {
+      frame: quadro, emitting: false, lifespan: 420, speed: { min: 10, max: 60 }, scale: { start: 0.7, end: 0.2 }, alpha: { start: 0.75, end: 0 }, rotate: { min: -40, max: 40 }, maxAliveParticles: 30,
+    }).setDepth(17);
+    // Reserva fixa de objetos: nada e criado no meio da pancadaria.
+    const estilo = { fontFamily: '"Press Start 2P"', fontSize: '40px', color: '#ffd23f', stroke: '#d81e5b', strokeThickness: 12 };
+    this.gritos = [0, 1, 2].map(() => this.add.text(0, 0, '', estilo).setOrigin(0.5).setDepth(41).setVisible(false));
+    this.estouros = [0, 1, 2].map(() => this.add.image(0, 0, 'estouro').setDepth(11).setVisible(false));
+
+    this.olhinhos = this.add.graphics().setDepth(19);
+    this.baloes = [0, 1].map(() => {
+      const fundo = this.add.graphics();
+      const texto = this.add.text(0, 2, '', { fontFamily: '"Press Start 2P"', fontSize: '22px', color: '#150a1e' }).setOrigin(0.5);
+      return { fundo, texto, g: this.add.container(0, 0, [fundo, texto]).setDepth(42).setVisible(false), meia: 0, ate: 0 };
+    });
+
+    this.controles = new Controles(this.game.canvas, () => ({ w: this.scale.width, h: this.scale.height }));
+    this.controles.aoTocar = acordaSom;
+    this.input.keyboard?.on('keydown', acordaSom);
+    this.input.on('pointerup', acordaSom);
+    this.events.once('shutdown', () => this.controles.fim());
+    this.scene.launch('placar');
+    // Treino: ja comeca com a barra cheia, para testar os golpes de cinema de cara.
+    this.lutadoras[0].barra = 100;
+    const { mana } = this.lutadoras[0].p;
+    if (mana) {
+      for (const m of mana) carregaCena(this, m.cena, this.lutadoras[1].p.id);
+      this.load.start();
+    }
+    this.input.once('pointerup', () => carregaVozes(this.lutadoras[0].p.id));
+    this.input.keyboard?.once('keydown', () => carregaVozes(this.lutadoras[0].p.id));
+  }
+
+  /** Acertou o golpe de cinema: congela a luta, roda a cena e volta com as duas afastadas. */
+  private comecaCena(quem: Lutadora, em: Lutadora) {
+    const m = quem.mana!;
+    quem.acertou = true;
+    quem.barra -= m.custo;
+    this.combo = 0;
+    this.scene.pause();
+    this.scene.pause('placar');
+    this.scene.setVisible(false, 'placar');
+    this.scene.launch('cinema', {
+      id: m.cena, eu: quem.p, ela: em.p,
+      fim: () => {
+        const { lado } = quem;
+        const viaja = m.depois === 'viaja';
+        quem.x = (viaja ? -210 : -270) * lado;
+        quem.vx = 0;
+        quem.muda('livre');
+        em.x = (viaja ? 190 : -10) * lado;
+        em.y = 0;
+        em.lado = -lado as 1 | -1;
+        em.vx = viaja ? 0 : lado * 9;
+        em.golpe = em.especial = em.cura = null;
+        em.muda(viaja ? 'viagem' : 'tonta');
+        this.controles.comandos.forEach((c) => (c.apertos.length = 0));
+        this.sobra = 0;
+        this.tremor = viaja ? 0 : 16;
+        if (!viaja) this.particulas.folha.explode(16, em.x, CHAO - 180);
+        this.scene.setVisible(true, 'placar');
+        this.scene.resume('placar');
+        this.scene.resume();
+      },
+    });
+    this.scene.bringToTop('cinema');
+  }
+
+  /** Tres espirros e desaba. O dano da cena sai aqui, um pouco em cada. */
+  private passoTonta(l: Lutadora, de: Lutadora) {
+    const parte = de.mana!.dano / 4;
+    const i = TONTA.espirros.indexOf(l.t);
+    if (i >= 0) {
+      l.vida = Math.max(0, l.vida - parte);
+      this.tremor = Math.max(this.tremor, 7);
+      this.particulas.poeira.explode(7, l.x + l.lado * 60, CHAO - 240);
+      this.fumaca.explode(4, l.x + l.lado * 90, CHAO - 250);
+      this.grita(GRITOS.espirro[i], l.x, CHAO - 400, 0.62 + i * 0.16, '#b9f29a');
+      toca('espirro');
+    } else if (l.t === TONTA.cai) {
+      l.vida = Math.max(0, l.vida - parte);
+      l.vx = -l.lado * 4;
+      l.levanta = l.vida > 0;
+      l.muda('caida');
+      if (l.vida <= 0) this.termina(de);
+    }
+  }
+
+  /** Volta do Cha: sentada no chao, com o dano ja sentido, e depois tres segundos em camera lenta. */
+  private passoViagem(l: Lutadora, de: Lutadora) {
+    const m = de.mana!;
+    if (l.t === 1) l.vida = Math.max(0, l.vida - m.dano);
+    if (l.t === VIAGEM.falaEla && m.falas) this.fala(l, m.falas.ela, 1000);
+    if (l.t === VIAGEM.falaEu && m.falas) this.fala(de, m.falas.eu, 1500);
+    if (l.t < VIAGEM.dura) return;
+    l.lerda = VIAGEM.lerda;
+    l.muda(l.vida > 0 ? 'livre' : 'caida');
+    if (l.vida <= 0) this.termina(de);
+  }
+
+  /** Balao de fala que acompanha a cabeca dela. */
+  private fala(l: Lutadora, texto: string, ms: number) {
+    const b = this.baloes[this.lutadoras.indexOf(l)];
+    b.texto.setText(texto);
+    const [w, h] = [b.texto.width + 44, 58];
+    const fundo = (cor: number, f: number) => b.fundo.fillStyle(cor).fillRect(-w / 2 - f, -h / 2 - f, w + 2 * f, h + 2 * f).fillTriangle(-14 - f, h / 2, 14 + f, h / 2, 0, h / 2 + 20 + f);
+    b.fundo.clear();
+    fundo(0x150a1e, 6);
+    fundo(0xfff6df, 0);
+    b.meia = w / 2 + 10;
+    b.ate = this.time.now + ms;
+    this.tweens.add({ targets: b.g.setVisible(true).setScale(0.3), scale: 1, duration: 120, ease: 'Back.Out' });
+  }
+
+  /** Baloes e os olhinhos girando em volta de quem ainda esta na viagem. */
+  private enfeita() {
+    const agora = this.time.now;
+    this.olhinhos.clear();
+    this.lutadoras.forEach((l, i) => {
+      const sentada = l.estado === 'viagem';
+      const topo = CHAO - l.y - l.p.flutua - l.p.altura * (sentada ? 0.78 : 1);
+      const b = this.baloes[i];
+      if (b.g.visible) {
+        const borda = this.scale.width / 2 - b.meia;
+        b.g.setPosition(Math.max(-borda, Math.min(borda, l.x)), topo - (sentada || l.lerda > 0 ? 88 : 62));
+        if (agora > b.ate) b.g.setVisible(false);
+      }
+      if (!sentada && l.lerda <= 0) return;
+      for (let n = 0; n < 4; n++) {
+        const a = agora * 0.004 + (n * Math.PI) / 2;
+        const [x, y, r] = [l.x + Math.cos(a) * 86, topo - 2 + Math.sin(a) * 16, 11 + Math.sin(a) * 3];
+        this.olhinhos.fillStyle(0x150a1e).fillEllipse(x, y, r * 3 + 6, r * 2 + 6).fillStyle(0xfff6df).fillEllipse(x, y, r * 3, r * 2);
+        this.olhinhos.fillStyle([0xff4d8d, 0x4de3ff, 0xffa21f, 0x8df04a][n]).fillCircle(x, y, r * 0.85).fillStyle(0x150a1e).fillCircle(x, y, r * 0.42);
+      }
+    });
+  }
+
+  update(_: number, dt: number) {
+    const ms = Math.min(dt, 60);
+    if (this.lento > 0) this.lento -= ms;
+    const ritmo = this.lento > 0 ? IMPACTO.lentidaoFinal : 1;
+    this.tweens.timeScale = this.lento > 0 ? 0.4 : 1;
+    for (const p of Object.values(this.particulas)) p.timeScale = this.lento > 0 ? 0.3 : 1;
+    this.sobra += ms * ritmo;
+    while (this.sobra >= PASSO) {
+      this.sobra -= PASSO;
+      this.umPasso();
+    }
+    const a = this.sobra / PASSO;
+    this.bonecos.forEach((b) => b.desenha(a));
+    this.magias.desenha(a);
+    this.enfeita();
+    this.camera(ms);
+  }
+
+  private umPasso() {
+    const [a, b] = this.lutadoras;
+    this.controles.le();
+    const [ca, cb] = this.controles.comandos;
+    if (this.semRecarga) {
+      a.recargas = [0, 0, 0];
+      a.barra = 100;
+    }
+    this.treino.pensa(b, a, cb, this.magias.ameaca(b));
+    if (!this.acabou) {
+      a.ouve(ca);
+      b.ouve(cb);
+    } else for (const c of [ca, cb]) Object.assign(c, { andar: 0, defesa: false, apertos: [] });
+
+    const parado = this.pausa > 0;
+    if (parado) this.pausa--;
+    else {
+      a.anda(ca, b);
+      b.anda(cb, a);
+      separa(a, b);
+      if (a.estado === 'livre' || b.estado === 'livre') this.confereCombo();
+    }
+    this.bonecos.forEach((x) => x.passo(parado));
+    if (parado) return;
+    for (const [l, outra] of [[a, b], [b, a]] as const) {
+      if (l.soltou && !this.acabou) {
+        toca(l.soltou.som);
+        this.magias.solta(l.soltou, l, outra);
+      }
+      l.soltou = null;
+      if (l.estado === 'pulo' && l.t === 1) toca('pulo');
+      if (l.estado === 'tonta') this.passoTonta(l, outra);
+      if (l.estado === 'viagem') this.passoViagem(l, outra);
+      if (l.estado === 'mana' && l.t === 1) tocaDe(l.p.id, 'maraca');
+      if (l.buscando) {
+        if (l.t % 3 === 0) this.fumaca.explode(1, l.x - l.lado * 80, CHAO - 160 - Math.random() * 90);
+        if (!outra.fora && l.alcanca(outra, l.mana!.alcance)) {
+          if (outra.estado !== 'defesa') return this.comecaCena(l, outra);
+          l.erraMana();
+          this.bonecos[this.lutadoras.indexOf(outra)].leva(false, true);
+          this.grita(this.sorteia(GRITOS.defesa), outra.x, CHAO - 400, 0.7, '#ffffff');
+          toca('defesa');
+        }
+      } else if (l.errou) {
+        this.grita(this.sorteia(l.mana!.errou), l.x, CHAO - 420, 0.6, '#ffffff');
+      }
+      if (l.cura && l.cura.resta % 24 === 0) this.particulas.folha.explode(1, l.x + (Math.random() - 0.5) * 160, CHAO - 120);
+    }
+    this.magias.passo();
+    for (const l of this.lutadoras) if (l.golpe && l.estado === 'golpe' && l.t === l.golpe.preparo) toca('vento');
+    // Le as duas antes de aplicar: golpe trocado no mesmo quadro acerta as duas.
+    const batem = ([[a, b], [b, a]] as const).filter(([x, y]) => x.ativo && !y.fora && x.alcanca(y));
+    for (const [x, y] of batem) if (x.golpe) this.bate(x, y, x.golpe);
+  }
+
+  private confereCombo() {
+    if (this.lutadoras[1].estado !== 'apanha') this.combo = 0;
+  }
+
+  private sorteia(l: string[]) {
+    return l[Math.floor(Math.random() * l.length)];
+  }
+
+  /** `voando`: o golpe chegou sozinho (onca), nao pela mao de quem bate. */
+  private bate(quem: Lutadora, em: Lutadora, g: Golpe, voando?: { x: number; y: number; lado: 1 | -1 }) {
+    const forte = g.pausa >= 9;
+    const r = em.recebe(g, voando ? { lado: voando.lado, vx: 0 } : quem);
+    if (!voando) quem.acertou = true;
+    quem.enche(g.dano * BARRA.porDanoDado * (r === 'defendido' ? BARRA.naDefesa : 1));
+    const alvo = this.bonecos[this.lutadoras.indexOf(em)];
+    const x = voando?.x ?? em.x - quem.lado * em.p.largura * (quem.botao === 'chute' ? 0.05 : 0.5);
+    const y = voando?.y ?? CHAO - (quem.botao === 'chute' ? 235 : 215) - em.p.flutua - em.y + (Math.random() - 0.5) * 30;
+    const sorteia = this.sorteia;
+
+    if (r === 'defendido') {
+      alvo.leva(false, true);
+      this.pausa = 3;
+      this.tremor = Math.max(this.tremor, 2);
+      this.particulas.faisca.explode(6, x, y);
+      if (Math.random() < 0.4) this.grita(sorteia(GRITOS.defesa), em.x, y - 120, 0.55, '#ffffff');
+      toca('defesa');
+      return;
+    }
+    this.bonecos.forEach((b) => b.frente(b !== alvo));
+    if (em === this.lutadoras[1]) this.combo++;
+    if (em.curaCortada) this.grita(sorteia(GRITOS.interrompida), em.x, y - 190, 0.55, '#ffffff');
+    em.curaCortada = false;
+    const final = r === 'final';
+    alvo.leva(forte || final, false);
+    this.pausa = final ? 14 : g.pausa;
+    this.tremor = Math.max(this.tremor, final ? 26 : forte ? IMPACTO.tremorForte : IMPACTO.tremorFraco);
+    if (forte || final) this.zoom = final ? 0.12 : IMPACTO.zoomForte;
+    this.animo = forte ? 1 : Math.max(this.animo, 0.35);
+    // No ultimo golpe a estrela vai para tras das duas: a camera lenta e para ver a cara dela.
+    this.estoura(x, y, final ? 2.3 : forte ? 1.2 : 0.8, final ? 9 : 11);
+    this.particulas.faisca.explode(forte ? 14 : 7, x, y);
+    this.particulas[em.p.material].explode(forte ? 12 : 5, x, y);
+    if (forte || Math.random() < 0.45) this.grita(sorteia(forte ? GRITOS.forte : GRITOS.fraco), x, y - 105, forte ? 1 : 0.65, '#ffd23f');
+    toca(final ? 'final' : forte ? 'pancada' : 'soco');
+    navigator.vibrate?.(final ? 120 : forte ? 35 : 12);
+    if (final) this.termina(quem);
+  }
+
+  private termina(quem: Lutadora) {
+    this.acabou = true;
+    this.lento = IMPACTO.duracaoFinal;
+    this.time.delayedCall(IMPACTO.duracaoFinal + 700, () => quem.muda('vitoria'));
+    this.time.delayedCall(IMPACTO.duracaoFinal + 1000, () => this.events.emit('fim', quem.p.nome));
+  }
+
+  private caiu(l: Lutadora) {
+    this.tremor = Math.max(this.tremor, 14);
+    this.animo = 1;
+    this.particulas.poeira.explode(14, l.x, CHAO - 6);
+    toca('queda');
+  }
+
+  private estoura(x: number, y: number, tam: number, camada: number) {
+    const e = this.estouros.shift()!;
+    this.estouros.push(e);
+    this.tweens.killTweensOf(e);
+    e.setPosition(x, y).setDepth(camada).setVisible(true).setAlpha(1).setScale(tam * 0.55).setRotation(Math.random() * 6);
+    this.tweens.add({ targets: e, scale: tam, duration: 70, ease: 'Back.Out' });
+    this.tweens.add({ targets: e, scale: tam * 0.7, alpha: 0, delay: 90, duration: 110, onComplete: () => e.setVisible(false) });
+  }
+
+  private grita(s: string, x: number, y: number, tam: number, cor: string) {
+    const t = this.gritos.shift()!;
+    this.gritos.push(t);
+    this.tweens.killTweensOf(t);
+    const meia = this.scale.width / 2 - 40 - (s.length * 40 * tam) / 2;
+    t.setText(s).setColor(cor).setPosition(Math.max(-meia, Math.min(meia, x)), Math.max(150, y)).setAlpha(1).setVisible(true).setScale(tam * 0.3).setRotation((Math.random() - 0.5) * 0.35);
+    this.tweens.add({ targets: t, scale: tam, duration: 110, ease: 'Back.Out' });
+    this.tweens.add({ targets: t, y: '-=50', alpha: 0, delay: 380, duration: 220, onComplete: () => t.setVisible(false) });
+  }
+
+  private camera(ms: number) {
+    const k = ms / PASSO;
+    this.tremor *= 0.86 ** k;
+    if (this.lento <= 0) this.zoom *= 0.85 ** k;
+    this.animo *= 0.96 ** k;
+    const cam = this.cameras.main;
+    const s = () => (Math.random() - 0.5) * 2 * (this.tremor > 0.4 ? this.tremor : 0);
+    const meio = (this.lutadoras[0].x + this.lutadoras[1].x) / 2;
+    const w = this.scale.width;
+    // Encostadas na parede, a camera acompanha um pouco, sem mostrar o fim do cenario.
+    const folga = Math.max(0, (BOTECO.largura - w) / 2 - 30);
+    const foco = Math.max(-folga, Math.min(folga, meio * 0.22));
+    cam.setZoom(1 + this.zoom);
+    cam.setScroll(-w / 2 + foco + s(), Math.min(18, Math.max(-18, s())) + this.zoom * 300);
+    const t = this.time.now / 1000;
+    this.fregueses.forEach((f, i) => {
+      f.y = 352 - Math.abs(Math.sin(t * 9 + i)) * 26 * this.animo + Math.sin(t * 2 + i * 2) * 2;
+    });
+  }
+}
+
+export const larguraDaTela = (w: number, h: number) =>
+  Math.round(Math.max(TELA.larguraMin, Math.min(TELA.larguraMax, (TELA.altura * w) / Math.max(1, h))));

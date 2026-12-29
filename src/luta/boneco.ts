@@ -1,0 +1,408 @@
+import type { GameObjects, Scene } from 'phaser';
+import { CHAO, TONTA, VIAGEM } from '../config/ajustes';
+import { type Folha, type Pose, preparaFolha, quadroDoEfeito, quadrosDaPose, temArte } from '../arte/folhas';
+import type { Lutadora } from './lutadora';
+
+/** Mola: recebe um tranco e volta passando um pouco do ponto. E o que da vida a uma pose so. */
+class Mola {
+  v = 0;
+  antes: number;
+  constructor(public x: number, public alvo = x) {
+    this.antes = x;
+  }
+  passo(forca: number, freio: number) {
+    this.antes = this.x;
+    this.v = (this.v + (this.alvo - this.x) * forca) * freio;
+    this.x += this.v;
+  }
+  tranco(x: number, v = 0) {
+    this.x = x;
+    this.v = v;
+  }
+  entre(a: number) {
+    return this.antes + (this.x - this.antes) * a;
+  }
+}
+
+interface EfeitoVivo { img: GameObjects.Image; t: number; dura: number; ox: number; oy: number; de: number; ate: number }
+
+/** Corpo na tela. Le o estado da Lutadora e transforma em pose, esticada, inclinada e salto. */
+export class Boneco {
+  private folha: Folha;
+  private escala: number;
+  private corpo: GameObjects.Image;
+  private sombra: GameObjects.Image;
+  private escudo: GameObjects.Image;
+  private anel: GameObjects.Image[] = [];
+  private nome: GameObjects.Text | null = null;
+  private efeitos: EfeitoVivo[] = [];
+  private sx = new Mola(1);
+  private sy = new Mola(1);
+  private giro = new Mola(0);
+  private dx = new Mola(0);
+  private y = 0; // altura do salto (so visual)
+  private yAntes = 0;
+  private vy = 0;
+  private xAntes: number;
+  private relogio = Math.random() * 100;
+  private pose: Pose = 'parada';
+  private quadros = new Map<Pose, string[]>();
+  private passada = 0; // andamento da caminhada, em quadros do desenho
+  private inclinada = 0; // quanto ja se inclinou para voar: 0 a 1
+  private levou = 0; // resta mostrando o quadro de defesa atingida
+  private branco = 0;
+  private treme = 0;
+  private quicadas = 0;
+  aoCair: (() => void) | null = null;
+
+  constructor(private cena: Scene, private l: Lutadora) {
+    this.folha = preparaFolha(cena, l.p);
+    this.escala = l.p.altura / this.folha.altura;
+    this.xAntes = l.x;
+    this.sombra = cena.add.image(0, CHAO + 4, 'sombra').setDepth(5).setScale(1.5, 1.3);
+    this.corpo = cena.add.image(0, 0, l.p.id, this.lista('parada')[0]).setDepth(10);
+    this.escudo = cena.add.image(0, 0, 'escudo').setDepth(20).setTint(l.p.cor).setVisible(false);
+    for (const camada of ['efeito', 'detalhe'] as const) {
+      const q = quadroDoEfeito(this.folha, camada, 'defesa');
+      if (q) this.anel.push(cena.add.image(0, 0, l.p.id, q).setDepth(19).setVisible(false));
+    }
+    if (!temArte(l.p.id)) {
+      this.nome = cena.add.text(0, 0, l.p.nome, { fontFamily: '"Press Start 2P"', fontSize: '20px', color: '#fff', stroke: '#150a1e', strokeThickness: 8 }).setOrigin(0.5).setDepth(21);
+    }
+  }
+
+  private lista(p: Pose) {
+    let l = this.quadros.get(p);
+    if (!l) this.quadros.set(p, (l = quadrosDaPose(this.folha, p)));
+    return l;
+  }
+
+  /** Mostra um quadro da pose. Com um desenho so, qualquer indice da nele mesmo. */
+  private mostra(p: Pose, i = 0) {
+    const l = this.lista(p);
+    this.pose = p;
+    const nome = l[Math.max(0, Math.min(l.length - 1, Math.floor(i)))];
+    if (nome !== this.corpo.frame.name) this.corpo.setFrame(nome, true, false);
+  }
+
+  /** Indice do quadro em que o golpe acerta. */
+  private impacto(p: Pose) {
+    return this.folha.impacto?.[p] ?? Math.max(0, this.lista(p).length - 2);
+  }
+
+  private respira() {
+    this.mostra('parada', (this.relogio / 13) % this.lista('parada').length);
+  }
+
+  /** Quadros de caminhada de quem pisa: o passo acompanha a distancia, sem patinar. */
+  private caminha() {
+    const n = this.lista('andar').length;
+    this.passada = (this.passada + (this.l.vx * this.l.lado) / 30 + n) % n;
+    this.mostra('andar', this.passada);
+  }
+
+  private soltaEfeito(camada: 'efeito' | 'detalhe', pose: Pose, dura: number, de: number, ate: number) {
+    const nome = quadroDoEfeito(this.folha, camada, pose);
+    if (nome) {
+      const q = this.folha.quadros[nome];
+      const img = this.cena.add.image(0, 0, this.l.p.id, nome).setDepth(18);
+      this.efeitos.push({ img, t: 0, dura, ox: q.ox, oy: q.oy, de, ate });
+    } else if (camada === 'efeito') {
+      const img = this.cena.add.image(0, 0, 'risco').setDepth(18).setTint(this.l.p.cor);
+      this.efeitos.push({ img, t: 0, dura, ox: 130, oy: pose === 'chute' ? -190 : -225, de, ate });
+    }
+  }
+
+  /** Chamado quando a lutadora leva: tranco no corpo, branco e pulinho. */
+  leva(forte: boolean, defendeu: boolean) {
+    if (defendeu) {
+      this.sx.tranco(0.84);
+      this.sy.tranco(1.08);
+      this.dx.tranco(-16);
+      this.treme = 4;
+      this.levou = 12;
+      this.mostra('defesa', 99);
+      return;
+    }
+    this.mostra('apanha');
+    this.sx.tranco(forte ? 0.66 : 0.78);
+    this.sy.tranco(forte ? 1.22 : 1.14);
+    this.giro.tranco(forte ? -0.4 : -0.22);
+    this.branco = 4;
+    this.treme = forte ? 14 : 8;
+    if (forte) this.vy = 9;
+  }
+
+  /** Quem bate fica por cima: o golpe nunca some atras da outra. */
+  frente(sim: boolean) {
+    this.corpo.setDepth(sim ? 12 : 10);
+  }
+
+  /** Um quadro de 1/60 s. `parado` = tela congelada no impacto. */
+  passo(parado: boolean) {
+    const { l } = this;
+    if (this.branco > 0) this.branco--;
+    this.xAntes = l.x - (parado ? 0 : l.vx);
+    if (parado) return this.congela();
+    this.treme = 0;
+    this.relogio++;
+    for (const m of [this.sx, this.sy]) m.alvo = 1;
+    this.giro.alvo = 0;
+    this.dx.alvo = 0;
+    let [forca, freio] = [0.3, 0.72];
+    if (this.levou > 0) this.levou--;
+    const voando = l.estado === 'livre' && l.andando > 0 && l.p.flutua > 0;
+    this.inclinada = Math.max(0, Math.min(1, this.inclinada + (voando ? 0.07 : -0.12)));
+
+    if (l.estado === 'golpe' && l.golpe) {
+      const g = l.golpe;
+      const fim = g.preparo + g.ativo + g.retorno;
+      if (l.t < g.preparo) {
+        // Preparo: encolhe e puxa para tras.
+        [forca, freio] = [0.6, 0.6];
+        const quadros = this.lista(l.botao).length;
+        // Sequencia: os quadros antes do impacto sao o preparo. Pose unica: prepara com a parada.
+        if (quadros > 2) this.mostra(l.botao, (l.t / g.preparo) * this.impacto(l.botao));
+        else this.mostra('parada');
+        this.sx.alvo = 0.84;
+        this.sy.alvo = 1.08;
+        this.giro.alvo = -0.2;
+        this.dx.alvo = -26;
+      } else if (l.t === g.preparo) {
+        // Impacto: estica de uma vez para a frente. Cada soco da sequencia sai diferente.
+        this.mostra(l.botao, this.impacto(l.botao));
+        const chute = l.botao === 'chute';
+        const fecha = !chute && l.passo === 2;
+        this.sx.tranco(fecha ? 1.36 : 1.24);
+        this.sy.tranco(fecha ? 0.8 : 0.87);
+        this.giro.tranco(chute ? -0.08 : [0.1, -0.09, 0.2][l.passo]);
+        this.dx.tranco(fecha ? 44 : 30);
+        if (fecha) this.vy = 5;
+        this.soltaEfeito('efeito', l.botao, chute || fecha ? 16 : 11, 0.45, fecha ? 1.35 : 1);
+        if (chute) this.soltaEfeito('detalhe', 'chute', 18, 0.7, 1.15);
+      } else if (l.t > fim - 4) {
+        this.mostra('parada');
+      } else if (l.t > g.preparo + g.ativo + g.retorno * 0.4 && this.lista(l.botao).length > 2) {
+        // Recolhe: divide o resto do retorno entre os quadros depois do impacto.
+        const volta = g.preparo + g.ativo + g.retorno * 0.4;
+        const resto = this.lista(l.botao).length - 1 - this.impacto(l.botao);
+        this.mostra(l.botao, this.impacto(l.botao) + 1 + ((l.t - volta) / (fim - 3 - volta)) * resto);
+      }
+    } else if (l.estado === 'especial' && l.especial) {
+      const e = l.especial;
+      const n = this.lista(e.pose).length;
+      const imp = Math.min(e.impacto, n - 1);
+      if (l.t < e.preparo) {
+        this.mostra(e.pose, (l.t / e.preparo) * imp);
+        this.sx.alvo = 0.93;
+        this.sy.alvo = 1.05;
+        this.giro.alvo = -0.05;
+      } else if (l.t === e.preparo) {
+        this.mostra(e.pose, imp);
+        this.sx.tranco(1.14);
+        this.sy.tranco(0.92);
+        if (e.tipo === 'projetil') this.dx.tranco(-16); // o sopro empurra ela de volta
+      } else if (l.t > e.preparo + e.retorno * 0.6) this.mostra(e.pose, n - 1);
+    } else if (l.estado === 'mana' && l.mana) {
+      const m = l.mana;
+      if (l.t < m.preparo) {
+        this.mostra(m.pose, (l.t / m.preparo) * m.quadros[0]);
+        this.sx.alvo = 0.86;
+        this.sy.alvo = 1.08;
+        this.giro.alvo = -0.16;
+        this.dx.alvo = -20;
+      } else if (l.buscando) {
+        this.mostra(m.pose, m.quadros[1]);
+        this.sx.alvo = 1.1;
+        this.sy.alvo = 0.95;
+        this.giro.alvo = 0.17;
+      } else this.mostra(m.pose, m.quadros[2]);
+    } else if (l.estado === 'viagem') {
+      // Balanca abracada nos joelhos; no fim olha para cima, iluminada.
+      this.mostra('abalada', l.t < VIAGEM.falaEu ? 1 : 2);
+      this.giro.alvo = Math.sin(l.t * 0.11) * 0.05;
+    } else if (l.estado === 'tonta') {
+      this.espirra();
+    } else if (l.estado === 'pulo') {
+      this.mostra('parada');
+      const subindo = l.t < 16;
+      if (l.t === 1) {
+        this.sx.tranco(0.8);
+        this.sy.tranco(1.2);
+      }
+      this.sy.alvo = subindo ? 1.07 : 0.98;
+      this.sx.alvo = subindo ? 0.95 : 1.02;
+      this.giro.alvo = l.vx * l.lado * 0.014;
+    } else if (l.estado === 'presa') {
+      this.mostra('parada');
+      this.sx.alvo = 0.93;
+      this.sy.alvo = 1.03;
+      // Se debate: puxa para um lado e para o outro sem sair do lugar.
+      this.giro.alvo = Math.sin(l.t * 0.55) * 0.09;
+      [forca, freio] = [0.4, 0.7];
+    } else if (l.estado === 'defesa') {
+      const n = this.lista('defesa').length;
+      this.mostra('defesa', n < 3 ? 0 : this.levou > 0 ? n - 1 : Math.min(n - 2, l.t / 3));
+      this.sx.alvo = 0.96;
+      this.sy.alvo = 0.95;
+      this.giro.alvo = -0.05;
+    } else if (l.estado === 'apanha') {
+      this.mostra('apanha', l.t / 5);
+      this.giro.alvo = -0.1;
+      [forca, freio] = [0.22, 0.76];
+    } else if (l.estado === 'caida') {
+      this.cai();
+    } else if (l.estado === 'vitoria') {
+      this.mostra('vitoria', (this.relogio / 11) % this.lista('vitoria').length);
+      this.sy.alvo = 1 + Math.sin(this.relogio * 0.16) * 0.045;
+      this.sx.alvo = 1 - Math.sin(this.relogio * 0.16) * 0.03;
+      if (l.p.flutua === 0 && this.y === 0 && this.relogio % 36 < 1) this.vy = 9;
+    } else {
+      const ritmo = this.relogio * 0.085;
+      const temPasso = this.lista('andar')[0].startsWith('corpo_andar');
+      if (l.p.flutua && temPasso && this.inclinada > 0) {
+        // Voo: inclina ate o meio da sequencia, fica balancando ali, e volta quando para.
+        const meio = this.lista('andar').length / 2;
+        const balanca = this.inclinada === 1 ? Math.sin(this.relogio * 0.13) * 0.6 : 0;
+        this.mostra('andar', this.inclinada * (meio + 0.4) + balanca);
+        this.giro.alvo = this.inclinada * 0.04;
+      } else if (l.andando && l.p.flutua) {
+        this.respira();
+        this.giro.alvo = l.andando * 0.13;
+      } else if (l.andando && temPasso) {
+        this.caminha();
+        this.giro.alvo = l.andando * 0.03 + Math.sin(this.relogio * 0.1) * l.p.balanco;
+      } else if (l.andando) {
+        this.mostra('parada');
+        // Sem quadros de caminhada: pulinho e gingado fazem o passo.
+        const passada = this.relogio * 0.34;
+        this.giro.alvo = Math.sin(passada) * 0.09 + l.andando * 0.05;
+        this.sy.alvo = 1 + Math.abs(Math.sin(passada)) * 0.06 - 0.03;
+      } else {
+        this.respira();
+        this.sy.alvo = 1 + Math.sin(ritmo) * 0.018;
+        this.sx.alvo = 1 - Math.sin(ritmo) * 0.012;
+        this.giro.alvo = Math.sin(ritmo * 0.6) * l.p.balanco;
+      }
+    }
+
+    this.sx.passo(forca, freio);
+    this.sy.passo(forca, freio);
+    this.giro.passo(forca, freio);
+    this.dx.passo(forca, freio);
+    this.yAntes = this.y;
+    if (this.vy !== 0 || this.y > 0) {
+      this.y += this.vy;
+      this.vy -= 0.95;
+      if (this.y <= 0) {
+        const batida = -this.vy;
+        this.y = this.vy = 0;
+        if (l.estado === 'caida') this.bate(batida);
+      }
+    }
+    for (const e of this.efeitos) e.t++;
+    this.efeitos = this.efeitos.filter((e) => e.t < e.dura || (e.img.destroy(), false));
+  }
+
+  private congela() {
+    for (const m of [this.sx, this.sy, this.giro, this.dx]) m.antes = m.x;
+    this.yAntes = this.y;
+    this.treme *= 0.86;
+  }
+
+  /** Rodopia, puxa o ar e espirra. Quem conta os espirros e derruba e a luta. */
+  private espirra() {
+    const { t } = this.l;
+    const [primeiro] = TONTA.espirros;
+    if (t < primeiro - 16) {
+      this.mostra('apanha', 0);
+      this.giro.alvo = Math.sin(t * 0.3) * 0.12;
+      return;
+    }
+    const falta = TONTA.espirros.find((e) => e > t);
+    if (TONTA.espirros.includes(t)) {
+      this.mostra('apanha', 1);
+      this.sx.tranco(1.28);
+      this.sy.tranco(0.76);
+      this.giro.tranco(0.34);
+      this.vy = 6;
+    } else if (falta !== undefined && falta - t < 17) {
+      // Aaa... a cabeca vai para tras.
+      this.mostra('apanha', 2);
+      this.sx.alvo = 0.86;
+      this.sy.alvo = 1.13;
+      this.giro.alvo = -0.24;
+    } else if (falta === undefined) this.giro.alvo = Math.sin(t * 0.5) * 0.16;
+  }
+
+  private cai() {
+    if (this.l.t === 1) {
+      this.vy = 17;
+      this.quicadas = 0;
+    }
+    if (this.lista('caida').length >= 5) {
+      // Queda desenhada: perde o ar, despenca, bate, quica e fica de brucos.
+      if (this.quicadas === 0) this.mostra('caida', this.l.t < 14 ? 0 : 1);
+      else if (this.quicadas === 1 && this.vy < 4) this.mostra('caida', 3);
+      this.giro.alvo = this.quicadas === 0 ? -0.12 : 0;
+    } else if (this.quicadas === 0) {
+      this.mostra('apanha', this.l.t / 5);
+      this.giro.alvo = -1.15;
+    }
+  }
+
+  private bate(forca: number) {
+    this.mostra('caida', this.quicadas === 0 ? 2 : 4);
+    this.giro.tranco(0);
+    this.sx.tranco(1.3);
+    this.sy.tranco(0.6);
+    this.quicadas++;
+    if (this.quicadas === 1) this.vy = forca * 0.38;
+    this.aoCair?.();
+  }
+
+  /** Desenha entre um passo e outro: liso em tela de 120 Hz e na camera lenta. */
+  desenha(a: number) {
+    const { l, escala } = this;
+    const caida = this.pose === 'caida';
+    const flutua = l.p.flutua && l.estado !== 'caida' ? l.p.flutua + Math.sin(this.relogio * 0.06) * 7 : 0;
+    const altura = this.yAntes + (this.y - this.yAntes) * a + l.yAntes + (l.y - l.yAntes) * a + flutua;
+    const treme = this.treme > 0.5 ? Math.sin(this.cena.game.loop.frame * 2.4) * this.treme : 0;
+    const x = this.xAntes + (l.x - this.xAntes) * a + this.dx.entre(a) * l.lado + treme;
+    const y = CHAO - altura;
+    const giro = this.giro.entre(a);
+    // Rodopio: a largura passa por zero e volta, como um peao de papel.
+    const ate = TONTA.espirros[0] - 18;
+    const roda = l.estado === 'tonta' && l.t < ate ? Math.cos(((l.t + a) / ate) ** 0.7 * Math.PI * 6) : 1;
+    const sx = this.sx.entre(a) * escala * (Math.abs(roda) < 0.12 ? 0.12 * Math.sign(roda || 1) : roda);
+    const sy = this.sy.entre(a) * escala;
+
+    const q = this.folha.quadros[this.corpo.frame.name];
+    this.corpo.setOrigin(0.5 - q.ox / q.w, 0.5 - q.oy / q.h);
+    this.corpo.setPosition(x, y).setScale(sx * l.lado, sy).setRotation(giro * l.lado);
+    if (this.branco > 0) this.corpo.setTintFill(0xffffff);
+    else this.corpo.clearTint();
+    const s = Math.max(0.5, 1 - altura / 420) * (caida ? 1.7 : 1);
+    this.sombra.setPosition(x, CHAO + 4).setScale(1.6 * s, 1.3 * s).setAlpha(s);
+
+    for (const e of this.efeitos) {
+      const p = Math.min(1, (e.t + a) / e.dura);
+      const abre = 1 - (1 - p) ** 3;
+      const k = (e.de + (e.ate - e.de) * abre) * escala;
+      e.img.setPosition(x + (e.ox + abre * 14) * escala * l.lado, y + e.oy * escala);
+      e.img.setScale(k * l.lado, k).setAlpha(p < 0.55 ? 1 : (1 - p) / 0.45);
+    }
+    const defende = l.estado === 'defesa';
+    const pulsa = 1 + Math.sin(this.relogio * 0.2) * 0.03;
+    this.escudo.setVisible(defende && this.nome !== null);
+    if (defende) this.escudo.setPosition(x + 95 * l.lado, y - 165).setScale(1.1 * l.lado * pulsa, 1.25);
+    for (const [i, img] of this.anel.entries()) {
+      img.setVisible(defende);
+      if (!defende) continue;
+      const f = this.folha.quadros[img.frame.name];
+      img.setPosition(x + f.ox * escala * l.lado, y + f.oy * escala).setScale(escala * l.lado * pulsa, escala * pulsa);
+      img.setRotation(i ? Math.sin(this.relogio * 0.07) * 0.08 : 0);
+    }
+    this.nome?.setPosition(x, y - l.p.altura - 34).setVisible(l.estado !== 'caida');
+  }
+}

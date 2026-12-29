@@ -1,0 +1,42 @@
+# GAYLIGHT KOMBAT
+
+Jogo de luta 2D de navegador. Phaser 3, TypeScript e Vite, site estático.
+
+    npm install
+    npm run dev      # abre no PC e mostra o endereço para o celular na mesma rede
+    npm run build    # gera dist/, é só subir a pasta
+    npm run testa    # joga sozinho num celular simulado e grava imagens em capturas/
+
+## Trocar ou colocar arte
+
+Solte a folha em `assets/folhas/<id>.png` (`velha.png`, por exemplo) e rode de novo. Sem folha, vai de silhueta.
+
+Ordem das 7 poses, da esquerda para a direita e de cima para baixo, todas olhando para a direita:
+parada, soco, chute, especial, apanha, caída, vitória. Deixe um respiro entre elas e os efeitos soltos do corpo.
+
+Sequência de quadros de uma pose: `<id>-<pose>.png`, como `velha-andar.png`, ou em pasta, `matilda/soco.png`. O script conta os
+quadros sozinho. Em golpe, o penúltimo quadro é o do impacto; na defesa, o último é o de levar a pancada.
+Serve para parada, andar, soco, chute, especial, defesa, apanha e vitória.
+
+Mais poses soltas para a mesma personagem: `<id>-2.png`. Ordem diferente: um `.json` ao lado (veja `velha.json`;
+as opções estão no começo de `ferramentas/recorta-folhas.mjs`).
+
+## Teclas
+
+A e D ou setas andam, W pula, S defende, F soco, G chute. Especiais da Matilda: R onça, T fumaça, E cipó.
+1 solta o golpe de mana de nível 1 (meia barra: O Chá) e 2 ou Q o de nível 2 (barra cheia: A Força do Rapé). A barra enche batendo e apanhando; errar perde metade do custo.
+
+No treino, os botões do alto trocam de personagem, mudam o que a outra faz (parada, defende, pula, bate)
+e tiram a espera dos especiais. Parada, ela recupera a vida sozinha.
+
+## Onde mexer
+
+- `src/config/personagens.ts`: atributos, golpes e especiais
+- `src/config/cenas/`: cenas dos golpes de mana, um arquivo por cena (imagem, zoom, movimento, tremor, cor, som, texto e duração)
+- `src/config/medos.ts`: o medo de cada personagem na cena do Chá (imagem e texto da placa); sem cadastro, espelho
+- `assets/cenas/medos/`: imagens dos medos, com a placa em branco
+- `assets/cenas/olhares/<personagem>.png`: close dos olhos em branco; a pupila é desenhada por código (`olhar` em personagens.ts)
+- `assets/cenas/<personagem>/`: imagens das cenas
+- `assets/cenas/rostos/<personagem>.png`: ela de perfil para a esquerda, duas caras lado a lado (normal e susto), fundo magenta; `<personagem>-cha.png` é a dupla com a xícara
+- `assets/vozes/<personagem>/`: áudio nosso no lugar do som do jogo, com o nome do som (`rugido.mp3`, `inspira.mp3`, `tunel.mp3`, `maraca.mp3`)
+- `src/config/ajustes.ts`: tremor, câmera lenta, gritos na tela

@@ -1,0 +1,444 @@
+// Abre o jogo num celular simulado, joga com toque de verdade e grava capturas em capturas/.
+// Uso: npm run build && npm run testa [toque|golpes|especiais|maximo|cha|telas|fps]   (sem nada: roda tudo, em paralelo)
+import puppeteer from 'puppeteer-core';
+import sharp from 'sharp';
+import { spawn } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { preview } from 'vite';
+
+mkdirSync('capturas', { recursive: true });
+const parte = process.argv[2];
+if (!parte) {
+  const roda = (p) => new Promise((r) => spawn(process.execPath, [process.argv[1], p], { stdio: 'inherit' }).on('exit', r));
+  const saidas = await Promise.all(['toque', 'golpes', 'especiais', 'maximo', 'cha', 'telas'].map(roda));
+  saidas.push(await roda('fps')); // sozinho, para a medida nao sofrer com os outros
+  process.exit(saidas.some(Boolean) ? 1 : 0);
+}
+
+const servidor = await preview({ preview: { port: 4199, strictPort: false }, logLevel: 'silent' });
+const url = servidor.resolvedUrls.local[0] + '?teste';
+const nav = await puppeteer.launch({
+  executablePath: process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  headless: true,
+  args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'],
+});
+const erros = [];
+const abre = async (w, h, dpr, toque, eu = 'matilda') => {
+  const p = await nav.newPage();
+  p.on('pageerror', (e) => erros.push(String(e)));
+  p.on('console', (m) => ['error', 'warn'].includes(m.type()) && erros.push(m.text()));
+  await p.setViewport({ width: w, height: h, deviceScaleFactor: dpr, hasTouch: toque, isMobile: toque });
+  await p.goto(url);
+  await p.waitForFunction('window.jogo?.scene.isActive("selecao")', { timeout: 15000 });
+  await p.evaluate((eu) => jogo.scene.getScene('selecao').escolhe(eu), eu);
+  await p.waitForFunction('window.jogo?.scene.isActive("placar")', { timeout: 15000 });
+  return p;
+};
+const foto = (p, nome) => p.screenshot({ path: `capturas/${nome}.png` });
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+const estado = (p) => p.evaluate(() => jogo.scene.getScene('luta').lutadoras.map((l) => ({ x: Math.round(l.x), vida: +l.vida.toFixed(1), estado: l.estado })));
+
+/** Congela o relogio e avanca quadro a quadro, para ver a animacao do golpe. */
+async function tira(p, nome, quadros, prepara, y0 = 90) {
+  await p.evaluate(prepara);
+  const fotos = [];
+  for (const q of quadros) {
+    const png = await p.evaluate((q) => {
+      window.qAgora ??= 0;
+      while (window.qAgora < q) { window.qAgora++; window.tempo += 16.6667; jogo.step(window.tempo, 16.6667); }
+      return jogo.canvas.toDataURL('image/png');
+    }, q);
+    const img = sharp(Buffer.from(png.split(',')[1], 'base64'));
+    const { width } = await img.metadata();
+    fotos.push(await img.extract({ left: Math.round(width / 2 - 440), top: y0, width: 880, height: 560 }).resize(440).png().toBuffer());
+  }
+  const col = 4;
+  await sharp({ create: { width: 440 * col, height: 280 * Math.ceil(fotos.length / col), channels: 3, background: '#000' } })
+    .composite(fotos.map((input, i) => ({ input, left: (i % col) * 440, top: Math.floor(i / col) * 280 }))).png().toFile(`capturas/${nome}.png`);
+}
+const congela = () => {
+  jogo.loop.stop();
+  window.tempo = performance.now();
+  window.qAgora = 0;
+  const l = jogo.scene.getScene('luta');
+  l.treino.modo = 'manual';
+  l.lutadoras.forEach((x, i) => { x.x = i ? 130 : -130; x.vx = 0; });
+};
+
+if (parte === 'toque' || parte === 'fps') {
+const cel = await abre(844, 390, 3, true);
+await espera(500);
+if (parte === 'toque') await foto(cel, '1-abertura');
+await espera(900);
+if (parte === 'toque') {
+
+// Toque de verdade: segura "direita", depois soca varias vezes.
+const ponto = (nome) => cel.evaluate((nome) => {
+  const b = jogo.scene.getScene('luta').controles.botoes.find((b) => b.tecla === nome);
+  const r = jogo.canvas.getBoundingClientRect();
+  return [r.left + (b.x / jogo.scale.width) * r.width, r.top + (b.y / jogo.scale.height) * r.height];
+}, nome);
+const antes = await estado(cel);
+const dir = await cel.touchscreen.touchStart(...(await ponto('direita')));
+await espera(450);
+await foto(cel, '2-andando');
+await dir.end();
+const depois = await estado(cel);
+console.log('andou por toque:', antes[0].x, '->', depois[0].x);
+for (let i = 0; i < 12; i++) {
+  await cel.touchscreen.tap(...(await ponto('soco')));
+  await espera(110);
+}
+await foto(cel, '3-pancadaria');
+console.log('depois de 12 toques em soco:', JSON.stringify(await estado(cel)));
+const def = await cel.touchscreen.touchStart(...(await ponto('defesa')));
+await espera(300);
+await foto(cel, '4-defesa');
+await def.end();
+} else {
+// 60 fps com o processador 4x mais lento, no meio da briga.
+const cdp = await cel.createCDPSession();
+await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+const fps = await cel.evaluate(async () => {
+  const l = jogo.scene.getScene('luta');
+  l.treino.modo = 'bate';
+  const custo = [];
+  const original = jogo.step.bind(jogo);
+  jogo.step = (t, d) => { const a = performance.now(); original(t, d); custo.push(performance.now() - a); };
+  jogo.loop.callback = jogo.step;
+  const t = [];
+  let ult = performance.now();
+  await new Promise((fim) => {
+    const f = (n) => {
+      t.push(n - ult); ult = n;
+      if (t.length % 9 === 0) l.controles.comandos[0].apertos.push(t.length % 27 ? 'soco' : 'chute');
+      // Pior caso: nuvem, onca e cipo na tela ao mesmo tempo que a pancadaria.
+      if (t.length % 60 === 30) { l.lutadoras[0].recargas = [0, 0, 0]; l.controles.comandos[0].apertos.push(`esp${1 + ((t.length / 30) >> 1) % 3}`); }
+      l.lutadoras[1].vida = 100; l.lutadoras[0].vida = 100;
+      t.length < 300 ? requestAnimationFrame(f) : fim();
+    };
+    requestAnimationFrame(f);
+  });
+  const ord = (v) => v.slice(5).sort((a, b) => a - b);
+  const [a, c] = [ord(t), ord(custo)];
+  return { quadroMediano: a[a.length >> 1].toFixed(1), quadroP95: a[Math.floor(a.length * 0.95)].toFixed(1), custoMediano: c[c.length >> 1]?.toFixed(1), custoP95: c[Math.floor(c.length * 0.95)]?.toFixed(1) };
+});
+console.log('CPU 4x mais lenta (ms):', JSON.stringify(fps));
+const cenas = await cel.evaluate(async () => {
+  const l = jogo.scene.getScene('luta'); const [a, b] = l.lutadoras; const saida = {};
+  for (const id of ['o-cha', 'forca-do-rape']) {
+    l.scene.launch('cinema', { id, eu: a.p, ela: b.p, fim: () => {} }); l.scene.bringToTop('cinema'); if (l.scene.isActive()) l.scene.pause();
+    await new Promise((r) => setTimeout(r, 200));
+    const t = []; let ult = performance.now();
+    await new Promise((fim) => { const f = (n) => { t.push(n - ult); ult = n; jogo.scene.isActive('cinema') ? requestAnimationFrame(f) : fim(); }; requestAnimationFrame(f); });
+    const o = t.slice(3).sort((x, y) => x - y);
+    saida[id] = { mediano: o[o.length >> 1].toFixed(1), p95: o[Math.floor(o.length * 0.95)].toFixed(1), pior: o.at(-1).toFixed(0) };
+  }
+  return saida;
+});
+console.log('cenas, CPU 4x mais lenta (ms):', JSON.stringify(cenas));
+await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+}
+await cel.close();
+}
+
+if (parte === 'golpes') {
+const q = await abre(844, 390, 1, true);
+await espera(1200);
+await q.evaluate(congela);
+await tira(q, '5-soco', [2, 3, 4, 6, 9, 11, 13, 16], () => jogo.scene.getScene('luta').controles.comandos[0].apertos.push('soco'));
+await tira(q, '6-sequencia', [4, 14, 18, 30, 34, 38, 48, 58], () => {
+  const c = jogo.scene.getScene('luta').controles.comandos[0];
+  window.qAgora = 0;
+  const k = jogo.scene.getScene('luta').controles;
+  k.le = () => { Object.getPrototypeOf(k).le.call(k); if (window.qAgora < 60 && window.qAgora % 6 === 0) c.apertos.push('soco'); };
+});
+await q.evaluate(() => { delete jogo.scene.getScene('luta').controles.le; });
+const assenta = () => q.evaluate(() => { for (let i = 0; i < 70; i++) { window.tempo += 16.6667; jogo.step(window.tempo, 16.6667); } });
+await assenta();
+await q.evaluate(congela);
+await tira(q, '7-chute', [4, 8, 10, 14, 18, 22, 28, 34], () => { window.qAgora = 0; jogo.scene.getScene('luta').controles.comandos[0].apertos.push('chute'); });
+await assenta();
+await q.evaluate(congela);
+await tira(q, '8-velha-chuta', [6, 10, 14, 18, 22, 26, 32, 44], () => { window.qAgora = 0; jogo.scene.getScene('luta').controles.comandos[1].apertos.push('chute'); });
+await assenta();
+await q.evaluate(congela);
+await tira(q, '8b-caminhada', [6, 12, 18, 24, 30, 36, 42, 60], () => {
+  window.qAgora = 0;
+  const l = jogo.scene.getScene('luta');
+  [l.lutadoras[0].x, l.lutadoras[1].x] = [-400, 400];
+  const k = l.controles;
+  k.le = () => { k.comandos[0].andar = window.qAgora < 45 ? 1 : 0; k.comandos[1].andar = window.qAgora < 45 ? -1 : 0; };
+});
+await assenta();
+await tira(q, '8c-defesa', [3, 8, 14, 20, 24, 28, 34, 40], () => {
+  window.qAgora = 0;
+  const l = jogo.scene.getScene('luta');
+  [l.lutadoras[0].x, l.lutadoras[1].x] = [-130, 130];
+  const k = l.controles;
+  k.le = () => { k.comandos[0].defesa = true; if (window.qAgora === 10) k.comandos[1].apertos.push('soco'); };
+});
+await q.evaluate(() => { const k = jogo.scene.getScene('luta').controles; delete k.le; k.comandos[0].defesa = false; });
+await assenta();
+await q.evaluate(congela);
+await tira(q, '9-final', [10, 24, 50, 80, 110, 130, 180, 290], () => { window.qAgora = 0; const l = jogo.scene.getScene('luta'); l.lutadoras[1].vida = 3; l.controles.comandos[0].apertos.push('chute'); });
+await q.evaluate(() => jogo.loop.wake());
+await espera(600);
+await foto(q, '10-vitoria');
+const botao = await q.evaluate(() => { const r = jogo.canvas.getBoundingClientRect(); return [r.left + r.width / 2, r.top + (655 / 720) * r.height]; });
+await q.touchscreen.tap(...botao);
+await espera(1500);
+console.log('depois de DE NOVO:', JSON.stringify(await estado(q)));
+await q.evaluate(congela);
+await tira(q, '9b-matilda-cai', [60, 85, 100, 125, 140, 150, 165, 230], () => { window.qAgora = 0; const l = jogo.scene.getScene('luta'); [l.lutadoras[0].x, l.lutadoras[1].x] = [120, 380]; l.lutadoras[0].vida = 3; l.controles.comandos[1].apertos.push('chute'); });
+await q.close();
+}
+
+if (parte === 'especiais') {
+  // Regras primeiro, sem imagem: cada uma numa luta limpa, com as duas paradas.
+  const r = await abre(844, 390, 1, true);
+  await espera(900);
+  await r.evaluate(congela);
+  const regras = await r.evaluate(() => {
+    const luta = jogo.scene.getScene('luta');
+    const [m, v] = luta.lutadoras;
+    const [cm, cv] = luta.controles.comandos;
+    const saida = {};
+    const roda = (n, cada) => { for (let i = 0; i < n; i++) { cada?.(i); window.tempo += 16.6667; jogo.step(window.tempo, 16.6667); } };
+    const limpa = (dx = 260) => {
+      luta.controles.le = () => {};
+      Object.assign(cm, { andar: 0, defesa: false }); Object.assign(cv, { andar: 0, defesa: false });
+      roda(150);
+      m.x = -dx; v.x = dx; m.vida = v.vida = 100; m.recargas = [0, 0, 0]; m.ultimo = null; m.cura = null;
+      roda(2);
+    };
+    limpa(); cm.apertos.push('esp1'); roda(90); saida.oncaAcerta = 100 - v.vida;
+    limpa(); cv.defesa = true; cm.apertos.push('esp1'); roda(90); saida.oncaDefendida = +(100 - v.vida).toFixed(1);
+    limpa(); m.vida = 50; cm.apertos.push('esp2'); roda(300); saida.curou = +(m.vida - 50).toFixed(1);
+    limpa(130); m.vida = 50; cm.apertos.push('esp2'); roda(80); cv.apertos.push('soco'); roda(20); const corte = m.vida; roda(200); saida.curaParou = m.vida === corte && m.cura === null;
+    limpa(); cm.apertos.push('esp3'); let presa = 0; roda(200, () => { if (v.estado === 'presa') presa++; }); saida.quadrosPresa = presa;
+    m.recargas = [0, 0, 0]; saida.cipoRepete = m.pronto(2); cm.apertos.push('soco'); roda(30); saida.cipoDepoisDoSoco = m.pronto(2);
+    limpa(); cm.apertos.push('esp3'); presa = 0; roda(200, (i) => { if (i === 26) cv.apertos.push('pulo'); if (v.estado === 'presa') presa++; }); saida.presaPulando = presa;
+    limpa(130); cm.apertos.push('esp3'); roda(60); const antes = v.estado; cm.apertos.push('chute'); roda(12); saida.presaApanha = [antes, v.estado, 100 - v.vida];
+    luta.controles.le = () => {};
+    const comModo = (modo, dx, acao, n) => { limpa(dx); Object.assign(cv, { defesa: false }); luta.treino.modo = modo; m.recargas = [0, 0, 0]; roda(3); cm.apertos.push(acao); roda(n); luta.treino.modo = 'manual'; };
+    comModo('defende', 260, 'esp1', 60); saida.modoDefende = +(100 - v.vida).toFixed(1);
+    comModo('pula', 200, 'esp3', 46); saida.modoPulaEscapa = v.estado !== 'presa';
+    comModo('parada', 130, 'chute', 12); const doeu = v.vida; luta.treino.modo = 'parada'; roda(200); saida.vidaVolta = doeu < 100 && v.vida === 100; luta.treino.modo = 'manual';
+    return saida;
+  });
+  console.log('regras:', JSON.stringify(regras));
+  const certo = { oncaAcerta: 12, oncaDefendida: 1.8, curou: 16, curaParou: true, quadrosPresa: 90, cipoRepete: false, cipoDepoisDoSoco: true, presaPulando: 0, presaApanha: ['presa', 'apanha', 9], modoDefende: 1.8, modoPulaEscapa: true, vidaVolta: true };
+  for (const [k, x] of Object.entries(certo)) if (JSON.stringify(regras[k]) !== JSON.stringify(x)) erros.push(`regra ${k}: esperava ${JSON.stringify(x)}, veio ${JSON.stringify(regras[k])}`);
+  const prepara = (acao, dx, extra = '') => `window.qAgora = 0; (() => { const l = jogo.scene.getScene('luta'); l.treino.modo = 'manual'; const [m, v] = l.lutadoras; m.x = -${dx}; v.x = ${dx}; m.vida = 60; v.vida = 100; m.recargas = [0, 0, 0]; m.ultimo = null; const c = l.controles.comandos; ${extra} c[0].apertos.push('${acao}'); })()`;
+  const assenta = () => r.evaluate(() => { const l = jogo.scene.getScene('luta'); l.controles.comandos[1].defesa = false; for (let i = 0; i < 300; i++) { window.tempo += 16.6667; jogo.step(window.tempo, 16.6667); } });
+  await assenta();
+  await tira(r, '14-onca', [8, 18, 24, 28, 34, 40, 50, 60], prepara('esp1', 290));
+  await assenta();
+  await tira(r, '15-onca-defendida', [26, 32, 38, 44], prepara('esp1', 290, 'c[1].defesa = true;'));
+  await assenta();
+  await tira(r, '16-fumaca', [10, 20, 30, 60, 120, 200, 262, 272], prepara('esp2', 230));
+  await assenta();
+  await tira(r, '17-cipo', [8, 17, 24, 36, 46, 70, 110, 145], prepara('esp3', 200));
+  await assenta();
+  await tira(r, '18-cipo-pulado', [20, 30, 38, 44, 50, 60, 68, 76], prepara('esp3', 200, "const k = l.controles; k.le = () => { if (window.qAgora === 28) c[1].apertos.push('pulo'); };"));
+  await r.close();
+  // Toque de verdade nos botoes novos, com o placar inteiro na foto.
+  const t = await abre(844, 390, 2, true);
+  await espera(1200);
+  for (const [tecla, nome] of [['esp1', '19-botoes'], ['pulo', '20-pulo']]) {
+    const [x, y] = await t.evaluate((n) => { const b = jogo.scene.getScene('luta').controles.botoes.find((b) => b.tecla === n); const q = jogo.canvas.getBoundingClientRect(); return [q.left + (b.x / jogo.scale.width) * q.width, q.top + (b.y / jogo.scale.height) * q.height]; }, tecla);
+    await t.touchscreen.tap(x, y);
+    await espera(tecla === 'pulo' ? 220 : 480);
+    await foto(t, nome);
+    await espera(900);
+  }
+}
+
+if (parte === 'maximo') {
+  const m = await abre(844, 390, 1.5, true);
+  await espera(1500); // da tempo de as imagens da cena chegarem
+  await m.evaluate(congela);
+  const passo = (n) => m.evaluate((n) => { for (let i = 0; i < n; i++) { window.tempo += 16.6667; jogo.step(window.tempo, 16.6667); } }, n);
+  const arma = (extra = '') => m.evaluate(`(() => { const l = jogo.scene.getScene('luta'); l.controles.le = () => {}; const [a, b] = l.lutadoras; const c = l.controles.comandos; a.x = -170; b.x = 170; a.vida = b.vida = 100; a.barra = 100; a.y = b.y = 0; c[1].defesa = false; ${extra} c[0].apertos.push('mana2'); })()`);
+  const ve = () => m.evaluate(() => { const l = jogo.scene.getScene('luta'); const [a, b] = l.lutadoras; return { cena: jogo.scene.isActive('cinema'), barra: a.barra, vida: +b.vida.toFixed(1), estado: b.estado, x: [Math.round(a.x), Math.round(b.x)] }; });
+  const confere = (nome, ok, veio) => { if (!ok) erros.push(`${nome}: ${JSON.stringify(veio)}`); };
+
+  await arma("c[1].defesa = true;"); await passo(60); let v = await ve(); confere('defendido devia gastar metade e nao abrir a cena', !v.cena && Math.abs(v.barra - 50) < 3, v);
+  await arma('b.x = 520; a.x = -500;'); await passo(70); v = await ve(); confere('errar devia gastar metade', !v.cena && v.barra === 50, v);
+  await arma('a.barra = 80;'); await passo(40); v = await ve(); confere('sem barra cheia nao sai', !v.cena && v.barra === 80, v);
+
+  const tela = async (nome) => { const b = await m.evaluate(() => { window.tempo += 0.01; jogo.step(window.tempo, 0.01); return jogo.canvas.toDataURL('image/png'); }); return sharp(Buffer.from(b.split(',')[1], 'base64')).resize(nome ?? 640).png().toBuffer(); };
+  const grade = async (nome, fotos) => { const meta = await sharp(fotos[0]).metadata(); await sharp({ create: { width: 640 * 3, height: meta.height * Math.ceil(fotos.length / 3), channels: 3, background: '#000' } }).composite(fotos.map((input, i) => ({ input, left: (i % 3) * 640, top: Math.floor(i / 3) * meta.height }))).png().toFile(`capturas/${nome}.png`); };
+  await arma();
+  let n = 0;
+  while (!(await ve()).cena && n++ < 40) await passo(1);
+  v = await ve(); confere('acertar devia abrir a cena e zerar a barra', v.cena && v.barra === 0, v);
+  const fotos = [];
+  let q = 0;
+  for (const em of [20, 36, 58, 78, 108, 125, 142, 152, 170, 192, 206, 235, 262]) { await passo(em - q); q = em; if (em === 142) await sharp(await tela(1500)).toFile('capturas/24b-nariz.png'); if (em === 108) await sharp(await tela(1500)).toFile('capturas/24a-chegando.png'); fotos.push(await tela()); }
+  await grade('24-forca-cena', fotos);
+  while ((await ve()).cena && q < 600) { await passo(1); q++; }
+  await passo(1); v = await ve(); confere('volta espirrando e longe', !v.cena && v.estado === 'tonta' && v.vida === 100, v);
+  const volta = [];
+  let k = 0;
+  for (const em of [8, 20, 34, 50, 59, 82, 90, 119, 138, 150, 185, 235]) { await passo(em - k); k = em; volta.push(await tela()); }
+  await grade('25-forca-volta', volta);
+  v = await ve(); confere('tira 32 e ela levanta', v.vida === 68 && v.estado === 'livre' && v.x[1] - v.x[0] > 300, v);
+  console.log(`cena: ${(q / 60).toFixed(1)} s + ${(142 / 60).toFixed(1)} s ate cair =`, ((q + 142) / 60).toFixed(1), 's');
+
+  // Segunda vez: da para pular. E com pouca vida, a cena nocauteia.
+  await arma('b.vida = 20;'); await passo(40);
+  const temPular = await m.evaluate(() => jogo.scene.getScene('cinema').children.list.some((o) => o.text === 'PULAR >'));
+  confere('na segunda vez tem PULAR', temPular, temPular);
+  await m.evaluate(() => jogo.scene.getScene('cinema').children.list.find((o) => o.text === 'PULAR >').emit('pointerup'));
+  await passo(3); v = await ve(); confere('PULAR volta para a luta', !v.cena && v.estado === 'tonta', v);
+  await passo(230); v = await ve(); confere('nocaute pela cena', v.vida === 0 && v.estado === 'caida', v);
+  await m.close();
+
+  // Toque de verdade no botao dourado.
+  const t = await abre(844, 390, 2, true);
+  await espera(900);
+  await foto(t, '26-botao-maximo');
+  await t.evaluate(() => { const [a, b] = jogo.scene.getScene('luta').lutadoras; a.x = -150; b.x = 150; });
+  const [x, y] = await t.evaluate(() => { const b = jogo.scene.getScene('luta').controles.botoes.find((b) => b.tecla === 'mana2'); const q = jogo.canvas.getBoundingClientRect(); return [q.left + (b.x / jogo.scale.width) * q.width, q.top + (b.y / jogo.scale.height) * q.height]; });
+  await t.touchscreen.tap(x, y);
+  await espera(900);
+  if (!(await t.evaluate(() => jogo.scene.isActive('cinema')))) erros.push('tocar no botao dourado nao abriu a cena');
+}
+
+if (parte === 'cha') {
+  const m = await abre(844, 390, 1.5, true);
+  await espera(2000);
+  await m.evaluate(congela);
+  const passo = (n) => m.evaluate((n) => { for (let i = 0; i < n; i++) { window.tempo += 16.6667; jogo.step(window.tempo, 16.6667); } }, n);
+  const arma = (extra = '') => m.evaluate(`(() => { const l = jogo.scene.getScene('luta'); l.controles.le = () => {}; const [a, b] = l.lutadoras; const c = l.controles.comandos; a.x = -170; b.x = 170; a.vida = b.vida = 100; a.barra = 100; a.y = b.y = 0; b.lerda = 0; c[1].defesa = false; c[1].andar = 0; ${extra} c[0].apertos.push('mana1'); })()`);
+  const ve = () => m.evaluate(() => { const l = jogo.scene.getScene('luta'); const [a, b] = l.lutadoras; return { cena: jogo.scene.isActive('cinema'), barra: a.barra, vida: +b.vida.toFixed(1), estado: b.estado, lerda: b.lerda, x: [Math.round(a.x), Math.round(b.x)] }; });
+  const confere = (nome, ok, veio) => { if (!ok) erros.push(`${nome}: ${JSON.stringify(veio)}`); };
+  const tela = async (larg = 640) => { const b = await m.evaluate(() => { window.tempo += 0.01; jogo.step(window.tempo, 0.01); return jogo.canvas.toDataURL('image/png'); }); return sharp(Buffer.from(b.split(',')[1], 'base64')).resize(larg).png().toBuffer(); };
+  const grade = async (nome, fotos) => { const meta = await sharp(fotos[0]).metadata(); await sharp({ create: { width: 640 * 3, height: meta.height * Math.ceil(fotos.length / 3), channels: 3, background: '#000' } }).composite(fotos.map((input, i) => ({ input, left: (i % 3) * 640, top: Math.floor(i / 3) * meta.height }))).png().toFile(`capturas/${nome}.png`); };
+
+  await arma('b.x = 520; a.x = -500;'); await passo(70); let v = await ve(); confere('errar o cha devia gastar 25', !v.cena && v.barra === 75, v);
+  await arma('a.barra = 40;'); await passo(40); v = await ve(); confere('sem meia barra nao sai', !v.cena && v.barra === 40, v);
+  await arma('a.barra = 60;');
+  let n = 0;
+  while (!(await ve()).cena && n++ < 40) await passo(1);
+  v = await ve(); confere('com 60 de mana o cha abre a cena e sobra 10', v.cena && Math.abs(v.barra - 10) < 0.01, v);
+  const fotos = [];
+  let q = 0;
+  for (const em of [12, 35, 60, 70, 95, 120, 130, 160, 180, 192, 212, 233, 245, 268, 305]) { await passo(em - q); q = em; fotos.push(await tela()); if (em === 305) await sharp(await tela(1500)).toFile('capturas/28-medo.png'); }
+  await grade('27-cha-cena', fotos);
+  while ((await ve()).cena && q < 700) { await passo(1); q++; }
+  await passo(2); v = await ve(); confere('volta abracada nos joelhos e tira 18', v.estado === 'viagem' && v.vida === 82 && v.x[1] - v.x[0] > 350, v);
+  const volta = [];
+  let k = 0;
+  for (const em of [22, 50, 72, 100, 112, 140]) { await passo(em - k); k = em; volta.push(await tela()); }
+  await grade('29-cha-volta', volta);
+  console.log(`cha: ${(q / 60).toFixed(1)} s de cena + ${(96 / 60).toFixed(1)} s nos joelhos =`, ((q + 96) / 60).toFixed(1), 's');
+  v = await ve(); confere('levanta lerda', v.estado === 'livre' && v.lerda > 100, v);
+  // Lerda de verdade: anda menos e o soco demora o dobro.
+  const mede = (lerda) => m.evaluate((lerda) => {
+    const l = jogo.scene.getScene('luta'); const [a, b] = l.lutadoras; const c = l.controles.comandos[1];
+    const roda = () => { window.tempo += 16.6667; jogo.step(window.tempo, 16.6667); };
+    a.x = -500; b.x = 100; b.vx = 0; b.lerda = lerda; c.andar = 1;
+    for (let i = 0; i < 30; i++) roda();
+    const andou = Math.round(b.x - 100); c.andar = 0; c.apertos.push('soco');
+    let soco = 0; roda(); while (b.estado === 'golpe' && soco < 100) { roda(); soco++; }
+    return { andou, soco };
+  }, lerda);
+  const lenta = await mede(180);
+  const normal = await mede(0);
+  console.log('lerda', JSON.stringify(lenta), 'normal', JSON.stringify(normal));
+  confere('lerda anda menos e soca mais devagar', lenta.andou < normal.andou * 0.55 && lenta.soco >= normal.soco * 1.8, { lenta, normal });
+  await m.evaluate(() => { jogo.scene.getScene('luta').lutadoras[1].lerda = 180; }); await passo(181); v = await ve(); confere('passa em 3 segundos', v.lerda === 0, v);
+  await arma('b.vida = 10;'); await passo(40);
+  await m.evaluate(() => jogo.scene.getScene('cinema').children.list.find((o) => o.text === 'PULAR >').emit('pointerup'));
+  await passo(150); v = await ve(); confere('nocaute pelo cha', v.vida === 0 && v.estado === 'caida', v);
+  await m.close();
+
+  // Quem nao tem medo cadastrado encara o espelho; toque de verdade no botao azul.
+  const t = await abre(844, 390, 2, true);
+  await espera(1500);
+  await foto(t, '30-botoes-mana');
+  await t.evaluate(() => { const [a, b] = jogo.scene.getScene('luta').lutadoras; a.x = -150; b.x = 150; });
+  const [x, y] = await t.evaluate(() => { const b = jogo.scene.getScene('luta').controles.botoes.find((b) => b.tecla === 'mana1'); const q = jogo.canvas.getBoundingClientRect(); return [q.left + (b.x / jogo.scale.width) * q.width, q.top + (b.y / jogo.scale.height) * q.height]; });
+  await t.touchscreen.tap(x, y);
+  await espera(900);
+  if (!(await t.evaluate(() => jogo.scene.isActive('cinema')))) erros.push('tocar no botao do cha nao abriu a cena');
+  await t.evaluate(() => jogo.scene.getScene('cinema').acaba());
+  for (const quem of ['matilda', 'leo']) {
+    await t.evaluate((quem) => {
+      const l = jogo.scene.getScene('luta'); const [a, b] = l.lutadoras;
+      l.scene.launch('cinema', { id: 'o-cha', eu: a.p, ela: quem === 'leo' ? { ...b.p, id: 'leo', nome: 'LEO', olhar: undefined, rosto: undefined } : a.p, fim: () => {} });
+      l.scene.bringToTop('cinema');
+    }, quem);
+    await t.waitForFunction("jogo.scene.isActive('cinema')");
+    await espera(2450); await foto(t, `31-olhar-${quem}`);
+    await espera(2150); await foto(t, `31-medo-${quem}`);
+    await espera(1500);
+  }
+}
+
+if (parte === 'telas') {
+const pe = await nav.newPage();
+await pe.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+await pe.goto(url);
+await espera(1500);
+await foto(pe, '11-em-pe');
+await pe.setViewport({ width: 844, height: 390, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+await espera(800);
+await foto(pe, '12-virou');
+await pe.close();
+
+const pc = await abre(1440, 810, 1, false);
+await espera(1200);
+const xs = await estado(pc);
+await pc.keyboard.down('ArrowRight');
+await espera(400);
+await pc.keyboard.up('ArrowRight');
+await pc.keyboard.press('KeyF');
+await espera(130);
+await foto(pc, '13-pc');
+const depois = await estado(pc);
+console.log('teclado:', JSON.stringify(xs), JSON.stringify(depois));
+if (depois[0].x <= xs[0].x) erros.push('a seta nao andou com a jogadora 1');
+if (depois[1].x < xs[1].x) erros.push('a parceira andou sozinha no modo parada');
+await pc.close();
+
+// Caminho de verdade: toca na carta da Velha, joga com ela, muda o modo e volta para a escolha.
+const s = await nav.newPage();
+s.on('pageerror', (e) => erros.push(String(e)));
+await s.setViewport({ width: 844, height: 390, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+await s.goto(url);
+await s.waitForFunction('window.jogo?.scene.isActive("selecao")', { timeout: 15000 });
+await espera(500);
+await foto(s, '21-selecao');
+const toca = async (cena, acha) => {
+  const [x, y] = await s.evaluate((cena, acha) => {
+    const o = jogo.scene.getScene(cena).children.list.find((o) => (o.text ?? '').startsWith(acha) || o.list?.some((f) => f.text === acha));
+    const b = o.getBounds(), q = jogo.canvas.getBoundingClientRect();
+    return [q.left + (b.centerX / jogo.scale.width) * q.width, q.top + (b.centerY / jogo.scale.height) * q.height];
+  }, cena, acha);
+  await s.touchscreen.tap(x, y);
+  await espera(300);
+};
+await toca('selecao', 'A VELHA');
+await s.waitForFunction('jogo.scene.isActive("placar")', { timeout: 5000 });
+await espera(1200);
+const quem = await s.evaluate(() => jogo.scene.getScene('luta').lutadoras.map((l) => l.p.id).join());
+if (quem !== 'velha,matilda') erros.push('escolhi a Velha e veio ' + quem);
+await toca('placar', 'ELA:');
+if ((await s.evaluate(() => jogo.scene.getScene('luta').treino.modo)) !== 'defende') erros.push('o botao ELA nao mudou o modo');
+await foto(s, '22-velha-treina');
+await toca('placar', '< TROCAR');
+if (!(await s.evaluate(() => jogo.scene.isActive('selecao') && !jogo.scene.isActive('luta') && !jogo.scene.isActive('placar')))) erros.push('TROCAR nao voltou para a escolha');
+await toca('selecao', 'MATILDA');
+await espera(1200);
+await toca('placar', 'ESPERA:');
+await foto(s, '23-matilda-treina');
+console.log('selecao:', quem, '-> trocou para', await s.evaluate(() => jogo.scene.getScene('luta').lutadoras[0].p.id));
+}
+console.log(`[${parte}] erros:`, erros.length ? [...new Set(erros)].join('\n') : 'nenhum');
+await nav.close();
+await servidor.close();
+process.exit(erros.length ? 1 : 0);

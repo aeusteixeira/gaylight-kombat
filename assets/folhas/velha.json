@@ -1,0 +1,10 @@
+{
+  "poses": ["parada", "soco", "chute", "especial", "vitoria", "defesa", "apanha", "caida", "poder"],
+  "semEfeito": ["soco", "defesa", "poder"],
+  "caixas": {
+    "efeito_especial": [350, 800, 635, 935],
+    "efeito_arremesso": [665, 795, 855, 955],
+    "efeito_soco": [880, 780, 1125, 955],
+    "efeito_barraca": [1130, 720, 1520, 1005]
+  }
+}
