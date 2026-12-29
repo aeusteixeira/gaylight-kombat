@@ -16,7 +16,7 @@ export interface Pagina {
 export const HISTORIA: Pagina[] = [
   {
     imagem: 'historia/reuniao', zoom: [1.02, 1.12],
-    texto: 'UM BELO DIA, DEPOIS DE MUITO ESFORÇO, OS AMIGOS DEAD BY GAYLIGHT SE REUNIRAM EM SP. TODOS ESTAVAM LÁ. ATÉ GAMERONA.',
+    texto: 'UM BELO DIA, DEPOIS DE MUITO ESFORÇO, OS AMIGOS DEAD BY GAYLIGHT SE REUNIRAM EM SP. TODOS ESTAVAM LÁ. ATÉ A LÉO, A GAMERONA.',
   },
   {
     imagem: 'matilda/fogueira', zoom: [1.02, 1.12], som: 'fogo',

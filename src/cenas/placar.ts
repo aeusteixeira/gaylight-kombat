@@ -194,6 +194,13 @@ export class Placar extends Scene {
       bloco(0x150a1e, -3.4, -8, 6.8, 7); bloco(0x150a1e, -2, -2, 4, 6.4);
       bloco(0xff4d6d, -2.6, -7.2, 5.2, 1.5); bloco(0xffd23f, -2.6, -5.7, 5.2, 1.4); bloco(0x4aa8ff, -2.6, -4.3, 5.2, 1.5);
       bloco(0xcfd6e6, -2.6, -2.6, 5.2, 0.9); bloco(0x5a5470, -1.2, -1.4, 2.4, 5); bloco(0x8f88a8, -1.2, -1.4, 0.8, 5);
+    } else if (tipo === 'lixeira') {
+      bloco(0x150a1e, -5.6, -7.4, 11.2, 3); bloco(0x150a1e, -1.8, -8.6, 3.6, 2); bloco(0xcfd6e6, -4.8, -6.6, 9.6, 1.4);
+      bloco(0x150a1e, -4.8, -4.2, 9.6, 9.6); for (const s of [-4, -1.1, 1.8]) { bloco(0xff7a2a, s, -4.2, 2.2, 8.8); bloco(0xffb06a, s, -4.2, 0.7, 8.8); }
+    } else if (tipo === 'trem') {
+      bloco(0x150a1e, -5.6, -8.4, 11.2, 12.6); bloco(0xcfd6e6, -4.8, -7.6, 9.6, 11); bloco(0x2a5bd7, -4.8, -1.4, 9.6, 2.2);
+      bloco(0x150a1e, -4, -6.4, 8, 4.2); bloco(0x8ff0ff, -3.4, -5.8, 3, 3); bloco(0x8ff0ff, 0.4, -5.8, 3, 3);
+      bloco(0xffd23f, -4, 1.4, 1.8, 1.4); bloco(0xffd23f, 2.2, 1.4, 1.8, 1.4); bloco(0x150a1e, -4.4, 4, 2.4, 1.4); bloco(0x150a1e, 2, 4, 2.4, 1.4);
     } else {
       // Carimbo: cabo, base e a tinta pingando.
       bloco(0x150a1e, -2.6, -8, 5.2, 6); bloco(0x150a1e, -5.8, -2.6, 11.6, 5.4);

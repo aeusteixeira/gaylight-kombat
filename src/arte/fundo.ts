@@ -1,7 +1,7 @@
 import type { GameObjects, Scene } from 'phaser';
 import { carregaImagem, chaveDe } from '../cenas/cinema';
 import { CENARIOS, type Cenario, type IdDoCenario } from '../config/cenarios';
-import { toca } from '../som/som';
+import { COMPASSO, toca } from '../som/som';
 import { BOTECO, criaBoteco, criaFregues } from './boteco';
 
 const PISO = 508; // onde a parede encontra o chao, igual em todos
@@ -22,6 +22,9 @@ export class Fundo {
   private brasa: Emissor | null = null;
   private chuva: Emissor | null = null;
   private clarao: GameObjects.Rectangle | null = null;
+  private graus: { n: number; numero: GameObjects.Text; onde: GameObjects.Text } | null = null;
+  private grito: GameObjects.Text | null = null;
+  private compasso = -1;
   private susto = 0;
   private antes = 0;
 
@@ -56,6 +59,7 @@ export class Fundo {
     if (this.c.vivo === 'mata') this.mata();
     if (this.c.vivo === 'bandejao') this.bandejao();
     if (this.c.vivo === 'camarim') this.camarim();
+    if (this.c.vivo === 'calcadao') this.calcadao((BOTECO.largura * cena.textures.get(chave).getSourceImage().height) / cena.textures.get(chave).getSourceImage().width);
   }
 
   private criaMiudos() {
@@ -64,6 +68,7 @@ export class Fundo {
     g.fillStyle(0xffffff, 0.16).fillCircle(24, 24, 24).fillStyle(0xffffff, 0.3).fillCircle(24, 24, 14).fillStyle(0xffffff, 1).fillCircle(24, 24, 6).generateTexture('luzinha', 48, 48);
     g.clear().fillStyle(0xf6efdc).fillRect(0, 0, 20, 26).fillStyle(0xa79d8c).fillRect(4, 5, 12, 2).fillRect(4, 10, 12, 2).fillRect(4, 15, 8, 2).generateTexture('panfleto', 20, 26);
     g.clear().fillStyle(0xffffff, 0.1).fillCircle(24, 24, 24).fillStyle(0xffffff, 0.12).fillCircle(24, 24, 15).generateTexture('vapor', 48, 48);
+    g.clear().fillStyle(0xffffff).fillEllipse(16, 18, 28, 34).fillTriangle(12, 38, 20, 38, 16, 33).fillStyle(0xd8d8e8).fillRect(15, 38, 2, 22).generateTexture('balao', 32, 60);
     g.destroy();
   }
 
@@ -92,19 +97,53 @@ export class Fundo {
     this.chuva = this.cena.add.particles(0, -30, 'faisca', { x: { min: -800, max: 800 }, tint: ARCO_IRIS, emitting: false, gravityY: 90, lifespan: 2800, speedY: { min: 90, max: 240 }, speedX: { min: -30, max: 30 }, scale: { min: 0.5, max: 1.1 }, rotate: { start: 0, end: 360 }, maxAliveParticles: 70 }).setDepth(2);
   }
 
+  /** Sol de rachar, loja com funk na porta e termometro no arco; golpe forte solta balao, esquenta e faz o locutor gritar. */
+  private calcadao(altura: number) {
+    const y = (f: number) => PISO + (f - this.c.piso!) * altura;
+    for (const l of this.c.lojas!) this.letra((l.x - 0.5) * BOTECO.largura, y(l.y), l.tam, l.nome, l.cor);
+    this.termometro(0, y(0.375));
+    this.chuva = this.cena.add.particles(0, 560, 'balao', { x: { min: -800, max: 800 }, tint: ARCO_IRIS, emitting: false, gravityY: -40, lifespan: 4200, speedY: { min: -230, max: -120 }, speedX: { min: -30, max: 30 }, scale: { min: 0.8, max: 1.3 }, maxAliveParticles: 40 }).setDepth(1);
+    this.grito = this.letra(0, y(0.375) + 66, 19, '', '#ffffff').setStroke('#1a0c24', 8).setDepth(2);
+  }
+
+  private letra(x: number, y: number, tam: number, s: string, cor: string) {
+    return this.cena.add.text(x, y, s, { fontFamily: '"Press Start 2P"', fontSize: tam, color: cor }).setOrigin(0.5);
+  }
+
+  /** Termometro de rua, pendurado no primeiro arco. */
+  private termometro(x: number, y: number) {
+    this.cena.add.rectangle(x, y, 176, 74, 0x0b0713).setStrokeStyle(5, 0xe9edf5);
+    this.graus = { n: 43, numero: this.letra(x, y - 10, 32, '43°', '#ff6a3a'), onde: this.letra(x, y + 22, 11, 'NA SOMBRA', '#ff6a3a') };
+  }
+
   /** Chamado a cada desenho. animo: 1 logo depois de um golpe forte, caindo ate 0. */
   passo(animo: number, k: number) {
     if (animo > this.antes + 0.15) { // so sobe quando alguem leva um golpe forte
       this.susto = 1;
       this.brasa?.explode(16);
       this.chuva?.explode(this.c.vivo === 'camarim' ? 34 : 12);
+      if (this.grito) {
+        const falas = this.c.locutor!;
+        this.grito.setText(falas[Math.floor(Math.random() * falas.length)]).setAlpha(1);
+        this.gente[1].pulo = 1;
+      }
+      if (this.graus && this.graus.n < 50) {
+        this.graus.numero.setText(`${++this.graus.n}°`);
+        if (this.graus.n === 50) this.graus.onde.setText('NO VENTILADOR');
+      }
     }
     this.antes = animo;
     this.susto *= 0.95 ** k;
+    if (this.grito && this.grito.alpha > 0) this.grito.setAlpha(Math.max(0, this.grito.alpha - (this.grito.alpha > 0.5 ? 0.005 : 0.03) * k));
     const t = this.cena.time.now / 1000;
+    if (this.c.vivo === 'calcadao') {
+      const c = Math.floor((t * 1000) / COMPASSO);
+      if (c !== this.compasso) toca('baile');
+      this.compasso = c;
+    }
     this.gente.forEach((g, i) => {
       g.pulo *= 0.96 ** k;
-      g.img.y = this.c.plateia.y - Math.abs(Math.sin(t * 9 + i)) * 26 * Math.max(animo, g.pulo) + Math.sin(t * 2 + i * 2) * 2;
+      g.img.y = this.c.plateia.y - Math.abs(Math.sin(t * 9 + i)) * 26 * Math.max(animo, g.pulo, this.c.vivo === 'calcadao' ? 0.12 : 0) + Math.sin(t * 2 + i * 2) * 2;
     });
     const n = this.luzes.length;
     this.luzes.forEach((l, i) => {

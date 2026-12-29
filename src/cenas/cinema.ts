@@ -165,7 +165,7 @@ export class Cinema extends Scene {
     this.texto.setText(p.texto ?? '').setFontSize(p.textoEm?.tam ?? ((p.texto?.length ?? 0) > 20 ? 34 : 46));
     this.titulo.setText(p.titulo ?? '');
     for (const c of p.camadas) {
-      const quantas = c.tipo === 'tunel' ? 26 : c.tipo === 'folhas' ? 16 : c.tipo === 'mandala' || c.tipo === 'medo' ? 2 : c.tipo === 'planta' ? 4 : c.tipo === 'copos' ? COPOS.length : ['broto', 'textao', 'pauta', 'relogio'].includes(c.tipo) ? 0 : 1;
+      const quantas = c.tipo === 'tunel' ? 26 : c.tipo === 'folhas' ? 16 : c.tipo === 'mandala' || c.tipo === 'medo' ? 2 : c.tipo === 'planta' ? 4 : c.tipo === 'copos' ? COPOS.length : ['broto', 'textao', 'pauta', 'relogio', 'menu', 'barra'].includes(c.tipo) ? 0 : 1;
       const pecas: GameObjects.Image[] = [];
       for (let i = 0; i < quantas; i++) {
         const img = this.criaPeca(c, i);
@@ -174,7 +174,7 @@ export class Cinema extends Scene {
       this.palco.add(pecas);
       const viva: Cinema['vivas'][number] = { c, pecas, sorte: pecas.map(() => Math.random()) };
       if (c.tipo === 'mandala') viva.matiz = pecas[0]?.preFX?.addColorMatrix();
-      if (['olhar', 'broto', 'planta', 'pauta', 'relogio', 'carimbo'].includes(c.tipo)) this.palco.add((viva.tinta = this.add.graphics()));
+      if (['olhar', 'broto', 'planta', 'pauta', 'relogio', 'carimbo', 'apaga', 'barra'].includes(c.tipo)) this.palco.add((viva.tinta = this.add.graphics()));
       const placa = c.tipo === 'medo' ? medoDe(this.pedido.ela.id).placa : undefined;
       if (placa) this.palco.add((viva.placa = this.add.text(0, 0, placa.linhas.join('\n'), { fontFamily: FONTE, fontSize: '40px', color: placa.cor, align: 'center', lineSpacing: 14 }).setOrigin(0.5)));
       const letra = (texto: string, tam: number, cor: string) => {
@@ -189,6 +189,7 @@ export class Cinema extends Scene {
       }
       if (c.tipo === 'textao') viva.placa = letra('', 40, '#fff1d6').setStroke('#7a1f6a', 10).setLineSpacing(16);
       if (c.tipo === 'objeto' && c.placaEm) viva.placa = letra((c.linhas ?? []).join('\n'), 30, '#2a1020').setOrigin(0.5).setAlign('center').setLineSpacing(8);
+      if (c.tipo === 'menu') viva.placa = letra('', c.conta ? 64 : 30, c.conta ? '#ff6a3a' : '#ffffff').setOrigin(0.5).setStroke(c.conta ? '#1a0608' : '#0a1a4a', c.conta ? 16 : 10);
       if (c.tipo === 'relogio') viva.placa = letra('', 64, '#ff5a4a').setOrigin(0.5);
       if (c.tipo === 'carimbo') {
         viva.placa = letra(c.linhas?.[0] ?? '', 58, '#2a5bd7').setOrigin(0.5).setStroke('#fff1d6', 12);
@@ -219,6 +220,7 @@ export class Cinema extends Scene {
       return this.recorte(c.pose ?? 'parada');
     }
     if (c.tipo === 'folhas') return this.add.image(0, 0, 'folha');
+    if (c.tipo === 'apaga') return this.recorte('apanha');
     if (c.tipo === 'copos') {
       const copo = chaveDe(`objetos/copo${i % 3 ? 2 : 1}`);
       return this.textures.exists(copo) ? this.add.image(0, 0, copo).setOrigin(0.5, 1) : null;
@@ -355,6 +357,43 @@ export class Cinema extends Scene {
     tinta.clear().fillStyle(0x150a1e).fillRect(x - 192, y - 62, 384, 124).fillStyle(0x5a3a28).fillRect(x - 184, y - 54, 368, 108).fillStyle(0x1a0608).fillRect(x - 172, y - 42, 344, 84);
   }
 
+  /** Barra de segurar do trem, bem onde a cara dela esta espremida. */
+  private pintaBarra(g: GameObjects.Graphics) {
+    const cara = this.vivas.find((o) => o.c.tipo === 'adversaria')?.pecas[0];
+    if (!cara) return;
+    const [x, h] = [cara.x - cara.displayWidth * 0.37 - 22, this.scale.height];
+    g.clear().fillStyle(0x24161c).fillRect(x - 17, 0, 42, h).fillStyle(0x9aa3b5).fillRect(x - 11, 0, 30, h).fillStyle(0xe9edf5).fillRect(x - 6, 0, 8, h).fillStyle(0x6a7288).fillRect(x + 12, 0, 7, h);
+  }
+
+  /** Menu de videogame: titulo e opcoes, com a seta indecisa entre duas respostas iguais. Com `contador`, a porcentagem. */
+  private pintaMenu({ c, placa }: Cinema['vivas'][number], a: number, x: number, y: number) {
+    if (!placa) return;
+    const [titulo = '', ...opcoes] = c.linhas ?? [];
+    const vez = a > 0.85 ? opcoes.length - 1 : Math.floor(this.t / 330) % Math.max(1, opcoes.length);
+    const texto = c.contador ? c.contador.replace('#', String(Math.round((c.conta?.[0] ?? 0) + ((c.conta?.[1] ?? 99) - (c.conta?.[0] ?? 0)) * Math.min(1, a * 1.25)))) : [titulo, '', ...opcoes.map((o, i) => `${i === vez ? '>' : ' '} ${o}`)].join('\n');
+    if (texto !== placa.text) placa.setText(texto);
+    placa.setPosition(x, y);
+  }
+
+  /** Some de cima para baixo, em quadradinhos: metade e ela, metade e sangue. */
+  private pintaApaga({ pecas, tinta }: Cinema['vivas'][number], a: number, x: number, y: number, k: number) {
+    const [img] = pecas;
+    if (!img || !tinta) return;
+    const [W, H] = [img.frame.width, img.frame.height];
+    const foi = Math.min(1, a / 0.8);
+    img.setScale(-k, k).setPosition(x, y).setCrop(0, H * foi, W, H * (1 - foi));
+    const [topo, larg, u] = [y - img.originY * H * k, W * k * 0.6, Math.max(6, 11 * k)];
+    tinta.clear().fillStyle(0x8e0a20).fillRect(x - larg * 0.6 * foi, y - u, larg * 1.2 * foi, u * 1.6);
+    for (let i = 0; i < 170; i++) {
+      const n = i / 170;
+      const vida = (foi - n) / 0.3;
+      if (vida <= 0 || vida >= 1) continue;
+      const lado = ((i * 37) % 100) / 100 - 0.5;
+      const by = Math.min(y - u, topo + n * H * k + (vida * vida * 1.5 - vida * 0.7) * H * k * 0.6);
+      tinta.fillStyle([0xc8102e, 0xe8203c, 0x8e0a20, 0xc8102e, 0x4de3ff][i % 5], 1 - vida * 0.5).fillRect(x + lado * larg * (1 + vida * 1.6), by, u, u);
+    }
+  }
+
   /** Uma linha nova de cada vez, empurrando as de cima. Encostado na esquerda. */
   private pintaTextao({ c, placa }: Cinema['vivas'][number], a: number, x: number, tam: number) {
     if (!placa) return;
@@ -424,6 +463,12 @@ export class Cinema extends Scene {
       if (c.tipo === 'broto') this.pintaBroto(viva.tinta!, a);
       if (c.tipo === 'pauta') this.pintaPauta(viva, a, v(c.x, 0.5) * w);
       if (c.tipo === 'relogio') this.pintaRelogio(viva, a, v(c.x, 0.5) * w, v(c.y, 0.24) * h);
+      if (c.tipo === 'barra') this.pintaBarra(viva.tinta!);
+      if (c.tipo === 'menu') this.pintaMenu(viva, a, v(c.x, 0.5) * w, v(c.y, 0.5) * h);
+      if (c.tipo === 'apaga') {
+        this.pintaApaga(viva, a, v(c.x, 0.5) * w, v(c.y, 0.8) * h, (v(c.zoom, 0.4) * h) / 340);
+        continue;
+      }
       if (c.tipo === 'textao') this.pintaTextao(viva, a, v(c.x, 0.05) * w, v(c.zoom, 1, a));
       if (c.tipo === 'carimbo') {
         this.pintaCarimbo(viva, a, v(c.x, 0.5) * w, v(c.y, 0.84) * h);

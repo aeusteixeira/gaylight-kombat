@@ -2,7 +2,7 @@ import { AEREO, BARRA, COMBATE, COMBO, FLUIDEZ, PAREDE, TONTA, VIAGEM } from '..
 import type { Acao, Botao, Especial, Golpe, GolpeDeMana, Personagem } from '../config/personagens';
 import type { Comando } from './controles';
 
-export type Estado = 'livre' | 'golpe' | 'especial' | 'pulo' | 'aereo' | 'corre' | 'presa' | 'mana' | 'tonta' | 'viagem' | 'bebada' | 'carimbada' | 'surda' | 'zonza' | 'entrada' | 'defesa' | 'apanha' | 'caida' | 'vitoria';
+export type Estado = 'livre' | 'golpe' | 'especial' | 'pulo' | 'aereo' | 'corre' | 'presa' | 'mana' | 'tonta' | 'viagem' | 'bebada' | 'carimbada' | 'surda' | 'torrada' | 'zonza' | 'entrada' | 'defesa' | 'apanha' | 'caida' | 'vitoria';
 export type Resultado = 'acerto' | 'defendido' | 'final';
 
 /** Regras de uma lutadora. Nao sabe nada de imagem: quem desenha e o Boneco. */
@@ -85,7 +85,7 @@ export class Lutadora {
 
   /** Ninguem encosta nela agora: ja caiu ou ainda esta voltando de uma cena. */
   get fora() {
-    return ['caida', 'tonta', 'viagem', 'bebada', 'carimbada', 'surda'].includes(this.estado);
+    return ['caida', 'tonta', 'viagem', 'bebada', 'carimbada', 'surda', 'torrada'].includes(this.estado);
   }
 
   erraMana() {

@@ -7,7 +7,7 @@ import type { Som } from '../som/som';
 export type Botao = 'soco' | 'chute';
 /** Tudo que se aperta. esp1, esp2 e esp3 sao os golpes especiais, na ordem da lista da personagem. */
 export type Acao = Botao | 'pulo' | 'correE' | 'correD' | 'esp1' | 'esp2' | 'esp3' | 'mana1' | 'mana2';
-export type Material = 'folha' | 'cachaca' | 'glitter';
+export type Material = 'folha' | 'cachaca' | 'glitter' | 'pixel';
 
 export interface Golpe {
   dano: number;
@@ -19,22 +19,24 @@ export interface Golpe {
   empurrao: number; // o quanto joga a adversaria para tras
   pausa: number; // congelada do impacto: o "peso" do golpe
   travado: number; // quanto tempo a adversaria fica sentindo
+  sangra?: number; // gotas a mais, alem das do golpe forte
 }
 
 interface EspecialBase {
   nome: string; // o que aparece no botao
   efeito: string; // nome da folha do efeito: <efeito>.png
-  pose: 'especial' | 'vitoria' | 'conjura';
+  pose: 'especial' | 'vitoria' | 'conjura' | 'navalha';
   impacto: number; // quadro da pose em que o golpe sai, contando do 0
   preparo: number;
   retorno: number;
   recarga: number; // espera ate poder usar de novo
   naoRepete?: boolean; // so volta depois de usar outro golpe
-  som: 'sopro' | 'maraca' | 'raiz' | 'arremesso' | 'megafone' | 'cadeiras' | 'papel';
-  fala?: string; // o que ela grita ao soltar
+  som: 'sopro' | 'maraca' | 'raiz' | 'arremesso' | 'megafone' | 'cadeiras' | 'papel' | 'tiro' | 'trava' | 'corte';
+  fala?: string | string[]; // o que ela grita ao soltar; com varias, sorteia
 }
 export type Especial = EspecialBase & (
-  /** gira: voltas por quadro. dura: quadros ate sumir (sem isto, atravessa a tela). fumaca: deixa rastro. */
+  /** altura baixa corre rente ao chao.
+   *  gira: voltas por quadro. dura: quadros ate sumir (sem isto, atravessa a tela). fumaca: deixa rastro. */
   | { tipo: 'projetil'; velocidade: number; golpe: Golpe; gira?: number; dura?: number; fumaca?: boolean; altura?: number; tamanho?: number }
   | { tipo: 'cura'; cura: number; duracao: number }
   /** presa e escapou: o que a outra grita. resposta: o que ela diz com a outra presa.
@@ -50,9 +52,10 @@ export interface GolpeDeMana {
   pose: 'especial' | 'conjura' | 'vitoria';
   quadros: [number, number, number];
   /** Volta da cena: espirra e cai; abracada nos joelhos e depois com os controles lentos; bebada, com os
-   *  controles trocados; esmagada pelo carimbo, tonta e cai; ou surda, respondendo HA? e cai. */
-  depois: 'espirra' | 'viaja' | 'inverte' | 'carimba' | 'surda';
-  icone: 'olho' | 'xicara' | 'copo' | 'carimbo' | 'microfone'; // desenho do botao
+   *  controles trocados; esmagada pelo carimbo (ou pelo caminhao: amassa), tonta e cai; surda, respondendo HA? e cai;
+   *  ou cai do ceu tostada, soltando fumaca. */
+  depois: 'espirra' | 'viaja' | 'inverte' | 'carimba' | 'surda' | 'amassa' | 'torra';
+  icone: 'olho' | 'xicara' | 'copo' | 'carimbo' | 'microfone' | 'lixeira' | 'trem'; // desenho do botao
   som?: Som; // ao avancar; sem isto, maraca
   falas?: { ela: string; eu: string };
   errou: string[];
@@ -92,10 +95,14 @@ export interface Personagem {
   mana?: GolpeDeMana[];
   /** Cena de finalizacao, quando a outra fica zonza sem vida. */
   fatality?: IdDaCena;
-  /** Desce flutuando no comeco da luta e fala isto. */
+  /** O que ela deixa no lugar da outra depois da fatality. Sem isto, o vaso. */
+  lembranca?: 'lixeira';
+  /** Fala isto ao entrar. Desce flutuando; com `joga`, ja esta la, de olho no videogame. */
   entrada?: string;
-  /** Solta de vez em quando, quando leva ou acerta golpe forte: [ela, resposta da outra]. */
-  tiradas?: { leva: [string, string?][]; acerta: [string, string?][] };
+  joga?: boolean;
+  /** Solta de vez em quando, quando leva ou acerta golpe forte: [ela, resposta da outra, ela de novo].
+   *  PIIII toca a censura. bichinho: aparece tapando os olhos quando a frase acaba em reticencias. */
+  tiradas?: { leva: [string, string?, string?][]; acerta: [string, string?, string?][]; bichinho?: string };
   /** O que fala quando ganha, e quem vem comemorar (assets/cenas/bichos/<nome>.png). */
   vitoria?: { fala: string; bichos?: string };
 }
@@ -213,7 +220,9 @@ export const PERSONAGENS = {
     // Duplo sentido so nas entrelinhas: a frase e inocente, quem completa e quem ouviu (docs/LORE.md).
     tiradas: {
       leva: [['UI! QUER DIZER, AI!'], ['HMMM...', 'HMMM O QUÊ?'], ['VAMOS PROBLEMATIZAR ISSO?'], ['NOSSA, NEM ME CHAMOU PRA JANTAR.']],
-      acerta: [['EU NÃO FALEI NADA.', 'MAS PENSOU!'], ['VOCÊ QUE LEVOU PRA ESSE LADO.', 'QUE LADO?!'], ['CALMA, É SÓ O LEQUE.', 'AH... O LEQUE.'], ['GOSTOU? É PILATES.']],
+      acerta: [['EU NÃO FALEI NADA.', 'MAS PENSOU!'], ['VOCÊ QUE LEVOU PRA ESSE LADO.', 'QUE LADO?!'], ['CALMA, É SÓ O LEQUE.', 'AH... O LEQUE.'], ['GOSTOU? É PILATES.'],
+        ['ADORO UMA PIIII BEM QUENTINHA.', 'QUÊ?!', 'SOPA, GENTE. SOPA.'], ['ME EMPRESTA SUA PIIII?', 'MINHA O QUÊ?!', 'FURADEIRA!'], ['VOCÊ NEM SABE ONDE EU...', 'NÃO QUERO SABER!', 'ESTACIONEI.']],
+      bichinho: 'objetos/bichinho',
     },
     nariz: { x: 62, y: 250 },
     silhueta: {},
@@ -241,5 +250,62 @@ export const PERSONAGENS = {
         preparo: 14, ativo: 14, retorno: 26, alcance: 170, avanco: 17, dano: 32,
       },
     ],
+  },
+  leo: {
+    id: 'leo',
+    nome: 'LÉO',
+    altura: 345,
+    largura: 122,
+    vida: 100,
+    velocidade: 6.6,
+    flutua: 0,
+    balanco: 0.02,
+    material: 'pixel',
+    cor: 0xff7ab8,
+    tiradas: {
+      leva: [['ISSO FOI LAG!', 'FOI NADA!'], ['SUA PIRANHA!', 'APRENDI CONTIGO!'], ['BATE FRACO, VAGABUNDA!'], ['SEU LIXO!', 'BOM DIA PRA VOCÊ TAMBÉM!'], ['MEU CONTROLE TÁ RUIM!'], ['CUIDADO COM MEU BALDE!', 'MAS TÁ VAZIO!', 'TÁ HÁ TRÊS DIAS!']],
+      acerta: [['LIXO!'], ['VAGABUNDA!', 'EU TRABALHO!', 'NÃO PARECE!'], ['PIRANHA!', 'COM ORGULHO!'], ['PROSTITUTA!', 'QUEM TE CONTOU?'], ['LEVANTA, VAGABUNDA!', 'TÔ DESCANSANDO!'], ['TE AMO, LIXO!', 'TAMBÉM, PIRANHA!'], ['DESINSTALA, LIXO!', 'EU MORO AQUI!'], ['VAI NO MODO FÁCIL!', 'TEM MODO FÁCIL?'], ['ESFRIA A CABEÇA!', 'COM QUE ÁGUA?'], ['TÁ SUANDO POR QUÊ?', 'TÁ 43 GRAUS!', 'E É DE NOITE!']],
+    },
+    nariz: { x: 50, y: 262 },
+    silhueta: {},
+    soco: { dano: 5, preparo: 3, ativo: 3, retorno: 10, alcance: 215, avanco: 12, empurrao: 9, pausa: 4, travado: 17 },
+    socoFinal: { dano: 10, preparo: 6, retorno: 22, avanco: 16, empurrao: 24, pausa: 9, travado: 23 },
+    chute: { dano: 10, preparo: 8, ativo: 4, retorno: 19, alcance: 245, avanco: 11, empurrao: 21, pausa: 7, travado: 24 },
+    especiais: [
+      {
+        nome: '38', tipo: 'projetil', efeito: 'tiro', pose: 'especial', impacto: 3, som: 'tiro', fala: ['PERDEU, PIRANHA!', 'PERDEU, LIXO!', 'TOMA, VAGABUNDA!'],
+        preparo: 20, retorno: 22, recarga: 210, velocidade: 34, altura: 252, tamanho: 0.42,
+        golpe: { dano: 9, preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, empurrao: 16, pausa: 9, travado: 24, sangra: 10 },
+      },
+      {
+        nome: 'TRAVOU', tipo: 'prisao', efeito: 'trava', pose: 'conjura', impacto: 2, som: 'trava', fala: ['TRAVOU, FOI?', 'TRAVOU, PIRANHA?'],
+        preparo: 17, retorno: 16, recarga: 400, naoRepete: true, prende: 85, tamanho: 1.1,
+        presa: ['CARREGANDO...', 'CAIU A INTERNET!', 'TÔ EM 1%!', 'NÃO SALVEI!'], escapou: ['AQUI É FIBRA!', 'PING BAIXO!', 'TÔ NO CABO!'],
+        resposta: 'É A TUA INTERNET, LIXO.',
+      },
+      {
+        // So de perto: a lamina some depois de um palmo.
+        nome: 'NAVALHA', tipo: 'projetil', efeito: 'corte', pose: 'navalha', impacto: 3, som: 'corte', fala: ['TAVA NA LÍNGUA!', 'VEM, PIRANHA!'],
+        preparo: 18, retorno: 18, recarga: 230, velocidade: 14, dura: 8, altura: 225, tamanho: 0.8,
+        golpe: { dano: 12, preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, empurrao: 15, pausa: 10, travado: 27, sangra: 22 },
+      },
+    ],
+    mana: [
+      {
+        nome: 'LIXO!', cena: 'lixo', custo: 50, pose: 'conjura', quadros: [1, 2, 0], depois: 'amassa', icone: 'lixeira', som: 'arremesso',
+        falas: { ela: 'EU SOU RECICLÁVEL!', eu: 'NEM ISSO.' }, errou: ['VOLTA AQUI, VAGABUNDA!', 'O CAMINHÃO PASSOU!'],
+        preparo: 13, ativo: 14, retorno: 26, alcance: 170, avanco: 19, dano: 22,
+      },
+      {
+        nome: 'JAPERI', cena: 'ramal-japeri', custo: 100, pose: 'conjura', quadros: [1, 2, 0], depois: 'torra', icone: 'trem', som: 'buzina',
+        falas: { ela: 'TEM ÁGUA?', eu: 'SÓ QUINTA, PIRANHA.' }, errou: ['PERDEU O TREM!', 'O PRÓXIMO É EM 40 MIN!'],
+        preparo: 14, ativo: 14, retorno: 26, alcance: 170, avanco: 18, dano: 34,
+      },
+    ],
+    fatality: 'apagar-lixo',
+    lembranca: 'lixeira',
+    entrada: 'PERAÍ, NÃO DÁ PRA PAUSAR.',
+    joga: true,
+    vitoria: { fala: 'EU NEM QUERIA BRIGAR. ERA O CALOR.' },
   },
 } satisfies Record<string, Personagem>;

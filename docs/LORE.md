@@ -8,11 +8,13 @@ Jogo de luta 2D, estilo fliperama anos 90, sobre um grupo de amigos de WhatsApp 
 - As personagens são tratadas no FEMININO ("ela", "a Velha", "a Léo"), como o grupo fala.
 - Drama de novela, seriedade de Mortal Kombat e motivo idiota. Quanto mais sério o narrador, mais engraçado.
 - Português do Brasil falado, com gíria. Falas curtas.
-- Proibido: sexo explícito, sangue, piada com corpo, doença ou preconceito, nomes reais e histórias da vida pessoal. A piada é sempre a personalidade.
+- Pode ter sangue: de desenho, em quadradinhos, exagerado como fliperama antigo. Nada de tripa nem ferida realista, porque a graça continua sendo o motivo idiota. Regulagem em `SANGUE`, no `src/config/ajustes.ts`.
+- Arma também pode, em tom de faroeste de desenho (o 38 da Léo).
+- Proibido: sexo explícito, piada com corpo, doença ou preconceito, nomes reais e histórias da vida pessoal. A piada é sempre a personalidade.
 - A espiritualidade da Matilda é tratada com respeito: a graça está na reação das outras, nunca no sagrado.
 
 ## A HISTÓRIA
-Um belo dia, os amigos Dead by Gaylight se reuniram, depois de muito esforço, em SP. Todos estavam lá, até Gamerona. Matilda, a anta, estava muito animada e decidiu fazer uma surpresa: preparou uma cerimônia de ayahuasca para todos, com uma erva que ela mesma cultivou! Após muita relutância da Velha e da Pepe, o grupo cedeu e participou do ritual. Foi quando tudo deu errado!
+Um belo dia, os amigos Dead by Gaylight se reuniram, depois de muito esforço, em SP. Todos estavam lá, até a Léo, a Gamerona. Matilda, a anta, estava muito animada e decidiu fazer uma surpresa: preparou uma cerimônia de ayahuasca para todos, com uma erva que ela mesma cultivou! Após muita relutância da Velha e da Pepe, o grupo cedeu e participou do ritual. Foi quando tudo deu errado!
 
 Das raízes das ervas e do cachimbo, um portal interdimensional espiritual se abriu e transportou os viados para um mundo de lutas, onde terão que enfrentar uns aos outros e suas variantes se quiserem retornar às suas vidas comuns.
 
@@ -97,18 +99,26 @@ Sombra enorme com dois risquinhos azuis no lugar dos olhos. Nasceu de todas as m
 - Versões: 1. BOAZINHA (abraço que esmaga). 2. ANJO (asas, luz, bênção que dói). 3. SURTOU (toda a raiva engolida em anos; mesma voz doce, olho tremendo).
 
 ### LÉO
-- Quem é: a funkeira barraqueira. Não começa briga, só termina, e começa também.
-- Visual: juliet, corrente, unha enorme, caixa de som no ombro.
-- Luta: agressiva e barulhenta. Empurra, pressiona, não deixa respirar.
-- Quer ser admin para: liberar áudio no volume máximo.
-- Ponto fraco: se irrita e gasta a energia gritando.
-- Medo: baile lotado, paredão queimado, música de elevador.
-- Falas: "Segura minha bolsa!" / "Repete na minha cara!" / "Chama a síndica!"
-- Versões: 1. BARRAQUEIRA (grito, bolsada, chinelada). 2. DO BAILE (passinho, grave que treme o chão). 3. SÍNDICA (multa, interfone, regulamento do condomínio).
+- Quem é: a GAMERONA (é a mesma pessoa da história). Viciada em videogame, chama todo mundo de "lixo" com o maior carinho do mundo. Cria de Nova Iguaçu e do funk carioca. Não começa briga, só termina, e começa também.
+- Visual: rosto cheio, risadão, óculos redondos fininhos, cabelo escuro ondulado, barba curta, grandona e forte. Se veste NORMAL: camiseta rosa com um monstrinho roxo inventado, jeans, tênis branco e relógio digital. Nada de fantasia de funkeira (rádio, juliet, corrente, bolsa e unha foram descartados).
+- Luta: provoca, atira de longe e corta de perto.
+- Quer ser admin para: apagar todo mundo que joga mal.
+- Ponto fraco: se a internet cai, ela cai junto.
+- Medo: controle sem bateria, caixa d'água vazia, atualização de 90 GB.
+- Falas: "Lixo!" / "Desinstala!" / "Repete na minha cara!" / "Peraí, não dá pra pausar."
+- De onde vem a graça: o vício em jogo, o "lixo", o calor absurdo (43 graus de madrugada, na sombra) e a água que nunca chega. Balde vazio é patrimônio. A piada é o perrengue e o jeito dela de resolver, nunca o lugar nem quem mora lá.
+- Vocabulário: "lixo", "vagabunda", "piranha" e "prostituta" são o jeito dela de dizer "te amo". Só entre amigas: a outra sempre responde à altura, e nunca é sobre corpo nem ofensa de verdade.
+- Unhão de acrigel vermelho, bem comprido, com uma pedrinha no anelar, em todas as imagens.
+- Mora em casa: nada de síndica, vaga ou condomínio.
+- Som: tamborzão feito por nós. Nada de música, letra, nome ou imagem de artista de verdade. O videogame também não tem marca.
+- Especiais: 1. 38 (saca das costas e atira: "Perdeu, piranha!"). 2. TRAVOU (a outra congela na bolinha de carregando: "É a tua internet, lixo."). 3. NAVALHA (navalha de barbeiro, cabo preto, sem marca: tira de baixo da língua, abre e corta com ela na mão, com sangue).
+- Mana: 1. LIXO! (ela grita e o caminhão de lixo vem buscar a outra). 2. RAMAL JAPERI (o trem lotado e sem ar-condicionado até Nova Iguaçu, o termômetro subindo de 43 a 58, "Next station: Nova Iguaçu", e o vulcão da cidade acorda de tanto calor; a outra volta vermelha de sol, soltando vapor (nunca escurecer a pele de ninguém como piada): "Tem água?" / "Só quinta, piranha." O Bonde das Gameronas foi descartado: ele não gostou).
+- Fatality: APAGAR LIXO (menu "Sim / Claro que sim"; a outra some em quadradinhos e vai parar na lixeira). Entrada: está jogando e nem olha, "Peraí, não dá pra pausar." Vitória: "Eu nem queria brigar. Era o calor."
+- Versões: 1. GAMERONA (pronta). 2. DO BAILE (passinho, grave que treme o chão). 3. a decidir (a SÍNDICA foi descartada).
 
 ## RIVALIDADES E FALAS DE ENTRADA
 - Matilda x Velha: "Larga esse cigarro." / "Larga essa fumaça você."
-- Papareli x Léo: "Tá me encarando por quê?" / "Porque você tá na minha vaga."
+- Papareli x Léo: "Tá me encarando por quê?" / "Porque você tá na frente da minha TV, lixo."
 - Pepe x Velha: "Você é um meme de 1987." / "E você é uma nota de rodapé."
 - Soriri x qualquer uma: "Desculpa por isso." / "Pelo quê?" / "Já já você vê."
 - Papareli x Velha: "Companheira, sua fala foi problemática." / "Companheira, se inscreve e espera a sua vez."
@@ -116,8 +126,8 @@ Sombra enorme com dois risquinhos azuis no lugar dos olhos. Nasceu de todas as m
 - Personagem contra ela mesma: "Eu sou a original."
 
 ## CENÁRIOS
-Prontos: bar, terreiro na mata, bandejão e camarim. Cada um tem plateia que pula e reage aos golpes fortes (folhas e fogueira; panfletos e luz falhando; lâmpadas e chuva de glitter). Escolhidos depois da personagem, com a casa dela já marcada.
-Terreiro na mata à noite (Matilda), bandejão da federal (Velha), camarim de espelhos (Papareli), quarto gamer com pilhas de coleção (Pepe), piquenique bonito demais (Soriri), baile com paredão (Léo), e a conversa do grupo com mensagens passando ao fundo (chefe final).
+Prontos: bar, terreiro na mata, bandejão, camarim e calçadão de Nova Iguaçu. Cada um tem plateia que pula e reage aos golpes fortes (folhas e fogueira; panfletos e luz falhando; lâmpadas e chuva de glitter; no calçadão, balões, funk na porta da loja, o locutor gritando promoção e um termômetro que sobe a cada golpe forte, de 43 a 50). As lojas do calçadão são inventadas: nada de marca real. Escolhidos depois da personagem, com a casa dela já marcada.
+Terreiro na mata à noite (Matilda), bandejão da federal (Velha), camarim de espelhos (Papareli), quarto gamer com pilhas de coleção (Pepe), piquenique bonito demais (Soriri), calçadão de Nova Iguaçu (Léo; o baile do paredão foi trocado a pedido), e a conversa do grupo com mensagens passando ao fundo (chefe final).
 
 ## NARRADOR
 Voz grave e solene. "ACABA COM ELA!", "FATALITY", "HUMILHAÇÃO", "PRINTOU, POSTOU", "ADMINISTRADORA... MATILDA!"

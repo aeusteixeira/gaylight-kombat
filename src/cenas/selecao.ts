@@ -37,7 +37,7 @@ export class Selecao extends Scene {
     this.cartas = [];
     this.lugares = [];
     this.foco = Math.max(0, IDS.indexOf(this.registry.get('eu') as Id));
-    this.aperta = Math.min(1, (w - 20) / (IDS.length * 440)); // todas as cartas cabem na tela
+    this.aperta = Math.min(1, (w - 40) / ((IDS.length - 1) * 460 + 430)); // todas as cartas cabem na tela
     this.add.image(w / 2, BOTECO.topo, 'boteco').setOrigin(0.5, 0);
     this.add.rectangle(w / 2, h / 2, w, h, 0x150a1e, 0.72);
     this.add.text(w / 2, 62, this.quem ? 'ONDE VAI SER O BARRACO?' : 'QUEM VAI PRO TAPA?', { fontFamily: FONTE, fontSize: '40px', color: '#ffd23f', stroke: '#d81e5b', strokeThickness: 12 }).setOrigin(0.5);
@@ -117,7 +117,7 @@ export class Selecao extends Scene {
       else img.setDisplaySize(380, 214);
       const faixa = this.add.rectangle(0, 86, 380, 42, 0x150a1e, 0.8);
       const nome = this.add.text(0, 87, CENARIOS[f].nome, { ...estilo, fontSize: '16px', strokeThickness: 4 }).setOrigin(0.5);
-      const g = this.add.container(w / 2 - 5 + (i % 2) * 400, 262 + Math.floor(i / 2) * 246, [img, faixa, nome, borda]).setSize(380, 214).setInteractive();
+      const g = this.add.container(w / 2 + 25 + (i % 2) * 335, 215 + Math.floor(i / 2) * 187, [img, faixa, nome, borda]).setSize(380, 214).setInteractive();
       if (casaDe(quem) === f) g.add(this.add.text(-180, -96, 'CASA DELA', { ...estilo, fontSize: '14px', color: '#ffd23f', strokeThickness: 6 }));
       g.on('pointerover', () => {
         this.foco = i;
@@ -128,8 +128,8 @@ export class Selecao extends Scene {
     });
     this.pintaLugares(quem);
     this.input.keyboard?.on('keydown', (e: KeyboardEvent) => {
-      if (['ArrowLeft', 'KeyA', 'ArrowRight', 'KeyD'].includes(e.code)) this.foco ^= 1;
-      else if (['ArrowUp', 'KeyW', 'ArrowDown', 'KeyS'].includes(e.code)) this.foco ^= 2;
+      const passo = ({ ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1, ArrowUp: -2, KeyW: -2, ArrowDown: 2, KeyS: 2 } as Record<string, number>)[e.code];
+      if (passo) this.foco = Math.min(FUNDOS.length - 1, Math.max(0, this.foco + passo));
       else if (['Enter', 'Space', 'KeyF'].includes(e.code)) return this.escolhe(quem, FUNDOS[this.foco]);
       else if (['Escape', 'Backspace'].includes(e.code)) return this.marca(null);
       this.pintaLugares(quem);
@@ -141,7 +141,7 @@ export class Selecao extends Scene {
       const eu = i === this.foco;
       l.borda.clear().lineStyle(eu ? 9 : 4, eu ? 0xffd23f : PERSONAGENS[quem].cor, eu ? 1 : 0.6).strokeRect(-190, -107, 380, 214);
       l.img.setTint(eu ? 0xffffff : 0x8d84a0);
-      l.g.setScale(eu ? 1.03 : 0.97);
+      l.g.setScale(eu ? 0.84 : 0.79);
     });
   }
 

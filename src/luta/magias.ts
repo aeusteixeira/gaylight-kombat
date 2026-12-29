@@ -5,7 +5,7 @@ import { imagemDoEfeito } from '../arte/folhas';
 import type { Lutadora } from './lutadora';
 
 type Imagem = GameObjects.Image;
-interface Voo { de: Lutadora; em: Lutadora; g: Golpe; img: Imagem; id: string; x: number; antes: number; lado: 1 | -1; v: number; y: number; t: number; fim: number; gira: number; tamanho: number; dura: number; fumaca: boolean }
+interface Voo { de: Lutadora; em: Lutadora; g: Golpe; img: Imagem; id: string; x: number; antes: number; lado: 1 | -1; v: number; y: number; t: number; fim: number; gira: number; tamanho: number; dura: number; fumaca: boolean; acertou: boolean }
 interface Raiz { de: Lutadora; em: Lutadora; e: Especial; img: Imagem; id: string; t: number; pegou: boolean; fim: number }
 interface Nuvem { de: Lutadora; bolas: Imagem[]; id: string; t: number; fim: number }
 
@@ -41,7 +41,7 @@ export class Magias {
     const { id } = de.p;
     if (e.tipo === 'projetil') {
       const x = de.x + de.lado * 150;
-      this.voos.push({ de, em, g: e.golpe, img: this.nova(id, `${e.efeito}1`, 18), id: `${id}/${e.efeito}`, x, antes: x, lado: de.lado, v: e.velocidade, y: CHAO - (e.altura ?? 262), t: 0, fim: 0, gira: e.gira ?? 0, tamanho: e.tamanho ?? 1, dura: e.dura ?? Infinity, fumaca: !!e.fumaca });
+      this.voos.push({ de, em, g: e.golpe, img: this.nova(id, `${e.efeito}1`, 18), id: `${id}/${e.efeito}`, x, antes: x, lado: de.lado, v: e.velocidade, y: CHAO - (e.altura ?? 262), t: 0, fim: 0, gira: e.gira ?? 0, tamanho: e.tamanho ?? 1, dura: e.dura ?? Infinity, fumaca: !!e.fumaca, acertou: false });
     } else if (e.tipo === 'cura') {
       de.cura = { resta: e.duracao, porQuadro: e.cura / e.duracao };
       this.nuvens.push({ de, id: `${id}/${e.efeito}`, t: 0, fim: 0, bolas: [0, 1, 2, 3, 4, 5].map(() => this.nova(id, `${e.efeito}1`, 13)) });
@@ -66,11 +66,12 @@ export class Magias {
       }
       v.x += v.lado * v.v;
       if (v.fumaca && v.t % 3 === 0) this.avisa.rastro(v.x - v.lado * 110, v.y + (Math.random() - 0.5) * 70);
-      if (!v.em.fora && Math.abs(v.em.x - v.x) < v.em.p.largura + 40) {
+      if (!v.acertou && !v.em.fora && Math.abs(v.em.x - v.x) < v.em.p.largura + 40) {
+        v.acertou = true;
         v.fim = 1;
         v.img.setDepth(9); // passa por ela e se desfaz atras: a careta aparece
         this.avisa.acerta(v.de, v.em, v.g, v.em.x - v.lado * v.em.p.largura * 0.4, v.y, v.lado);
-      } else if (Math.abs(v.x) > PAREDE + 260 || v.t >= v.dura) v.fim = 1;
+      } else if (Math.abs(v.x) > PAREDE + 260 || v.t >= v.dura || v.t > 240) v.fim = 1;
     }
     for (const r of this.raizes) {
       r.t++;

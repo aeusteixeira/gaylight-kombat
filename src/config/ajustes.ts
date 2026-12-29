@@ -47,6 +47,7 @@ export const VIAGEM = { dura: 96, falaEla: 6, falaEu: 50, lerda: 180, ritmo: 0.5
 export const BEBADA = { dura: 84, falaEla: 6, falaEu: 46, invertida: 180 };
 
 /** Depois da Assembleia Permanente: esmagada, desamassa, fica tonta e cai. */
+export const TORRADA = { alto: 760, ela: 62, eu: 104, cai: 150 }; // cai do ceu, fumega, pede agua e desaba
 export const SURDA = { ela: 8, eu: 44, denovo: 82, cai: 118, dura: 260 }; // dura: quadros ate as orelhas voltarem
 export const CARIMBADA = { solta: 44, cai: 100 };
 
@@ -54,7 +55,7 @@ export const CARIMBADA = { solta: 44, cai: 100 };
 export const ZONZA = 330;
 
 /** Entrada flutuando, em quadros: desce, abre um olho, fala, e a outra chega andando. */
-export const ENTRADA = { desce: 95, olho: 108, fala: 126, fecha: 212, outra: 132, fim: 236, alto: 640 };
+export const ENTRADA = { desce: 95, olho: 108, fala: 126, vez: 78, fecha: 212, outra: 132, fim: 236, alto: 640 };
 
 export const IMPACTO = {
   tremorFraco: 5,
@@ -63,6 +64,9 @@ export const IMPACTO = {
   lentidaoFinal: 0.18, // velocidade do jogo no ultimo golpe
   duracaoFinal: 1300, // ms
 };
+
+/** Sangue de desenho, em quadradinhos. Para um jogo sem sangue, zere tudo. */
+export const SANGUE = { forte: 9, final: 45, poca: 1 };
 
 export const GRITOS = {
   fraco: ['PÁ!', 'TÓIN!', 'PLAF!', 'TOMA!'],

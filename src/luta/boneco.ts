@@ -262,6 +262,16 @@ export class Boneco {
       this.giro.alvo = Math.sin(l.t * 0.13) * 0.24;
       this.dx.alvo = Math.sin(l.t * 0.13 - 0.7) * 34;
       [forca, freio] = [0.12, 0.8];
+    } else if (l.estado === 'torrada') {
+      // Vem de cabeca para baixo, estatela e fica fumegando.
+      this.mostra('apanha', l.y > 0 ? 1 : this.lista('apanha').length > 2 ? 2 : 0);
+      this.giro.alvo = l.y > 0 ? 2.6 : Math.sin(l.t * 0.14) * 0.13;
+      if (l.y > 0) this.giro.tranco(2.6);
+      else if (l.yAntes > 0) {
+        this.giro.tranco(0);
+        this.sx.tranco(1.6);
+        this.sy.tranco(0.3);
+      }
     } else if (l.estado === 'surda') {
       // Inclina a cabeca para o lado, tentando ouvir.
       this.mostra('apanha', this.lista('apanha').length > 2 ? 2 : 0);
@@ -278,6 +288,10 @@ export class Boneco {
         if (l.t === CARIMBADA.solta) this.vy = 9;
         [forca, freio] = [0.5, 0.6];
       } else this.giro.alvo = Math.sin(l.t * 0.22) * 0.2;
+    } else if (l.estado === 'entrada' && l.p.joga) {
+      // Joga sem tirar o olho do controle; na fala, reclama.
+      this.mostra('entrada', l.t < ENTRADA.fala ? [0, 1, 0, 2][Math.floor(l.t / 14) % 4] : 3);
+      this.giro.alvo = l.t < ENTRADA.fala ? Math.sin(l.t * 0.11) * 0.05 : 0;
     } else if (l.estado === 'entrada') {
       // Desce de olhos fechados, abre um so, e debocha.
       this.mostra('entrada', l.t < ENTRADA.olho ? 0 : l.t < ENTRADA.fecha ? 1 : 2);
@@ -468,6 +482,7 @@ export class Boneco {
     this.corpo.setOrigin(0.5 - q.ox / q.w, 0.5 - q.oy / q.h);
     this.corpo.setPosition(x, y).setScale(sx * l.lado, sy).setRotation(giro * l.lado);
     if (this.branco > 0) this.corpo.setTintFill(0xffffff);
+    else if (l.estado === 'torrada') this.corpo.setTint(0xffa08a); // insolacao: vermelha de sol, nunca mais escura
     else this.corpo.clearTint();
     const s = Math.max(0.5, 1 - altura / 420) * (caida ? 1.7 : 1);
     this.sombra.setPosition(x, CHAO + 4).setScale(1.6 * s, 1.3 * s).setAlpha(s);

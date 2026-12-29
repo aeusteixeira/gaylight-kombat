@@ -64,7 +64,22 @@ function ruido(filtro: BiquadFilterType, de: number, ate: number, dur: number, v
   n.stop(t + dur);
 }
 
+/** Um compasso de tamborzao (1840 ms, 16 passos): bumbo, atabaque e chimbal. */
+export const COMPASSO = 1840;
+function tamborzao(v: number) {
+  const p = COMPASSO / 16000;
+  for (const i of [0, 4, 7, 10]) tom(i ? 135 : 160, 42, 0.24, v, 'sine', i * p);
+  for (const [i, n] of [[3, 330], [6, 330], [8, 250], [11, 330], [12, 250], [14, 390]]) {
+    tom(n, n * 0.62, 0.11, v * 0.55, 'triangle', i * p);
+    ruido('bandpass', 1900, 900, 0.07, v * 0.45, i * p);
+  }
+  for (let i = 2; i < 16; i += 4) ruido('highpass', 7000, 6000, 0.04, v * 0.2, i * p);
+}
+
 const SONS = {
+  tamborzao: () => tamborzao(1),
+  /** O mesmo, baixinho, saindo das caixas do cenario durante a luta. */
+  baile: () => tamborzao(0.2),
   vento: () => ruido('bandpass', 700, 2600, 0.1, 0.3),
   soco: () => {
     ruido('lowpass', 5000, 500, 0.09, 1);
@@ -139,6 +154,59 @@ const SONS = {
   passinhos: () => {
     for (let i = 0; i < 10; i++) tom(i % 2 ? 520 : 400, 220, 0.05, 0.35, 'square', i * 0.17);
   },
+  grave: () => {
+    tom(150, 38, 0.34, 1, 'sine');
+    tom(90, 40, 0.2, 0.35, 'square');
+    ruido('highpass', 6000, 4000, 0.05, 0.25, 0.23);
+  },
+  buzina: () => {
+    for (const e of [0, 0.34]) for (const n of [311, 370, 466]) tom(n, n * 0.985, e ? 0.5 : 0.24, 0.24, 'sawtooth', e);
+  },
+  sinal: () => {
+    // Ding-dong de anuncio de estacao.
+    for (const [i, n] of [784, 659, 523].entries()) tom(n, n * 0.995, 0.5, 0.34, 'sine', i * 0.24);
+  },
+  trilhos: () => {
+    for (const e of [0, 0.13, 0.62, 0.75, 1.24, 1.37]) {
+      tom(150, 70, 0.08, 0.7, 'square', e);
+      ruido('bandpass', 1800, 700, 0.06, 0.6, e);
+    }
+    ruido('lowpass', 420, 300, 1.5, 0.35);
+  },
+  vulcao: () => {
+    tom(70, 26, 1.7, 1.5);
+    ruido('lowpass', 2600, 120, 1.7, 1.5);
+    for (const e of [0.3, 0.62, 0.95]) ruido('bandpass', 700, 240, 0.25, 0.9, e);
+  },
+  tiro: () => {
+    ruido('lowpass', 9000, 260, 0.22, 1.5);
+    tom(260, 38, 0.2, 1.2, 'square');
+    ruido('bandpass', 1400, 500, 0.5, 0.3, 0.12); // eco
+  },
+  corte: () => {
+    ruido('highpass', 3500, 9000, 0.09, 0.8);
+    tom(2600, 4200, 0.13, 0.22, 'triangle');
+    ruido('bandpass', 900, 300, 0.12, 0.6, 0.08);
+  },
+  trava: () => {
+    // O mesmo pedacinho repetindo, como jogo engasgado.
+    for (let i = 0; i < 6; i++) tom(440, 415, 0.045, 0.35, 'square', i * 0.07);
+    tom(300, 90, 0.3, 0.35, 'square', 0.44);
+  },
+  menu: () => {
+    tom(660, 660, 0.05, 0.3, 'square');
+    tom(990, 990, 0.09, 0.3, 'square', 0.06);
+  },
+  apaga: () => {
+    for (let i = 0; i < 14; i++) tom(1300 - i * 85, 1200 - i * 85, 0.05, 0.28, 'square', i * 0.09);
+    ruido('lowpass', 2400, 200, 1.3, 0.4);
+  },
+  caminhao: () => {
+    tom(64, 52, 1.1, 0.7, 'sawtooth');
+    ruido('lowpass', 500, 260, 1.1, 0.6);
+    for (const e of [0, 0.42, 0.84]) tom(1150, 1150, 0.2, 0.22, 'square', e); // marcha a re
+  },
+  pii: () => tom(1000, 1000, 0.42, 0.3, 'sine', 0.2),
   arremesso: () => {
     for (const e of [0, 0.09, 0.18]) ruido('bandpass', 600, 2200, 0.08, 0.6, e);
   },

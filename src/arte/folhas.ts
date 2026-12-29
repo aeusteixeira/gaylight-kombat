@@ -2,7 +2,7 @@ import type { Scene } from 'phaser';
 import type { Personagem } from '../config/personagens';
 import { criaSilhueta } from './silhueta';
 
-export type Pose = 'parada' | 'andar' | 'soco' | 'chute' | 'especial' | 'defesa' | 'apanha' | 'caida' | 'vitoria' | 'conjura' | 'abalada' | 'entrada';
+export type Pose = 'parada' | 'andar' | 'soco' | 'chute' | 'especial' | 'defesa' | 'apanha' | 'caida' | 'vitoria' | 'conjura' | 'abalada' | 'entrada' | 'navalha';
 export type Camada = 'corpo' | 'efeito' | 'detalhe';
 /** Recorte no atlas. ox/oy vao da base do corpo ate o centro do recorte. */
 export interface Quadro { x: number; y: number; w: number; h: number; ox: number; oy: number }
