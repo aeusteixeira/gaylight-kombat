@@ -237,7 +237,7 @@ export class Cinema extends Scene {
         const img = this.add.image(0, 0, chave, 'cara0');
         return c.noPonto ? img.setOrigin(ela.rosto.x, ela.rosto.y) : img;
       }
-      return this.recorte(c.pose ?? 'parada');
+      return this.recorte(c.pose ?? 'parada', c.propria ? this.pedido.eu : ela);
     }
     if (c.tipo === 'folhas') return this.add.image(0, 0, 'folha');
     if (c.tipo === 'apaga') return this.recorte('apanha');
@@ -250,10 +250,10 @@ export class Cinema extends Scene {
   }
 
   /** Ela na propria folha, com a origem nos pes. */
-  private recorte(pose: Pose) {
-    const { ela } = this.pedido;
+  private recorte(pose: Pose, ela = this.pedido.ela, n = 0) {
     const folha = preparaFolha(this, ela);
-    const nome = quadrosDaPose(folha, pose)[0];
+    const lista = quadrosDaPose(folha, pose);
+    const nome = lista[n % lista.length];
     const q = folha.quadros[nome];
     return this.add.image(0, 0, ela.id, nome).setOrigin(0.5 - q.ox / q.w, 0.5 - q.oy / q.h);
   }
@@ -619,7 +619,7 @@ export class Cinema extends Scene {
           img.setPosition(f.x + (c.noPonto[0] - 0.5) * f.displayWidth + falta * (c.x?.[0] ?? 0) * w, f.y + (c.noPonto[1] - 0.5) * f.displayHeight + Math.sin(this.t * 0.09) * susto * 5);
         } else if (c.tipo === 'adversaria') {
           const k = (v(c.zoom, 1) * h) / 340;
-          img.setScale(-k, k); // a folha olha para a direita: vira para encarar
+          img.setScale(c.propria ? k : -k, k); // a folha olha para a direita: vira para encarar
           const fundo = this.vivas.find((o) => o.c.tipo === 'imagem')?.pecas[0];
           const { nariz } = this.pedido.ela;
           if (c.noPonto && fundo) {
@@ -627,6 +627,19 @@ export class Cinema extends Scene {
             const py = fundo.y + (c.noPonto[1] - 0.5) * fundo.displayHeight + v(c.y, 0) * h;
             img.setPosition(px + nariz.x * k, py + nariz.y * k);
           } else img.setPosition(x, y);
+          if (c.danca) {
+            const vez = Math.floor(this.t / c.danca);
+            const p = (this.t / c.danca) % 1;
+            const dona = c.propria ? this.pedido.eu : this.pedido.ela;
+            const folha = preparaFolha(this, dona);
+            const lista = quadrosDaPose(folha, c.pose ?? 'parada');
+            const q = folha.quadros[lista[vez % lista.length]];
+            img.setFrame(lista[vez % lista.length]).setOrigin(0.5 - q.ox / q.w, 0.5 - q.oy / q.h);
+            const lado = lista.length > 1 ? (c.propria ? 1 : -1) : vez % 2 ? 1 : -1;
+            const amassa = Math.max(0, 1 - p / 0.25) * 0.08;
+            const s = k * Math.max(1, dona.altura / 340); // lado a lado, a mais alta continua mais alta
+            img.setScale(s * lado * (1 + amassa), s * (1 - amassa)).setPosition(x, y - Math.sin(p * Math.PI) * h * 0.045).setRotation((vez % 2 ? 1 : -1) * 0.05);
+          }
           if (c.amassaEm !== undefined && a >= c.amassaEm) img.setScale(-k * 1.45, k * 0.3);
         } else if (c.tipo === 'folhas') {
           // Cada folha tem sua profundidade: as grandes passam mais rapido que as do fundo.

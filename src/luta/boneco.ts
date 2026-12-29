@@ -284,7 +284,10 @@ export class Boneco {
       } else if (l.t > e.preparo + e.retorno * 0.6) this.mostra(e.pose, n - 1);
     } else if (l.estado === 'mana' && l.mana) {
       const m = l.mana;
-      if (l.t < m.preparo) {
+      if (l.esperando) {
+        this.mostra(m.pose, m.quadros[1]);
+        this.sy.alvo = 1 + Math.sin(l.t * 0.3) * 0.02;
+      } else if (l.t < m.preparo) {
         this.mostra(m.pose, (l.t / m.preparo) * m.quadros[0]);
         this.sx.alvo = 0.86;
         this.sy.alvo = 1.08;

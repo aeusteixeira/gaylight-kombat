@@ -58,13 +58,13 @@ export interface GolpeDeMana {
   nome: string;
   custo: number; // a barra vai de 0 a 100: 50 = nivel 1, 100 = nivel 2
   /** Como ela avanca: pose e quadros do preparo, do avanco e do erro. */
-  pose: 'especial' | 'conjura' | 'vitoria';
+  pose: 'especial' | 'conjura' | 'vitoria' | 'danca' | 'ofendida' | 'cartao';
   quadros: [number, number, number];
   /** Volta da cena: espirra e cai; abracada nos joelhos e depois com os controles lentos; bebada, com os
    *  controles trocados; esmagada pelo carimbo (ou pelo caminhao: amassa), tonta e cai; surda, respondendo HA? e cai;
    *  cai do ceu tostada, soltando fumaca; ou de pe e morta de cansaco, com os controles lentos (cansa). */
   depois: 'espirra' | 'viaja' | 'inverte' | 'carimba' | 'surda' | 'amassa' | 'torra' | 'cansa';
-  icone: 'olho' | 'xicara' | 'copo' | 'carimbo' | 'microfone' | 'lixeira' | 'trem' | 'ingresso' | 'conta'; // desenho do botao
+  icone: 'olho' | 'xicara' | 'copo' | 'carimbo' | 'microfone' | 'lixeira' | 'trem' | 'ingresso' | 'conta' | 'carta' | 'bola' | 'balao' | 'sacola'; // desenho do botao
   som?: Som; // ao avancar; sem isto, maraca
   falas?: { ela: string; eu: string };
   selo?: string; // carimba: o que fica escrito nela; sem isto, APROVADO
@@ -75,7 +75,11 @@ export interface GolpeDeMana {
   retorno: number; // se errar
   alcance: number;
   avanco: number;
-  dano: number;
+  dano: number; // no contra-ataque, o minimo
+  /** Nao avanca: fica parada durante `ativo`. Se a outra bater, a cena comeca e o golpe volta em dobro (ate `teto`). */
+  contra?: { teto: number };
+  rouba?: number; // vida que ela ganha quando a cena acaba
+  compra?: number; // quadros em que o proximo golpe da outra ja esta comprado: ela acerta em si mesma
 }
 
 /** Transformacao: barra cheia, uma vez por luta. A cena roda sem precisar acertar, a luz empurra a outra, e por
@@ -132,7 +136,7 @@ export interface Personagem {
   mana?: GolpeDeMana[];
   forma?: Forma;
   /** No lugar da forma: chama a frota de taxis (src/cenas/frota.ts). Barra cheia, uma vez por luta. */
-  frota?: { nome: string; dano: number };
+  frota?: { nome: string; dano: number; cena: IdDaCena };
   /** Cena de finalizacao, quando a outra fica zonza sem vida. */
   fatality?: IdDaCena;
   /** O que ela deixa no lugar da outra depois da fatality (assets/cenas/objetos/<nome>-<adversaria>.png ou <nome>.png).
@@ -449,6 +453,18 @@ export const PERSONAGENS = {
         golpe: { dano: 13, preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, empurrao: 25, pausa: 11, travado: 27 },
       },
     ],
+    mana: [
+      {
+        nome: 'TROCA', cena: 'troca-justa', custo: 50, pose: 'conjura', quadros: [0, 1, 2], depois: 'viaja', icone: 'carta', som: 'papel',
+        falas: { ela: 'ISSO É UMA BATATA?!', eu: 'É RARA, JURO.' }, errou: ['SEM TROCA!', 'JÁ TENHO ESSA!'],
+        preparo: 14, ativo: 14, retorno: 26, alcance: 200, avanco: 16, dano: 18, rouba: 10,
+      },
+      {
+        nome: 'MUSICAL', cena: 'musical-do-colegio', custo: 100, pose: 'danca', quadros: [0, 1, 2], depois: 'cansa', icone: 'bola', som: 'plateia',
+        falas: { ela: 'POR QUE EU SEI A COREOGRAFIA?!', eu: 'TODO MUNDO SABE.' }, errou: ['DESAFINOU!', 'PERDEU O PASSO!'],
+        preparo: 14, ativo: 14, retorno: 26, alcance: 200, avanco: 16, dano: 34,
+      },
+    ],
     forma: {
       tipo: 'gata', nome: 'NIQUI', cena: 'niqui-miau', musica: 'gata', dura: 510, bate: 1.15, leva: 0.7, cura: 8, balde: 4, grito: 'MIAAAU!',
       clarao: { dano: 12, preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, empurrao: 26, pausa: 10, travado: 44 },
@@ -497,7 +513,19 @@ export const PERSONAGENS = {
         golpe: { dano: 13, preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, empurrao: 16, pausa: 10, travado: 27, sangra: 10 },
       },
     ],
-    frota: { nome: '69 TÁXI', dano: 44 },
+    mana: [
+      {
+        nome: 'COMO?!', cena: 'quis-dizer', custo: 50, pose: 'ofendida', quadros: [0, 3, 1], depois: 'amassa', icone: 'balao', som: 'copo',
+        falas: { ela: 'EU SÓ DISSE OI!', eu: 'AH. DESCULPA!' }, errou: ['NINGUÉM FALOU NADA!', 'IMPRESSÃO DELA!'],
+        preparo: 6, ativo: 56, retorno: 16, alcance: 0, avanco: 0, dano: 18, contra: { teto: 30 },
+      },
+      {
+        nome: 'COMPREI', cena: 'comprei', custo: 100, pose: 'cartao', quadros: [0, 1, 2], depois: 'carimba', selo: 'VENDIDO', icone: 'sacola', som: 'papel',
+        falas: { ela: 'EU NÃO TÔ À VENDA!', eu: 'AGORA TÁ. NO DÉBITO.' }, errou: ['CARTÃO RECUSADO!', 'FORA DE ESTOQUE!'],
+        preparo: 14, ativo: 14, retorno: 26, alcance: 175, avanco: 17, dano: 30, compra: 600,
+      },
+    ],
+    frota: { nome: '69 TÁXI', dano: 44, cena: 'frota-69' },
     entrada: 'OI, GENTE! DESCULPA A DEMORA.',
     vitoria: { fala: 'DEIXA QUE MEU PAI PAGA.' },
   },

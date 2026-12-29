@@ -122,6 +122,23 @@ const MUSICAS = {
       if (m) for (const d of [1, 1.008]) tom(m * d * (q === 10 ? 0.8 : 1), m * d, 0.15, 0.06, 'square', t);
     }
   },
+  /** Musical do Colegio: palmas, bola quicando no tempo e um refrao nosso, feliz demais. */
+  musical: () => {
+    const p = 0.125; // meio passo da danca
+    const base = [[262, 330, 392], [220, 262, 330], [175, 220, 262], [196, 247, 294]];
+    const canto = [523, 0, 659, 659, 784, 0, 659, 0, 880, 784, 0, 659, 587, 0, 659, 0];
+    for (let i = 0; i < 52; i++) {
+      const t = i * p;
+      const q = i % 16;
+      const a = base[Math.floor(i / 8) % 4];
+      if (q % 4 === 0) { tom(140, 52, 0.17, 0.8, 'sine', t); ruido('lowpass', 420, 160, 0.06, 0.4, t); }
+      if (q % 4 === 2) { ruido('bandpass', 1700, 1300, 0.08, 0.5, t); ruido('bandpass', 2100, 1500, 0.06, 0.3, t + 0.018); }
+      if (i % 8 === 0) tom(a[0] / 2, a[0] / 2, 0.85, 0.22, 'triangle', t);
+      if (q % 2) for (const n of a) tom(n, n, 0.1, 0.06, 'square', t);
+      if (i >= 12 && canto[q]) for (const d of [1, 1.006]) { tom(canto[q] * d, canto[q] * d, 0.15, 0.08, 'sawtooth', t); }
+      if (i >= 12 && canto[q]) voz(canto[q] / 2, canto[q] / 2, 0.16, 0.07, 'a', t);
+    }
+  },
 };
 export type Musica = keyof typeof MUSICAS;
 /** Quando entra a voz gravada (assets/sons/<nome>-voz.mp3), em segundos. Com ela, o canto sintetizado se cala. */

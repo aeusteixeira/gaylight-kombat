@@ -21,6 +21,10 @@ export interface Camada {
   /** imagem: o que nao pode ser cortado em tela larga. 0 guarda o topo, 1 a base; sem isso, corta igual. */
   foco?: number;
   pose?: Pose; // da adversaria
+  /** adversaria: usa o corpo de quem deu o golpe, virado para a direita. */
+  propria?: boolean;
+  /** adversaria: pula no ritmo (ms por passo) e troca de quadro; quem tem um quadro so vira de lado. */
+  danca?: number;
   /** Centro da camada em fracao da tela: 0.5 e o meio. */
   x?: DeAte;
   y?: DeAte;

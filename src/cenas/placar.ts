@@ -268,6 +268,22 @@ export class Placar extends Scene {
       bloco(0x150a1e, -5.6, -8.4, 11.2, 12.6); bloco(0xcfd6e6, -4.8, -7.6, 9.6, 11); bloco(0x2a5bd7, -4.8, -1.4, 9.6, 2.2);
       bloco(0x150a1e, -4, -6.4, 8, 4.2); bloco(0x8ff0ff, -3.4, -5.8, 3, 3); bloco(0x8ff0ff, 0.4, -5.8, 3, 3);
       bloco(0xffd23f, -4, 1.4, 1.8, 1.4); bloco(0xffd23f, 2.2, 1.4, 1.8, 1.4); bloco(0x150a1e, -4.4, 4, 2.4, 1.4); bloco(0x150a1e, 2, 4, 2.4, 1.4);
+    } else if (tipo === 'carta') {
+      // A rara atras, brilhando; a batata na frente.
+      bloco(0x150a1e, -0.6, -8.4, 7, 10); bloco(0xffd23f, 0.2, -7.6, 5.4, 8.4); bloco(0xfff6c8, 1.6, -5.8, 2.6, 2.6);
+      bloco(0x150a1e, -6, -6.4, 7.6, 10.4); bloco(0xd8cba8, -5.2, -5.6, 6, 8.8); bloco(0x6a8a58, -4.4, -4.6, 4.4, 4.4); bloco(0xa8743a, -3.6, -3.4, 2.8, 2.8); bloco(0x150a1e, -3.2, -2.8, 0.7, 0.8); bloco(0x150a1e, -1.9, -2.8, 0.7, 0.8);
+    } else if (tipo === 'bola') {
+      // Bola de basquete com uma nota musical.
+      icone.fillStyle(0x150a1e).fillCircle(-u, -u * 1.6, u * 5.6).fillStyle(0xff8a2a).fillCircle(-u, -u * 1.6, u * 4.8);
+      bloco(0x7a2f08, -5.6, -2, 9.2, 0.8); bloco(0x7a2f08, -1.4, -6.2, 0.8, 9.2);
+      bloco(0x150a1e, 2, -9, 5.4, 3); bloco(0x150a1e, 2, -9, 2, 8.4); bloco(0xfff6df, 2.6, -8.4, 4.2, 1.6); bloco(0xfff6df, 2.6, -8.4, 0.9, 7); bloco(0x150a1e, 0.2, -3, 3.8, 3.2); bloco(0xfff6df, 0.8, -2.4, 2.7, 2);
+    } else if (tipo === 'balao') {
+      bloco(0x150a1e, -6.4, -8.4, 12.8, 9.6); icone.fillTriangle(-4 * u, u, 0, u, -4.6 * u, 4.4 * u); bloco(0xfff6df, -5.6, -7.6, 11.2, 8);
+      bloco(0xe8203c, -3.6, -6.4, 3.4, 1.3); bloco(0xe8203c, -1.5, -6.4, 1.3, 3); bloco(0xe8203c, -2.6, -3.9, 1.3, 1.6); bloco(0xe8203c, -2.6, -1.6, 1.3, 1.2);
+      bloco(0xe8203c, 2, -6.4, 1.4, 4.1); bloco(0xe8203c, 2, -1.6, 1.4, 1.2);
+    } else if (tipo === 'sacola') {
+      icone.lineStyle(u * 1.1, 0x150a1e).strokeCircle(0, -5.2 * u, 2.6 * u);
+      bloco(0x150a1e, -5.4, -5.2, 10.8, 9); bloco(0xff7ab8, -4.6, -4.4, 9.2, 7.4); bloco(0xffc0dc, -4.6, -4.4, 1.6, 7.4); bloco(0x150a1e, -1.8, -2.6, 5, 3.4); bloco(0xffd23f, -1.2, -1.2, 1.4, 1.2);
     } else {
       // Carimbo: cabo, base e a tinta pingando.
       bloco(0x150a1e, -2.6, -8, 5.2, 6); bloco(0x150a1e, -5.8, -2.6, 11.6, 5.4);
