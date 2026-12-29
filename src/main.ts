@@ -1,5 +1,6 @@
 import { AUTO, Game, Scale } from 'phaser';
 import { TELA } from './config/ajustes';
+import { Abertura } from './cenas/abertura';
 import { Cinema } from './cenas/cinema';
 import { Luta, larguraDaTela } from './cenas/luta';
 import { Placar } from './cenas/placar';
@@ -26,6 +27,8 @@ if (orientacao?.lock && document.documentElement.requestFullscreen) {
 }
 
 const fonte = Promise.race([document.fonts.load('8px "Press Start 2P"', 'AÇÃ'), new Promise((r) => setTimeout(r, 2500))]);
+// Os testes entram direto na escolha; ?teste=abertura comeca pela historia.
+const direto = new URLSearchParams(location.search).get('teste') === '';
 void fonte.catch(() => null).then(() => {
   const jogo = new Game({
     type: AUTO,
@@ -39,10 +42,10 @@ void fonte.catch(() => null).then(() => {
     audio: { noAudio: true },
     disableContextMenu: true,
     banner: false,
-    scene: [Selecao, Luta, Placar, Cinema],
+    scene: direto ? [Selecao, Luta, Placar, Cinema] : [Abertura, Selecao, Luta, Placar, Cinema],
   });
   jogo.events.once('ready', () => {
-    jogo.scene.getScene('selecao').events.once('create', () => document.getElementById('carregando')!.remove());
+    jogo.scene.getScene(direto ? 'selecao' : 'abertura').events.once('create', () => document.getElementById('carregando')!.remove());
   });
   addEventListener('resize', () => {
     const w = largura();

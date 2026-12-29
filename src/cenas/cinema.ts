@@ -9,7 +9,13 @@ import { tocaDe } from '../som/som';
 const FONTE = '"Press Start 2P"';
 const FAIXA = 84; // altura das faixas pretas
 const imagens = import.meta.glob<string>('../gerado/cenas/*.webp', { eager: true, query: '?url', import: 'default' });
-const chaveDe = (imagem: string) => `cena-${imagem.replace('/', '-')}`;
+export const chaveDe = (imagem: string) => `cena-${imagem.replace('/', '-')}`;
+
+/** Pede uma imagem de assets/cenas, se ainda nao estiver carregada. */
+export function carregaImagem(cena: Scene, nome: string) {
+  const url = imagens[`../gerado/cenas/${nome.replace('/', '-')}.webp`];
+  if (url && !cena.textures.exists(chaveDe(nome))) cena.load.image(chaveDe(nome), url);
+}
 
 /** Qual arquivo de assets/cenas a camada usa. As que mudam com a adversaria dependem do id dela. */
 function imagemDa(c: Camada, ela: string): string | undefined {
@@ -33,9 +39,7 @@ function bola(g: GameObjects.Graphics, x: number, y: number, r: number, cor: num
 export function carregaCena(cena: Scene, id: IdDaCena, ela: string) {
   for (const p of CENAS[id].planos as Plano[]) for (const c of p.camadas) {
     const nome = imagemDa(c, ela);
-    if (!nome || cena.textures.exists(chaveDe(nome))) continue;
-    const url = imagens[`../gerado/cenas/${nome.replace('/', '-')}.webp`];
-    if (url) cena.load.image(chaveDe(nome), url);
+    if (nome) carregaImagem(cena, nome);
   }
 }
 

@@ -33,6 +33,7 @@ e tiram a espera dos especiais. Parada, ela recupera a vida sozinha.
 
 - `src/config/personagens.ts`: atributos, golpes e especiais
 - `src/config/cenas/`: cenas dos golpes de mana, um arquivo por cena (imagem, zoom, movimento, tremor, cor, som, texto e duração)
+- `src/config/historia.ts`: páginas da abertura (imagem, texto, movimento e som)
 - `src/config/medos.ts`: o medo de cada personagem na cena do Chá (imagem e texto da placa); sem cadastro, espelho
 - `assets/cenas/medos/`: imagens dos medos, com a placa em branco
 - `assets/cenas/olhares/<personagem>.png`: close dos olhos em branco; a pupila é desenhada por código (`olhar` em personagens.ts)

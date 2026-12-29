@@ -12,11 +12,13 @@ Jogo de luta 2D, estilo fliperama anos 90, sobre um grupo de amigos de WhatsApp 
 - A espiritualidade da Matilda é tratada com respeito: a graça está na reação das outras, nunca no sagrado.
 
 ## A HISTÓRIA
-O grupo sempre teve paz, ou quase. Até a noite em que a ADMINISTRAÇÃO DO GRUPO ficou vaga. O antigo admin saiu sem explicar, deixando só a mensagem "o administrador saiu do grupo".
+Um belo dia, os amigos Dead by Gaylight se reuniram, depois de muito esforço, em SP. Todos estavam lá, até Gamerona. Matilda, a anta, estava muito animada e decidiu fazer uma surpresa: preparou uma cerimônia de ayahuasca para todos, com uma erva que ela mesma cultivou! Após muita relutância da Velha e da Pepe, o grupo cedeu e participou do ritual. Foi quando tudo deu errado!
 
-Pela lei ancestral, quem vencer o torneio vira admin para sempre: muda a foto, troca o nome, fixa mensagem e silencia as inimigas.
+Das raízes das ervas e do cachimbo, um portal interdimensional espiritual se abriu e transportou os viados para um mundo de lutas, onde terão que enfrentar uns aos outros e suas variantes se quiserem retornar às suas vidas comuns.
 
-O torneio acontece na GAYLIGHT, uma dimensão que se abre às 3h da manhã, quando alguém manda "tão acordadas?". Lá, cada personalidade vira poder, e todo rancor de grupo ganha forma física.
+Aparece na abertura do jogo (`src/config/historia.ts`).
+
+> EM ABERTO: esta história substituiu a da administração do grupo. O chefe final, o "Quer ser admin para" de cada uma e o "ADMINISTRADORA..." do narrador ainda são da história antiga e esperam decisão. Não mudar nem usar sem perguntar.
 
 ## CHEFE FINAL: O VISUALIZADO
 Sombra enorme com dois risquinhos azuis no lugar dos olhos. Nasceu de todas as mensagens lidas e nunca respondidas. Não fala, só visualiza.

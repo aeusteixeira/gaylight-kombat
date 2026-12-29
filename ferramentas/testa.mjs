@@ -1,5 +1,5 @@
 // Abre o jogo num celular simulado, joga com toque de verdade e grava capturas em capturas/.
-// Uso: npm run build && npm run testa [toque|golpes|especiais|maximo|cha|telas|fps]   (sem nada: roda tudo, em paralelo)
+// Uso: npm run build && npm run testa [toque|golpes|especiais|maximo|cha|abertura|telas|fps]   (sem nada: roda tudo, em paralelo)
 import puppeteer from 'puppeteer-core';
 import sharp from 'sharp';
 import { spawn } from 'node:child_process';
@@ -10,7 +10,7 @@ mkdirSync('capturas', { recursive: true });
 const parte = process.argv[2];
 if (!parte) {
   const roda = (p) => new Promise((r) => spawn(process.execPath, [process.argv[1], p], { stdio: 'inherit' }).on('exit', r));
-  const saidas = await Promise.all(['toque', 'golpes', 'especiais', 'maximo', 'cha', 'telas'].map(roda));
+  const saidas = await Promise.all(['toque', 'golpes', 'especiais', 'maximo', 'cha', 'abertura', 'telas'].map(roda));
   saidas.push(await roda('fps')); // sozinho, para a medida nao sofrer com os outros
   process.exit(saidas.some(Boolean) ? 1 : 0);
 }
@@ -377,6 +377,37 @@ if (parte === 'cha') {
     await espera(2150); await foto(t, `31-medo-${quem}`);
     await espera(1500);
   }
+}
+
+if (parte === 'abertura') {
+  const a = await nav.newPage();
+  a.on('pageerror', (e) => erros.push(String(e)));
+  a.on('console', (m) => ['error', 'warn'].includes(m.type()) && erros.push(m.text()));
+  await a.setViewport({ width: 844, height: 390, deviceScaleFactor: 1.5, hasTouch: true, isMobile: true });
+  const pagina = () => a.evaluate(() => jogo.scene.getScene('abertura').pagina);
+  const ativa = (cena) => a.evaluate((c) => jogo.scene.isActive(c), cena);
+  await a.goto(url + '=abertura');
+  await a.waitForFunction('window.jogo?.scene.isActive("abertura")', { timeout: 15000 });
+  await espera(1200);
+  for (let i = 0; i < 5; i++) {
+    if ((await pagina()) !== i) erros.push(`esperava a pagina ${i}, veio ${await pagina()}`);
+    await a.touchscreen.tap(300, 150); // completa o texto
+    await espera(i === 2 ? 1500 : 500);
+    const cabe = await a.evaluate(() => { const { texto } = jogo.scene.getScene('abertura'); return texto.y + texto.height <= jogo.scale.height - 4 && texto.x + texto.width <= jogo.scale.width; });
+    if (!cabe) erros.push(`texto da pagina ${i} nao cabe`);
+    await foto(a, `40-abertura-${i + 1}`);
+    await a.touchscreen.tap(300, 150); // vira
+    await espera(350);
+  }
+  await a.waitForFunction('jogo.scene.isActive("selecao")', { timeout: 5000 }).catch(() => erros.push('a historia nao terminou na escolha'));
+  await a.reload();
+  await a.waitForFunction('window.jogo?.scene.isActive("abertura")', { timeout: 15000 });
+  await espera(500);
+  await a.touchscreen.tap(780, 30);
+  await espera(900);
+  if (!(await ativa('selecao'))) erros.push('PULAR nao foi para a escolha');
+  if (await ativa('luta')) erros.push('PULAR ja escolheu personagem');
+  await a.close();
 }
 
 if (parte === 'telas') {
