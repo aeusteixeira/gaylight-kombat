@@ -9,9 +9,10 @@ export interface Camada {
    *  tunel: fumaca vindo para a camera. folhas: folhas voando. olhar: os olhos dela, com a pupila crescendo
    *  (assets/cenas/olhares/<id>.png). mandala: gira, entorta e troca de cor. medo: o de config/medos.ts.
    *  pauta: papel que desenrola com `linhas`. copos: a mesa vai enchendo. relogio: as horas voam.
+   *  textao: `linhas` aparecendo uma por uma e crescendo. objeto: desenho solto andando aos pulinhos.
    *  carimbo: desce, bate e deixa `linhas` escrito.
    *  broto: a semente cai na cabeca dela e nasce uma folhinha. planta: o vaso com a cara dela. */
-  tipo: 'imagem' | 'adversaria' | 'tunel' | 'folhas' | 'olhar' | 'mandala' | 'medo' | 'broto' | 'planta' | 'pauta' | 'copos' | 'relogio' | 'carimbo';
+  tipo: 'imagem' | 'adversaria' | 'tunel' | 'folhas' | 'olhar' | 'mandala' | 'medo' | 'broto' | 'planta' | 'pauta' | 'copos' | 'relogio' | 'carimbo' | 'textao' | 'objeto';
   imagem?: string;
   pose?: Pose; // da adversaria
   /** Centro da camada em fracao da tela: 0.5 e o meio. */
@@ -23,10 +24,11 @@ export interface Camada {
   /** adversaria: usa a arte de perfil dela, se existir. Tamanho em relacao a imagem do plano.
    *  Quando encosta no ponto, troca para a segunda cara. */
   rosto?: DeAte;
-  arte?: 'cha' | 'bar' | 'assembleia' | 'voto'; // outra dupla de caras: assets/cenas/rostos/<id>-cha.png
+  arte?: 'cha' | 'bar' | 'assembleia' | 'voto' | 'textao' | 'semouvido'; // outra dupla de caras: assets/cenas/rostos/<id>-cha.png
   trocaEm?: number; // em que parte do plano (0 a 1) entra a segunda cara
   amassaEm?: number; // adversaria: em que parte do plano ela e esmagada
   linhas?: string[];
+  placaEm?: [number, number, number]; // objeto: centro e largura da placa onde `linhas` e escrito
   contador?: string; // pauta: cabecalho; o # vira um numero que sobe ate `ate`
   ate?: number;
   horas?: DeAte; // relogio: 22 a 29 = das 22:00 as 05:00

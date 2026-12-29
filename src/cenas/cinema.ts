@@ -165,7 +165,7 @@ export class Cinema extends Scene {
     this.texto.setText(p.texto ?? '').setFontSize(p.textoEm?.tam ?? ((p.texto?.length ?? 0) > 20 ? 34 : 46));
     this.titulo.setText(p.titulo ?? '');
     for (const c of p.camadas) {
-      const quantas = c.tipo === 'tunel' ? 26 : c.tipo === 'folhas' ? 16 : c.tipo === 'mandala' || c.tipo === 'medo' ? 2 : c.tipo === 'planta' ? 4 : c.tipo === 'copos' ? COPOS.length : ['broto', 'pauta', 'relogio'].includes(c.tipo) ? 0 : 1;
+      const quantas = c.tipo === 'tunel' ? 26 : c.tipo === 'folhas' ? 16 : c.tipo === 'mandala' || c.tipo === 'medo' ? 2 : c.tipo === 'planta' ? 4 : c.tipo === 'copos' ? COPOS.length : ['broto', 'textao', 'pauta', 'relogio'].includes(c.tipo) ? 0 : 1;
       const pecas: GameObjects.Image[] = [];
       for (let i = 0; i < quantas; i++) {
         const img = this.criaPeca(c, i);
@@ -187,6 +187,8 @@ export class Cinema extends Scene {
         viva.placa = letra(Array.from({ length: 44 }, (_, i) => linhas[i % linhas.length]).join('\n'), 19, '#3a2a30').setOrigin(0.5, 0);
         viva.topo = letra(c.contador ?? '', 27, '#b01030').setOrigin(0.5);
       }
+      if (c.tipo === 'textao') viva.placa = letra('', 40, '#fff1d6').setStroke('#7a1f6a', 10).setLineSpacing(16);
+      if (c.tipo === 'objeto' && c.placaEm) viva.placa = letra((c.linhas ?? []).join('\n'), 30, '#2a1020').setOrigin(0.5).setAlign('center').setLineSpacing(8);
       if (c.tipo === 'relogio') viva.placa = letra('', 64, '#ff5a4a').setOrigin(0.5);
       if (c.tipo === 'carimbo') {
         viva.placa = letra(c.linhas?.[0] ?? '', 58, '#2a5bd7').setOrigin(0.5).setStroke('#fff1d6', 12);
@@ -202,7 +204,7 @@ export class Cinema extends Scene {
     if (c.tipo === 'planta') return i === 3 ? criaCaraDaPlanta(this, this.pedido.ela) : this.add.image(0, 0, chave).setVisible(i === 2 || !!c.vizinhas);
     if (c.tipo === 'medo' && i === 1) return medoDe(this.pedido.ela.id).reflexo ? this.recorte('parada') : null;
     if (c.tipo === 'olhar' && !this.textures.exists(chave)) return this.recorte('parada');
-    if (['imagem', 'mandala', 'olhar', 'medo', 'carimbo'].includes(c.tipo)) {
+    if (['imagem', 'objeto', 'mandala', 'olhar', 'medo', 'carimbo'].includes(c.tipo)) {
       return this.textures.exists(chave) ? this.add.image(0, 0, chave) : null; // sem a arte, fica o fundo liso
     }
     if (c.tipo === 'adversaria') {
@@ -345,11 +347,24 @@ export class Cinema extends Scene {
   private pintaRelogio({ c, tinta, placa }: Cinema['vivas'][number], a: number, x: number, y: number) {
     if (!tinta || !placa || !c.horas) return;
     const hora = c.horas[0] + (c.horas[1] - c.horas[0]) * Math.min(1, Math.max(0, (a - 0.3) / 0.6));
-    const minutos = hora % 1 < 0.5 ? 0 : 30; // de meia em meia hora: menos texto para redesenhar
+    const parado = c.horas[0] === c.horas[1];
+    const minutos = parado ? Math.round((hora % 1) * 60) : hora % 1 < 0.5 ? 0 : 30; // de meia em meia hora: menos texto para redesenhar
     const texto = `${String(Math.floor(hora) % 24).padStart(2, '0')}:${String(minutos).padStart(2, '0')}`;
     if (texto !== placa.text) placa.setText(texto);
     placa.setPosition(x, y + 4);
     tinta.clear().fillStyle(0x150a1e).fillRect(x - 192, y - 62, 384, 124).fillStyle(0x5a3a28).fillRect(x - 184, y - 54, 368, 108).fillStyle(0x1a0608).fillRect(x - 172, y - 42, 344, 84);
+  }
+
+  /** Uma linha nova de cada vez, empurrando as de cima. Encostado na esquerda. */
+  private pintaTextao({ c, placa }: Cinema['vivas'][number], a: number, x: number, tam: number) {
+    if (!placa) return;
+    const { linhas = [] } = c;
+    const n = Math.min(linhas.length, 1 + Math.floor(a * linhas.length * 1.12));
+    const texto = linhas.slice(0, n).join('\n');
+    if (texto !== placa.text) placa.setText(texto);
+    const h = this.scale.height;
+    const alto = placa.height * tam;
+    placa.setScale(tam).setPosition(x, Math.min(this.faixa + 40, h - this.faixa - 24 - alto));
   }
 
   /** Desce de fora da tela, bate, segura um instante e sobe deixando a marca. */
@@ -409,6 +424,7 @@ export class Cinema extends Scene {
       if (c.tipo === 'broto') this.pintaBroto(viva.tinta!, a);
       if (c.tipo === 'pauta') this.pintaPauta(viva, a, v(c.x, 0.5) * w);
       if (c.tipo === 'relogio') this.pintaRelogio(viva, a, v(c.x, 0.5) * w, v(c.y, 0.24) * h);
+      if (c.tipo === 'textao') this.pintaTextao(viva, a, v(c.x, 0.05) * w, v(c.zoom, 1, a));
       if (c.tipo === 'carimbo') {
         this.pintaCarimbo(viva, a, v(c.x, 0.5) * w, v(c.y, 0.84) * h);
         continue;
@@ -426,6 +442,16 @@ export class Cinema extends Scene {
         const temCara = !!c.rosto && img.texture.key !== this.pedido.ela.id;
         const cobre = Math.max((w + 60) / img.width, (h + 60) / img.height) * v(c.zoom, 1);
         if (c.tipo === 'imagem') img.setPosition(x, y).setScale(cobre);
+        else if (c.tipo === 'objeto') {
+          const k = (v(c.zoom, 0.4) * h) / img.height;
+          const passo = this.t * 0.016;
+          img.setScale(k).setPosition(v(c.x, 0.5, a) * w, y - Math.abs(Math.sin(passo)) * 22).setRotation(Math.sin(passo) * 0.06);
+          if (viva.placa && c.placaEm) {
+            const [px, py, larg] = c.placaEm;
+            const [dx, dy, r] = [(px - 0.5) * img.displayWidth, (py - 0.5) * img.displayHeight, img.rotation];
+            viva.placa.setPosition(img.x + dx * Math.cos(r) - dy * Math.sin(r), img.y + dx * Math.sin(r) + dy * Math.cos(r)).setRotation(r - 0.1).setScale((larg * img.displayWidth) / viva.placa.width);
+          }
+        }
         else if (c.tipo === 'copos') {
           const { x: cx, y: cy, tam, em } = COPOS[i];
           const pousa = Math.min(1, Math.max(0, (a - em) / 0.05));

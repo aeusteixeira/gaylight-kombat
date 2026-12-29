@@ -1,0 +1,24 @@
+// Onde a luta acontece. Cenario novo: imagem em assets/cenas/fundos/<id>.png, plateia (4 desenhos em fundo
+// liso) em assets/cenas/plateia/<id>.png e um item aqui. O bar e desenhado por codigo, nao tem arquivo.
+
+export interface Cenario {
+  nome: string;
+  /** De quem e a casa: ja vem marcado quando ela e escolhida. */
+  casa?: string;
+  /** Altura em que o piso comeca, em fracao da imagem. */
+  piso?: number;
+  /** Quem assiste: base do desenho na tela, altura e onde fica cada uma. */
+  plateia: { y: number; altura: number; x: number[] };
+  /** O que se mexe sozinho e reage aos golpes fortes. */
+  vivo?: 'mata' | 'bandejao' | 'camarim';
+}
+
+export const CENARIOS = {
+  bar: { nome: 'BAR DO BABADO', plateia: { y: 352, altura: 0, x: [-215, 60, 205] } },
+  mata: { nome: 'TERREIRO NA MATA', casa: 'matilda', piso: 0.64, vivo: 'mata', plateia: { y: 526, altura: 128, x: [-470, -55, 130, 330] } },
+  bandejao: { nome: 'BANDEJÃO DA FEDERAL', casa: 'velha', piso: 0.705, vivo: 'bandejao', plateia: { y: 384, altura: 138, x: [-390, -130, 130, 390] } },
+  camarim: { nome: 'CAMARIM DE ESPELHOS', casa: 'papareli', piso: 0.705, vivo: 'camarim', plateia: { y: 528, altura: 205, x: [-450, -160, 160, 450] } },
+} satisfies Record<string, Cenario>;
+
+export type IdDoCenario = keyof typeof CENARIOS;
+export const casaDe = (id: string): IdDoCenario => (Object.keys(CENARIOS) as IdDoCenario[]).find((c) => (CENARIOS[c] as Cenario).casa === id) ?? 'bar';

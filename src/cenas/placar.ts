@@ -170,7 +170,8 @@ export class Placar extends Scene {
 
   /** Botao de golpe de mana, na cor do nivel: enche junto com a barra e pulsa quando da para usar. */
   private criaMana(l: Lutadora, i: number, x: number, y: number, raio: number, rotulo: string) {
-    const cor = i ? 0xffd23f : 0x4de3ff;
+    const cheia = l.p.mana![i].custo === 100;
+    const cor = cheia ? 0xffd23f : 0x4de3ff;
     const disco = this.add.graphics().fillStyle(0x150a1e, 0.7).fillCircle(0, 0, raio).fillStyle(cor, 0.45).fillCircle(0, 0, raio - 4).lineStyle(6, cor, 1).strokeCircle(0, 0, raio - 4);
     const icone = this.add.graphics();
     const { icone: tipo } = l.p.mana![i];
@@ -189,6 +190,10 @@ export class Placar extends Scene {
       bloco(0x150a1e, -4, -7, 8, 10.6);
       bloco(0xffb627, -3.2, -4.4, 6.4, 7.2); bloco(0xffd97a, -2.4, -4.4, 1, 7.2); bloco(0xffd97a, 1.2, -4.4, 0.8, 7.2);
       bloco(0xfff6df, -3.2, -6.2, 6.4, 2.2); bloco(0xfff6df, -2.4, -7, 2.6, 1);
+    } else if (tipo === 'microfone') {
+      bloco(0x150a1e, -3.4, -8, 6.8, 7); bloco(0x150a1e, -2, -2, 4, 6.4);
+      bloco(0xff4d6d, -2.6, -7.2, 5.2, 1.5); bloco(0xffd23f, -2.6, -5.7, 5.2, 1.4); bloco(0x4aa8ff, -2.6, -4.3, 5.2, 1.5);
+      bloco(0xcfd6e6, -2.6, -2.6, 5.2, 0.9); bloco(0x5a5470, -1.2, -1.4, 2.4, 5); bloco(0x8f88a8, -1.2, -1.4, 0.8, 5);
     } else {
       // Carimbo: cabo, base e a tinta pingando.
       bloco(0x150a1e, -2.6, -8, 5.2, 6); bloco(0x150a1e, -5.8, -2.6, 11.6, 5.4);
@@ -196,7 +201,7 @@ export class Placar extends Scene {
       bloco(0x8a4522, -5, -1.8, 10, 2.4); bloco(0x3f74ff, -5, 0.6, 10, 1.5); bloco(0x3f74ff, -3, 2, 1, 1.4); bloco(0x3f74ff, 2.4, 2, 1, 1);
     }
     const capa = this.add.graphics();
-    const t = this.add.text(1, raio * 0.6, rotulo, { fontFamily: FONTE, fontSize: `${rotulo.length > 8 ? 12 : rotulo.length > 6 ? 13 : rotulo.length > 1 ? 16 : 20}px`, color: i ? '#ffd23f' : '#8ff0ff', stroke: '#150a1e', strokeThickness: 7 }).setOrigin(0.5);
+    const t = this.add.text(1, raio * 0.6, rotulo, { fontFamily: FONTE, fontSize: `${rotulo.length > 8 ? 12 : rotulo.length > 6 ? 13 : rotulo.length > 1 ? 16 : 20}px`, color: cheia ? '#ffd23f' : '#8ff0ff', stroke: '#150a1e', strokeThickness: 7 }).setOrigin(0.5);
     const g = this.add.container(x, y, [disco, icone, capa, t]);
     this.mana.push({ l, i, g, capa, raio, visto: -1 });
     return g;

@@ -262,6 +262,10 @@ export class Boneco {
       this.giro.alvo = Math.sin(l.t * 0.13) * 0.24;
       this.dx.alvo = Math.sin(l.t * 0.13 - 0.7) * 34;
       [forca, freio] = [0.12, 0.8];
+    } else if (l.estado === 'surda') {
+      // Inclina a cabeca para o lado, tentando ouvir.
+      this.mostra('apanha', this.lista('apanha').length > 2 ? 2 : 0);
+      this.giro.alvo = 0.12 + Math.sin(l.t * 0.1) * 0.08;
     } else if (l.estado === 'carimbada') {
       this.mostra('apanha', this.lista('apanha').length > 2 ? 2 : 0);
       if (l.t <= CARIMBADA.solta) {

@@ -12,7 +12,7 @@ interface Nuvem { de: Lutadora; bolas: Imagem[]; id: string; t: number; fim: num
 export interface Avisos {
   acerta: (de: Lutadora, em: Lutadora, g: Golpe, x: number, y: number, lado: 1 | -1) => void;
   rastro: (x: number, y: number) => void;
-  prendeu: (de: Lutadora, em: Lutadora, gritos: string[]) => void;
+  prendeu: (de: Lutadora, em: Lutadora, e: Especial & { tipo: 'prisao' }) => void;
   escapou: (em: Lutadora, gritos: string[]) => void;
 }
 
@@ -81,7 +81,7 @@ export class Magias {
         if (r.e.tipo !== 'prisao') continue;
         if (r.em.prende(r.e.prende)) {
           r.pegou = true;
-          this.avisa.prendeu(r.de, r.em, r.e.presa);
+          this.avisa.prendeu(r.de, r.em, r.e);
         } else {
           r.fim = 1;
           this.avisa.escapou(r.em, r.e.escapou);

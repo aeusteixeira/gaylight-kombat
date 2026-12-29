@@ -2,7 +2,7 @@ import { AEREO, BARRA, COMBATE, COMBO, FLUIDEZ, PAREDE, TONTA, VIAGEM } from '..
 import type { Acao, Botao, Especial, Golpe, GolpeDeMana, Personagem } from '../config/personagens';
 import type { Comando } from './controles';
 
-export type Estado = 'livre' | 'golpe' | 'especial' | 'pulo' | 'aereo' | 'corre' | 'presa' | 'mana' | 'tonta' | 'viagem' | 'bebada' | 'carimbada' | 'zonza' | 'entrada' | 'defesa' | 'apanha' | 'caida' | 'vitoria';
+export type Estado = 'livre' | 'golpe' | 'especial' | 'pulo' | 'aereo' | 'corre' | 'presa' | 'mana' | 'tonta' | 'viagem' | 'bebada' | 'carimbada' | 'surda' | 'zonza' | 'entrada' | 'defesa' | 'apanha' | 'caida' | 'vitoria';
 export type Resultado = 'acerto' | 'defendido' | 'final';
 
 /** Regras de uma lutadora. Nao sabe nada de imagem: quem desenha e o Boneco. */
@@ -29,6 +29,7 @@ export class Lutadora {
   mana: GolpeDeMana | null = null; // o golpe de cinema que esta tentando
   errou = false; // passou direto neste quadro
   lerda = 0; // quadros que faltam com os controles lentos
+  semOuvido = 0; // quadros ate as orelhas voltarem
   invertida = 0; // quadros que faltam com esquerda e direita trocadas
   private ritmo = 1;
   sentidoDaCorrida: 1 | -1 = 1; // 1 = para cima dela, -1 = recuando
@@ -84,7 +85,7 @@ export class Lutadora {
 
   /** Ninguem encosta nela agora: ja caiu ou ainda esta voltando de uma cena. */
   get fora() {
-    return ['caida', 'tonta', 'viagem', 'bebada', 'carimbada'].includes(this.estado);
+    return ['caida', 'tonta', 'viagem', 'bebada', 'carimbada', 'surda'].includes(this.estado);
   }
 
   erraMana() {

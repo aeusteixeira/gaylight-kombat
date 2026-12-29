@@ -54,13 +54,26 @@ Sombra enorme com dois risquinhos azuis no lugar dos olhos. Nasceu de todas as m
   3. DO BOTECO: vira a mesa, puxa o banquinho, chama o garçom para bater no lugar dela.
 
 ### PAPARELI
-- Quem é: a sedutora oficial, a piranha do grupo. Convencida de que todo mundo está a fim dela, inclusive o juiz.
-- Visual: glamour exagerado, leque, brilho, vento no cabelo mesmo em lugar fechado.
-- Luta: velocidade e manipulação. Puxa, atordoa, foge fazendo pose.
+- Quem é: gay orgulhosa, diva e convencida. Tem certeza de que todo mundo está a fim dela, inclusive o juiz. Ama drag, joguinho de bichinho de bolso e encanador de videogame. É embaixadora da PrEP: dá palestra de educação sexual no meio da pancadaria.
+- Visual: alta, encorpada, ombro largo. Cabelo escuro cacheado e curto, barba rala, bigode natural, óculos redondos, sorrisão. Fantasia de tigre inventada (laranja com listras roxas e rosa, orelhas de arco-íris, rabo com pompom), jardineira jeans com broches, bota de glitter, bolsinha de frascos e leque gigante de arco-íris. Vento no cabelo mesmo em lugar fechado.
+- Companheiro: bichinho lilás inventado, de asas de borboleta e coroa, sempre de mau humor. Se ofende junto com ela.
+- Segunda roupa: ENCANADORA (macacão rosa de glitter, boina roxa, desentupidor de arco-íris).
+- Luta: velocidade e manipulação. Soco é patada dupla, chute é rabada com o pompom, defesa é o leque.
+- Especiais: 1. PrEP (de longe: joga o pote, que estoura em glitter azul e arco-íris). 2. AGENDA (prende a outra em papéis de compromisso: "Tenho uma quarta, daqui a 2 meses."; às vezes ela remarca). 3. VAI, BABADO! (solta um bichinho de bolso sorteado, todos inventados; a fazer).
+- Mana: 1. O ROLÊ (arrasta a outra por três rolês aleatórios; a fazer). 2. LUGAR DE FALA (discursa das 14:00 às 23:47, sai fumaça do ouvido da outra e as orelhas fazem a mala e vão embora. Sem sangue).
+- Fatality: A PALESTRA (soterrada por folhetos de prevenção, a outra sai formada, de beca; a fazer). Vitória: O SHOW (volta montada de drag; a fazer).
+- Jeito: ouve duplo sentido em tudo. A malícia fica na sobrancelha e no silêncio de quem ouviu; o jogo nunca mostra nem completa a frase. O texto tem sempre uma leitura inocente (é o leque, é o pilates, é a pia), sem gesto nem objeto em posição sugestiva.
+- Rolê aleatório: vive em passeio que ninguém entende como ela descobriu, e sempre arrasta alguém. "É rapidinho" dura seis horas. Exemplos: sarau de poesia para samambaia, ópera em libras no estacionamento do mercado, festival de curta-metragem de nove horas, feira de troca de tampa de pote, bingo beneficente de drag às 7 da manhã, visita guiada à caixa-d'água. A piada é a agenda dela, nunca o público do evento.
+- Militância: milita muito, o tempo todo e por qualquer coisa. A Velha milita em assembleia; a Papareli milita na fila do pão, no grupo e no meio do soco. Problematiza o cardápio, a playlist e o golpe que acabou de levar. A piada é a intensidade e a hora errada, nunca a causa: nas causas ela tem razão.
+- Falas de militância: "Vamos problematizar esse soco?" / "Isso não é um chute, é uma estrutura." / "Eu não tô brava, eu tô politizada." / "Fiz um fio sobre isso." / "Senta que lá vem textão."
+- Agenda lotada: teatro, pilates e mais mil compromissos. Para marcar qualquer coisa, só tem uma quarta à noite daqui a dois meses. E ela ainda remarca.
+- Falas de agenda: "Deixa eu ver minha agenda..." / "Tenho uma quarta, daqui a dois meses." / "Consigo das 21h10 às 21h25." / "Hoje não dá, tenho pilates." / "Vamos remarcar?"
+- Falas de rolê: "Tá livre sábado? É rapidinho." / "É gratuito e tem lanche." / "Confia, é uma experiência." / "Já confirmei seu nome."
 - Quer ser admin para: a foto do grupo ser só ela.
 - Ponto fraco: para no meio da luta para se olhar no reflexo.
 - Medo: o celular em silêncio, "0 mensagens novas".
-- Falas: "Para de me olhar. Mentira, continua." / "Mais uma apaixonada." / "Próxima!"
+- Falas: "Para de me olhar. Mentira, continua." / "Mais uma apaixonada." / "Próxima!" / "Já se preveniu hoje?" / "Eu não falei NADA." / "Informação também é look."
+- Cuidado: PrEP aparece sempre como prevenção, com orgulho e informação certa. Previne o HIV; não substitui a camisinha contra outras ISTs. Nunca é piada com HIV, com quem vive com HIV nem com quem usa PrEP, e não machuca por ser remédio: o que acerta é o glitter.
 - Versões: 1. FATAL (beijo voador, leque). 2. DIVA (microfone, plateia e holofote). 3. DE FÉRIAS (canga, óculos escuros, drink de guarda-chuvinha).
 
 ### PEPE
@@ -98,10 +111,12 @@ Sombra enorme com dois risquinhos azuis no lugar dos olhos. Nasceu de todas as m
 - Papareli x Léo: "Tá me encarando por quê?" / "Porque você tá na minha vaga."
 - Pepe x Velha: "Você é um meme de 1987." / "E você é uma nota de rodapé."
 - Soriri x qualquer uma: "Desculpa por isso." / "Pelo quê?" / "Já já você vê."
+- Papareli x Velha: "Companheira, sua fala foi problemática." / "Companheira, se inscreve e espera a sua vez."
 - Papareli x Matilda: "Vê meu futuro." / "Você vai apanhar."
 - Personagem contra ela mesma: "Eu sou a original."
 
 ## CENÁRIOS
+Prontos: bar, terreiro na mata, bandejão e camarim. Cada um tem plateia que pula e reage aos golpes fortes (folhas e fogueira; panfletos e luz falhando; lâmpadas e chuva de glitter). Escolhidos depois da personagem, com a casa dela já marcada.
 Terreiro na mata à noite (Matilda), bandejão da federal (Velha), camarim de espelhos (Papareli), quarto gamer com pilhas de coleção (Pepe), piquenique bonito demais (Soriri), baile com paredão (Léo), e a conversa do grupo com mensagens passando ao fundo (chefe final).
 
 ## NARRADOR

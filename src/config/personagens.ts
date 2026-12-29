@@ -7,7 +7,7 @@ import type { Som } from '../som/som';
 export type Botao = 'soco' | 'chute';
 /** Tudo que se aperta. esp1, esp2 e esp3 sao os golpes especiais, na ordem da lista da personagem. */
 export type Acao = Botao | 'pulo' | 'correE' | 'correD' | 'esp1' | 'esp2' | 'esp3' | 'mana1' | 'mana2';
-export type Material = 'folha' | 'cachaca';
+export type Material = 'folha' | 'cachaca' | 'glitter';
 
 export interface Golpe {
   dano: number;
@@ -30,15 +30,16 @@ interface EspecialBase {
   retorno: number;
   recarga: number; // espera ate poder usar de novo
   naoRepete?: boolean; // so volta depois de usar outro golpe
-  som: 'sopro' | 'maraca' | 'raiz' | 'arremesso' | 'megafone' | 'cadeiras';
+  som: 'sopro' | 'maraca' | 'raiz' | 'arremesso' | 'megafone' | 'cadeiras' | 'papel';
   fala?: string; // o que ela grita ao soltar
 }
 export type Especial = EspecialBase & (
   /** gira: voltas por quadro. dura: quadros ate sumir (sem isto, atravessa a tela). fumaca: deixa rastro. */
   | { tipo: 'projetil'; velocidade: number; golpe: Golpe; gira?: number; dura?: number; fumaca?: boolean; altura?: number; tamanho?: number }
   | { tipo: 'cura'; cura: number; duracao: number }
-  /** presa e escapou: o que a outra grita. */
-  | { tipo: 'prisao'; prende: number; tamanho: number; presa: string[]; escapou: string[] }
+  /** presa e escapou: o que a outra grita. resposta: o que ela diz com a outra presa.
+   *  remarca: chance (0 a 1) de soltar antes e deixar a outra desanimada, lenta por um segundo. */
+  | { tipo: 'prisao'; prende: number; tamanho: number; presa: string[]; escapou: string[]; resposta?: string; remarca?: number }
 );
 
 /** Golpe de cinema: gasta mana e so roda a cena se acertar. Errou, perde metade do custo. */
@@ -49,9 +50,9 @@ export interface GolpeDeMana {
   pose: 'especial' | 'conjura' | 'vitoria';
   quadros: [number, number, number];
   /** Volta da cena: espirra e cai; abracada nos joelhos e depois com os controles lentos; bebada, com os
-   *  controles trocados; ou esmagada pelo carimbo, tonta e cai. */
-  depois: 'espirra' | 'viaja' | 'inverte' | 'carimba';
-  icone: 'olho' | 'xicara' | 'copo' | 'carimbo'; // desenho do botao
+   *  controles trocados; esmagada pelo carimbo, tonta e cai; ou surda, respondendo HA? e cai. */
+  depois: 'espirra' | 'viaja' | 'inverte' | 'carimba' | 'surda';
+  icone: 'olho' | 'xicara' | 'copo' | 'carimbo' | 'microfone'; // desenho do botao
   som?: Som; // ao avancar; sem isto, maraca
   falas?: { ela: string; eu: string };
   errou: string[];
@@ -87,12 +88,14 @@ export interface Personagem {
   socoFinal: Partial<Golpe>;
   chute: Golpe;
   especiais?: Especial[];
-  /** Nivel 1 e nivel 2 da barra. */
-  mana?: [GolpeDeMana, GolpeDeMana];
+  /** Nivel 1 e nivel 2 da barra. Pode ter um so. */
+  mana?: GolpeDeMana[];
   /** Cena de finalizacao, quando a outra fica zonza sem vida. */
   fatality?: IdDaCena;
   /** Desce flutuando no comeco da luta e fala isto. */
   entrada?: string;
+  /** Solta de vez em quando, quando leva ou acerta golpe forte: [ela, resposta da outra]. */
+  tiradas?: { leva: [string, string?][]; acerta: [string, string?][] };
   /** O que fala quando ganha, e quem vem comemorar (assets/cenas/bichos/<nome>.png). */
   vitoria?: { fala: string; bichos?: string };
 }
@@ -192,6 +195,49 @@ export const PERSONAGENS = {
       {
         nome: 'ASSEMBLEIA', cena: 'assembleia-permanente', custo: 100, pose: 'conjura', quadros: [1, 3, 4], depois: 'carimba', icone: 'carimbo', som: 'megafone',
         errou: ['ADIADA!', 'SEM QUÓRUM!'],
+        preparo: 14, ativo: 14, retorno: 26, alcance: 170, avanco: 17, dano: 32,
+      },
+    ],
+  },
+  papareli: {
+    id: 'papareli',
+    nome: 'PAPARELI',
+    altura: 335,
+    largura: 118,
+    vida: 100,
+    velocidade: 6.4,
+    flutua: 0,
+    balanco: 0.014,
+    material: 'glitter',
+    cor: 0xff3fa4,
+    // Duplo sentido so nas entrelinhas: a frase e inocente, quem completa e quem ouviu (docs/LORE.md).
+    tiradas: {
+      leva: [['UI! QUER DIZER, AI!'], ['HMMM...', 'HMMM O QUÊ?'], ['VAMOS PROBLEMATIZAR ISSO?'], ['NOSSA, NEM ME CHAMOU PRA JANTAR.']],
+      acerta: [['EU NÃO FALEI NADA.', 'MAS PENSOU!'], ['VOCÊ QUE LEVOU PRA ESSE LADO.', 'QUE LADO?!'], ['CALMA, É SÓ O LEQUE.', 'AH... O LEQUE.'], ['GOSTOU? É PILATES.']],
+    },
+    nariz: { x: 62, y: 250 },
+    silhueta: {},
+    soco: { dano: 5, preparo: 4, ativo: 3, retorno: 11, alcance: 225, avanco: 9, empurrao: 8, pausa: 4, travado: 18 },
+    socoFinal: { dano: 9, preparo: 6, retorno: 21, avanco: 13, empurrao: 22, pausa: 9, travado: 23 },
+    chute: { dano: 10, preparo: 8, ativo: 4, retorno: 18, alcance: 245, avanco: 8, empurrao: 20, pausa: 7, travado: 24 },
+    especiais: [
+      {
+        // Prevencao com orgulho: o que acerta e o glitter, nunca o remedio (ver docs/LORE.md).
+        nome: 'PrEP', tipo: 'projetil', efeito: 'prep', pose: 'especial', impacto: 3, som: 'arremesso', fala: 'JÁ SE PREVENIU HOJE?',
+        preparo: 18, retorno: 16, recarga: 170, velocidade: 19, gira: 0.05, altura: 235, tamanho: 0.5,
+        golpe: { dano: 8, preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, empurrao: 14, pausa: 7, travado: 24 },
+      },
+      {
+        nome: 'AGENDA', tipo: 'prisao', efeito: 'agenda', pose: 'conjura', impacto: 2, som: 'papel', fala: 'DEIXA EU VER MINHA AGENDA...',
+        preparo: 18, retorno: 16, recarga: 400, naoRepete: true, prende: 90, tamanho: 1.05,
+        presa: ['PODE SER QUINTA?', 'E DE MANHÃ?', 'É SÓ UM CAFÉ!', 'SÁBADO?'], escapou: ['TAMBÉM TÔ SEM AGENDA!', 'DEIXA PRA LÁ!', 'EU TE LIGO!'],
+        resposta: 'TENHO UMA QUARTA, DAQUI A 2 MESES.', remarca: 0.2,
+      },
+    ],
+    mana: [
+      {
+        nome: 'DISCURSO', cena: 'lugar-de-fala', custo: 100, pose: 'vitoria', quadros: [0, 2, 1], depois: 'surda', icone: 'microfone', som: 'megafone',
+        falas: { ela: 'HÃ?', eu: 'QUER QUE EU REPITA?' }, errou: ['TÁ SEM SOM!', 'VOLTO JÁ!'],
         preparo: 14, ativo: 14, retorno: 26, alcance: 170, avanco: 17, dano: 32,
       },
     ],

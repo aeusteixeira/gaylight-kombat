@@ -47,6 +47,7 @@ export const VIAGEM = { dura: 96, falaEla: 6, falaEu: 50, lerda: 180, ritmo: 0.5
 export const BEBADA = { dura: 84, falaEla: 6, falaEu: 46, invertida: 180 };
 
 /** Depois da Assembleia Permanente: esmagada, desamassa, fica tonta e cai. */
+export const SURDA = { ela: 8, eu: 44, denovo: 82, cai: 118, dura: 260 }; // dura: quadros ate as orelhas voltarem
 export const CARIMBADA = { solta: 44, cai: 100 };
 
 /** Sem vida e de pe: quadros para escolher a fatality antes de ela cair sozinha. */

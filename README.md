@@ -23,7 +23,7 @@ as opções estão no começo de `ferramentas/recorta-folhas.mjs`).
 
 ## Teclas
 
-A e D ou setas andam, W pula, S defende, F soco, G chute. Especiais da Matilda: R onça, T fumaça, E cipó. Da Velha: R chinelo, T megafone, E quórum. Mana: 1 e 2 (Matilda: Chá e Força do Rapé; Velha: Saideira e Assembleia Permanente). Dois toques rápidos para um lado: corridinha ou recuo. Soco e chute também funcionam no ar, e golpe que acerta emenda no próximo (soco, chute, especial, mana). Tempos em `src/config/ajustes.ts` (FLUIDEZ, AEREO, COMBO).
+A e D ou setas andam, W pula, S defende, F soco, G chute. Especiais da Matilda: R onça, T fumaça, E cipó. Da Velha: R chinelo, T megafone, E quórum. Da Papareli: R PrEP, T agenda. Mana: 1 e 2 (Matilda: Chá e Força do Rapé; Velha: Saideira e Assembleia Permanente; Papareli: 1 Lugar de Fala, com a barra cheia). Dois toques rápidos para um lado: corridinha ou recuo. Soco e chute também funcionam no ar, e golpe que acerta emenda no próximo (soco, chute, especial, mana). Tempos em `src/config/ajustes.ts` (FLUIDEZ, AEREO, COMBO).
 1 solta o golpe de mana de nível 1 (meia barra: O Chá) e 2 ou Q o de nível 2 (barra cheia: A Força do Rapé). A barra enche batendo e apanhando; errar perde metade do custo.
 
 No treino, os botões do alto trocam de personagem, mudam o que a outra faz (parada, defende, pula, bate)
@@ -38,6 +38,8 @@ e tiram a espera dos especiais. Parada, ela recupera a vida sozinha.
 - `assets/cenas/planta/`, `assets/cenas/bichos/`: desenhos soltos em fundo magenta, separados sozinhos no build
 - `src/config/historia.ts`: páginas da abertura (imagem, texto, movimento e som)
 - `src/config/medos.ts`: o medo de cada personagem na cena do Chá (imagem e texto da placa); sem cadastro, espelho
+- `assets/cenas/cartas/<personagem>.png`: arte da tela de seleção, em pé (3:4)
+- `assets/cenas/fundos/<cenario>.png` e `plateia/<cenario>.png` (4 desenhos em fundo magenta): cenários da luta, configurados em `src/config/cenarios.ts`
 - `assets/cenas/medos/`: imagens dos medos, com a placa em branco
 - `assets/cenas/olhares/<personagem>.png`: close dos olhos em branco; a pupila é desenhada por código (`olhar` em personagens.ts)
 - `assets/cenas/<personagem>/`: imagens das cenas

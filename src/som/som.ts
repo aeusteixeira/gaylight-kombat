@@ -131,6 +131,14 @@ const SONS = {
     ruido('lowpass', 5200, 180, 0.28, 1.4);
     tom(300, 90, 0.09, 0.6, 'square');
   },
+  chaleira: () => {
+    tom(900, 2300, 0.9, 0.22, 'sine');
+    tom(915, 2340, 0.9, 0.16, 'sine');
+    ruido('highpass', 3000, 5200, 0.9, 0.35);
+  },
+  passinhos: () => {
+    for (let i = 0; i < 10; i++) tom(i % 2 ? 520 : 400, 220, 0.05, 0.35, 'square', i * 0.17);
+  },
   arremesso: () => {
     for (const e of [0, 0.09, 0.18]) ruido('bandpass', 600, 2200, 0.08, 0.6, e);
   },
