@@ -1,5 +1,5 @@
 // Abre o jogo num celular simulado, joga com toque de verdade e grava capturas em capturas/.
-// Uso: npm run build && npm run testa [toque|golpes|especiais|maximo|cha|fatality|entrada|abertura|telas|fps]   (sem nada: roda tudo, em paralelo)
+// Uso: npm run build && npm run testa [toque|golpes|especiais|maximo|cha|fatality|entrada|fluidez|abertura|telas|fps]   (sem nada: roda tudo, em paralelo)
 import puppeteer from 'puppeteer-core';
 import sharp from 'sharp';
 import { spawn } from 'node:child_process';
@@ -10,7 +10,7 @@ mkdirSync('capturas', { recursive: true });
 const parte = process.argv[2];
 if (!parte) {
   const roda = (p) => new Promise((r) => spawn(process.execPath, [process.argv[1], p], { stdio: 'inherit' }).on('exit', r));
-  const saidas = await Promise.all(['toque', 'golpes', 'especiais', 'maximo', 'cha', 'fatality', 'entrada', 'telas'].map(roda));
+  const saidas = await Promise.all(['toque', 'golpes', 'especiais', 'maximo', 'cha', 'fatality', 'entrada', 'fluidez', 'telas'].map(roda));
   saidas.push(await roda('abertura')); // anda sozinha pelo relogio: nao pode disputar a maquina
   saidas.push(await roda('fps')); // sozinho, para a medida nao sofrer com os outros
   process.exit(saidas.some(Boolean) ? 1 : 0);
@@ -395,7 +395,8 @@ if (parte === 'fatality') {
   // Soco que zera a vida: fica zonza; mais um soco: nocaute comum.
   await soca(); await passo(30); let v = await ve(); confere('soco final devia deixar zonza', v.estado === 'zonza' && v.vida === 0 && v.pode && v.aviso, v);
   await sharp(await tela(1500)).toFile('capturas/50-zonza.png');
-  await soca(); await passo(30); v = await ve(); confere('bater na zonza nocauteia', v.estado === 'caida' && v.acabou && !v.aviso, v);
+  await soca(); await passo(30); v = await ve(); confere('o soco seguinte nao rouba a finalizacao', v.estado === 'zonza', v);
+  await passo(30); await soca(); await passo(30); v = await ve(); confere('bater na zonza nocauteia', v.estado === 'caida' && v.acabou && !v.aviso, v);
   await passo(330); v = await ve(); confere('ganhou por nocaute', v.eu === 'vitoria', v);
   await sharp(await tela(1500)).toFile('capturas/53-vitoria.png');
   await denovo();
@@ -424,6 +425,77 @@ if (parte === 'fatality') {
   if (!(await t.evaluate(() => jogo.scene.isActive('cinema')))) erros.push('tocar em FATALITY nao abriu a cena');
   await t.waitForFunction("!jogo.scene.isActive('cinema')", { timeout: 12000 });
   await espera(5200); await foto(t, '59-fatality-real');
+}
+
+if (parte === 'fluidez') {
+  const m = await abre(1440, 810, 1, false);
+  await espera(1500);
+  await m.evaluate(congela);
+  const confere = (nome, ok, veio) => { if (!ok) erros.push(`${nome}: ${JSON.stringify(veio)}`); };
+  // Roda `quadros` passos; em cada quadro de `plano` faz alguma coisa. Devolve o que mudou.
+  const roda = (quadros, plano = {}, prepara = '') => m.evaluate((quadros, plano, prepara) => {
+    const l = jogo.scene.getScene('luta'); const [a, b] = l.lutadoras; const [c, d] = l.controles.comandos;
+    l.controles.le = () => {};
+    if (prepara !== 'segue') {
+      Object.assign(a, { x: -110, vx: 0, y: 0, vida: 100, barra: 100, recargas: [0, 0, 0], golpe: null, especial: null, salva: 0, sofridos: 0, ultimo: null }); a.muda('livre');
+      Object.assign(b, { x: 130, vx: 0, y: 0, vida: 100, golpe: null, salva: 0, sofridos: 0, cura: null }); b.muda('livre');
+      c.andar = d.andar = 0; c.defesa = d.defesa = false; c.apertos.length = 0;
+      if (prepara) new Function('a', 'b', 'c', 'd', prepara)(a, b, c, d);
+    }
+    const linha = []; let vida = b.vida, livre = true, seguidos = 0, maior = 0;
+    for (let i = 0; i < quadros; i++) {
+      const p = plano[i] ?? plano['*'];
+      if (p) for (const x of [p].flat()) { if (x === '>') c.andar = 1; else if (x === '<') c.andar = -1; else if (x === '0') c.andar = 0; else if (x === 'guarda') c.defesa = true; else c.apertos.push(x); }
+      window.tempo += 16.6667; jogo.step(window.tempo, 16.6667);
+      if (['livre', 'defesa'].includes(b.estado)) { livre = true; seguidos = 0; }
+      if (b.vida < vida - 0.01) { linha.push([i, +(vida - b.vida).toFixed(2), livre ? 'solta' : 'combo', a.estado]); livre = false; seguidos++; maior = Math.max(maior, seguidos); }
+      vida = b.vida;
+    }
+    return { acertos: linha, maior, a: a.estado, b: b.estado, ax: Math.round(a.x), bx: Math.round(b.x), cena: jogo.scene.isActive('cinema') };
+  }, quadros, plano, prepara);
+
+  // 1. Emenda: soco, soco, soco, chute, onca, tudo sem ela conseguir reagir.
+  const aperta = { 0: 'soco', 8: 'soco', 18: 'soco', 32: 'chute', 50: 'esp1' };
+  let v = await roda(130, aperta); console.log('sequencia:', JSON.stringify(v.acertos));
+  confere('soco soco soco chute onca emendam', v.acertos.length === 5 && v.acertos.slice(1).every((x) => x[2] === 'combo'), v);
+  confere('cada acerto tira menos', v.acertos[3]?.[1] < 9, v);
+  v = await roda(60, { 0: 'chute', 14: 'mana2' }); confere('chute emenda na Forca', v.cena, v);
+  await m.evaluate(() => jogo.scene.getScene('cinema').acaba()); await roda(3);
+  // 2. Errou: solta as pernas antes do fim.
+  const solta = async (plano) => m.evaluate((plano) => { const l = jogo.scene.getScene('luta'); const [a, b] = l.lutadoras; const [c] = l.controles.comandos; a.x = -500; b.x = 500; a.vx = 0; a.muda('livre'); c.andar = 0; c.defesa = false; c.apertos.length = 0; c.apertos.push('chute'); let n = 0; do { if (n === 2) c.andar = plano; window.tempo += 16.6667; jogo.step(window.tempo, 16.6667); n++; } while (a.estado === 'golpe' || n < 3); c.andar = 0; return n; }, plano);
+  const [parada, andando] = [await solta(0), await solta(1)]; console.log('chute no ar: parada', parada, 'quadros, andando', andando);
+  confere('andar corta o fim do golpe', andando <= parada - 7, { parada, andando });
+  // 3. No ar, e emenda ao cair.
+  v = await roda(75, { 0: 'pulo', 22: 'chute', 37: 'soco', 44: 'soco' }); console.log('voadora:', JSON.stringify(v.acertos));
+  confere('voadora acerta e emenda no chao', v.acertos.length >= 2 && v.acertos[0][3] === 'aereo' && v.acertos[1][2] === 'combo', v);
+  v = await roda(45, { 0: 'pulo', 8: 'soco', 24: 'soco', 30: 'chute' }, 'b.x = 540; a.x = -500;'); confere('um golpe por pulo e cai em pe', v.a === 'livre' || v.a === 'golpe', v);
+  // 4. Corrida e recuo.
+  v = await roda(16, { 0: 'correD' }, 'a.x = -400; b.x = 400;'); const foi = v.ax + 400;
+  v = await roda(16, { 0: 'correE' }, 'a.x = -100; b.x = 400;'); const voltou = -100 - v.ax; console.log('corre', foi, 'px, recua', voltou, 'px');
+  confere('corre e recua', foi > 130 && voltou > 110, { foi, voltou });
+  // Ninguem prende ninguem para sempre.
+  for (const [nome, plano] of [['so soco', { '*': 'soco' }], ['soco e chute', Object.fromEntries(Array.from({ length: 600 }, (_, i) => [i, i % 3 ? 'soco' : 'chute']))], ['correndo atras', Object.fromEntries(Array.from({ length: 600 }, (_, i) => [i, ['soco', 'soco', 'chute', 'correD'][Math.floor(i / 4) % 4]]))]]) {
+    v = await roda(600, plano, 'b.vida = 100000; b.p = { ...b.p, vida: 100000 };'); console.log(`${nome}: maior sequencia ${v.maior}`);
+    confere(`${nome} nao pode ser infinito`, v.maior <= 7, v.maior);
+  }
+  // Capturas.
+  const tira2 = async (nome, quadros, plano, prepara) => { await roda(1, {}, prepara); const fotos = []; let q = 0; for (const em of quadros) { const p = {}; for (const [k, x] of Object.entries(plano)) if (k >= q && k < em) p[k - q] = x; await roda(em - q, p, 'segue'); q = em; const b = await m.evaluate(() => { window.tempo += 0.01; jogo.step(window.tempo, 0.01); return jogo.canvas.toDataURL('image/png'); }); const img = sharp(Buffer.from(b.split(',')[1], 'base64')); const { width } = await img.metadata(); fotos.push(await img.extract({ left: Math.round(width / 2 - 440), top: 90, width: 880, height: 560 }).resize(440).png().toBuffer()); } await sharp({ create: { width: 1760, height: 280 * Math.ceil(fotos.length / 4), channels: 3, background: '#000' } }).composite(fotos.map((input, i) => ({ input, left: (i % 4) * 440, top: Math.floor(i / 4) * 280 }))).png().toFile(`capturas/${nome}.png`); };
+  await tira2('60-corre-e-emenda', [3, 6, 9, 13, 16, 19, 24, 29, 34, 38, 42, 47], { 0: 'correD', 9: 'soco', 17: 'soco', 27: 'soco', 38: 'chute' }, 'a.x = -400; b.x = 60;');
+  await tira2('61-voadora', [6, 14, 20, 25, 28, 32, 38, 44], { 0: ['pulo', '>'], 22: 'chute', 37: 'soco' }, 'a.x = -330; b.x = 60;');
+  await m.close();
+
+  // Dois toques de verdade, no teclado e no dedo.
+  const t = await abre(844, 390, 1.5, true); await espera(1500);
+  const viu = async (faz) => { await t.evaluate(() => { window.viu = false; const l = jogo.scene.getScene('luta'); window.olho = setInterval(() => { if (l.lutadoras[0].estado === 'corre') window.viu = true; }, 4); }); await faz(); await espera(250); return t.evaluate(() => { clearInterval(window.olho); return window.viu; }); };
+  const ponto = await t.evaluate(() => { const b = jogo.scene.getScene('luta').controles.botoes.find((b) => b.tecla === 'direita'); const r = jogo.canvas.getBoundingClientRect(); return [r.left + (b.x / jogo.scale.width) * r.width, r.top + (b.y / jogo.scale.height) * r.height]; });
+  if (!(await viu(async () => { await Promise.all([t.touchscreen.tap(...ponto), t.touchscreen.tap(...ponto)]); }))) erros.push('dois toques no dedo nao correu');
+  await espera(400);
+  if (await viu(async () => { await t.touchscreen.tap(...ponto); await espera(450); await t.touchscreen.tap(...ponto); })) erros.push('dois toques lentos nao deviam correr');
+  await espera(300);
+  await t.evaluate(() => { window.horas = []; addEventListener('keydown', (e) => window.horas.push(Math.round(e.timeStamp))); });
+  // Manda tudo de uma vez, na ordem: desce, sobe, desce, sobe.
+  if (!(await viu(() => Promise.all([t.keyboard.down('KeyA'), t.keyboard.up('KeyA'), t.keyboard.down('KeyA'), t.keyboard.up('KeyA')])))) erros.push(`dois toques no teclado nao recuou, horas ${await t.evaluate(() => window.horas.join(' '))}`);
+  await t.close();
 }
 
 if (parte === 'entrada') {

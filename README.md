@@ -23,7 +23,7 @@ as opções estão no começo de `ferramentas/recorta-folhas.mjs`).
 
 ## Teclas
 
-A e D ou setas andam, W pula, S defende, F soco, G chute. Especiais da Matilda: R onça, T fumaça, E cipó.
+A e D ou setas andam, W pula, S defende, F soco, G chute. Especiais da Matilda: R onça, T fumaça, E cipó. Dois toques rápidos para um lado: corridinha ou recuo. Soco e chute também funcionam no ar, e golpe que acerta emenda no próximo (soco, chute, especial, mana). Tempos em `src/config/ajustes.ts` (FLUIDEZ, AEREO, COMBO).
 1 solta o golpe de mana de nível 1 (meia barra: O Chá) e 2 ou Q o de nível 2 (barra cheia: A Força do Rapé). A barra enche batendo e apanhando; errar perde metade do custo.
 
 No treino, os botões do alto trocam de personagem, mudam o que a outra faz (parada, defende, pula, bate)

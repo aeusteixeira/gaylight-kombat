@@ -5,7 +5,7 @@ import type { IdDaCena } from './cenas';
 
 export type Botao = 'soco' | 'chute';
 /** Tudo que se aperta. esp1, esp2 e esp3 sao os golpes especiais, na ordem da lista da personagem. */
-export type Acao = Botao | 'pulo' | 'esp1' | 'esp2' | 'esp3' | 'mana1' | 'mana2';
+export type Acao = Botao | 'pulo' | 'correE' | 'correD' | 'esp1' | 'esp2' | 'esp3' | 'mana1' | 'mana2';
 export type Material = 'folha' | 'cachaca';
 
 export interface Golpe {
@@ -104,9 +104,9 @@ export const PERSONAGENS = {
     cor: 0x7ed957,
     nariz: { x: 34, y: 300 },
     silhueta: { saia: true },
-    soco: { dano: 4, preparo: 3, ativo: 3, retorno: 10, alcance: 185, avanco: 9, empurrao: 7, pausa: 6, travado: 17 },
-    socoFinal: { dano: 8, preparo: 5, retorno: 20, avanco: 13, empurrao: 20, pausa: 11, travado: 22 },
-    chute: { dano: 9, preparo: 7, ativo: 4, retorno: 17, alcance: 245, avanco: 7, empurrao: 17, pausa: 9, travado: 24 },
+    soco: { dano: 4, preparo: 3, ativo: 3, retorno: 10, alcance: 185, avanco: 9, empurrao: 7, pausa: 3, travado: 17 },
+    socoFinal: { dano: 8, preparo: 5, retorno: 20, avanco: 13, empurrao: 20, pausa: 8, travado: 22 },
+    chute: { dano: 9, preparo: 7, ativo: 4, retorno: 17, alcance: 245, avanco: 7, empurrao: 17, pausa: 6, travado: 24 },
     especiais: [
       {
         nome: 'ONÇA', tipo: 'projetil', efeito: 'onca', pose: 'especial', impacto: 3, som: 'sopro',
@@ -153,8 +153,8 @@ export const PERSONAGENS = {
     rosto: { x: 0.25, y: 0.482, topo: { x: 0.56, y: 0.09 } },
     olhar: { olhos: [[0.261, 0.589], [0.74, 0.589]], raio: 0.108 },
     silhueta: { bobes: true, saia: true },
-    soco: { dano: 5, preparo: 4, ativo: 3, retorno: 10, alcance: 180, avanco: 10, empurrao: 7, pausa: 6, travado: 17 },
-    socoFinal: { dano: 9, preparo: 6, retorno: 20, avanco: 14, empurrao: 21, pausa: 12, travado: 22 },
-    chute: { dano: 9, preparo: 8, ativo: 4, retorno: 17, alcance: 230, avanco: 8, empurrao: 18, pausa: 9, travado: 24 },
+    soco: { dano: 5, preparo: 4, ativo: 3, retorno: 10, alcance: 180, avanco: 10, empurrao: 7, pausa: 3, travado: 17 },
+    socoFinal: { dano: 9, preparo: 6, retorno: 20, avanco: 14, empurrao: 21, pausa: 8, travado: 22 },
+    chute: { dano: 9, preparo: 8, ativo: 4, retorno: 17, alcance: 230, avanco: 8, empurrao: 18, pausa: 6, travado: 24 },
   },
 } satisfies Record<string, Personagem>;

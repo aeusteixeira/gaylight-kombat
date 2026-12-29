@@ -2,7 +2,7 @@ import { type GameObjects, Scene } from 'phaser';
 import { BOTECO, criaBoteco, criaFregues } from '../arte/boteco';
 import { criaMiudezas } from '../arte/miudezas';
 import { imagemDoEfeito } from '../arte/folhas';
-import { BARRA, CHAO, ENTRADA, GRITOS, IMPACTO, TELA, TONTA, VIAGEM, ZONZA } from '../config/ajustes';
+import { BARRA, CHAO, ENTRADA, FLUIDEZ, GRITOS, IMPACTO, TELA, TONTA, VIAGEM, ZONZA } from '../config/ajustes';
 import { type Golpe, PERSONAGENS } from '../config/personagens';
 import type { IdDaCena } from '../config/cenas';
 import { carregaCena, carregaImagem, chaveDe, criaCaraDaPlanta, poePlanta } from './cinema';
@@ -410,6 +410,10 @@ export class Luta extends Scene {
       }
       l.soltou = null;
       if (l.estado === 'pulo' && l.t === 1) toca('pulo');
+      if (l.estado === 'corre' && l.t === 1) {
+        toca('vento');
+        this.particulas.poeira.explode(5, l.x, CHAO - 6);
+      }
       if (l.estado === 'tonta') this.passoTonta(l, outra);
       if (l.estado === 'zonza' && l.t >= ZONZA) {
         // Ninguem finalizou: cai sozinha.
@@ -434,9 +438,9 @@ export class Luta extends Scene {
       if (l.cura && l.cura.resta % 24 === 0) this.particulas.folha.explode(1, l.x + (Math.random() - 0.5) * 160, CHAO - 120);
     }
     this.magias.passo();
-    for (const l of this.lutadoras) if (l.golpe && l.estado === 'golpe' && l.t === l.golpe.preparo) toca('vento');
+    for (const l of this.lutadoras) if (l.golpe && (l.estado === 'golpe' || l.estado === 'aereo') && l.t === l.golpe.preparo) toca('vento');
     // Le as duas antes de aplicar: golpe trocado no mesmo quadro acerta as duas.
-    const batem = ([[a, b], [b, a]] as const).filter(([x, y]) => x.ativo && !y.fora && x.alcanca(y));
+    const batem = ([[a, b], [b, a]] as const).filter(([x, y]) => x.ativo && !y.fora && y.salva <= 0 && x.alcanca(y));
     for (const [x, y] of batem) if (x.golpe) this.bate(x, y, x.golpe);
   }
 
@@ -450,7 +454,7 @@ export class Luta extends Scene {
 
   /** `voando`: o golpe chegou sozinho (onca), nao pela mao de quem bate. */
   private bate(quem: Lutadora, em: Lutadora, g: Golpe, voando?: { x: number; y: number; lado: 1 | -1 }) {
-    const forte = g.pausa >= 9;
+    const forte = g.empurrao >= FLUIDEZ.forte;
     const poupa = quem === this.lutadoras[0] && !!quem.p.fatality && em.estado !== 'zonza';
     const r = em.recebe(g, voando ? { lado: voando.lado, vx: 0 } : quem, poupa);
     if (!voando) quem.acertou = true;

@@ -54,6 +54,7 @@ export class Boneco {
   private treme = 0;
   private quicadas = 0;
   subida = 0; // quanto ja subiu em meditacao na vitoria
+  private vultos: { img: GameObjects.Image; resta: number }[] = [];
   aoCair: (() => void) | null = null;
 
   constructor(private cena: Scene, private l: Lutadora) {
@@ -67,6 +68,7 @@ export class Boneco {
       const q = quadroDoEfeito(this.folha, camada, 'defesa');
       if (q) this.anel.push(cena.add.image(0, 0, l.p.id, q).setDepth(19).setVisible(false));
     }
+    for (let i = 0; i < 6; i++) this.vultos.push({ img: cena.add.image(0, 0, l.p.id, this.corpo.frame.name).setDepth(9).setVisible(false), resta: 0 });
     if (!temArte(l.p.id)) {
       this.nome = cena.add.text(0, 0, l.p.nome, { fontFamily: '"Press Start 2P"', fontSize: '20px', color: '#fff', stroke: '#150a1e', strokeThickness: 8 }).setOrigin(0.5).setDepth(21);
     }
@@ -100,6 +102,24 @@ export class Boneco {
     const n = this.lista('andar').length;
     this.passada = (this.passada + (this.l.vx * this.l.lado) / 30 + n) % n;
     this.mostra('andar', this.passada);
+  }
+
+  /** Copia o corpo como estava no ultimo desenho. Em golpe rapido, liga uma pose a outra. */
+  private deixaVulto() {
+    const v = this.vultos.shift()!;
+    this.vultos.push(v);
+    const { corpo } = this;
+    v.resta = 9;
+    v.img.setFrame(corpo.frame.name, true, false).setOrigin(corpo.originX, corpo.originY).setPosition(corpo.x, corpo.y).setScale(corpo.scaleX, corpo.scaleY).setRotation(corpo.rotation);
+    v.img.setTintFill(this.l.p.cor).setVisible(true);
+  }
+
+  private apagaVultos() {
+    for (const v of this.vultos) {
+      if (v.resta <= 0) continue;
+      v.resta--;
+      v.img.setAlpha((v.resta / 9) * 0.5).setVisible(v.resta > 0);
+    }
   }
 
   private soltaEfeito(camada: 'efeito' | 'detalhe', pose: Pose, dura: number, de: number, ate: number) {
@@ -137,6 +157,10 @@ export class Boneco {
   /** Virou planta: o corpo sai de cena. */
   some() {
     this.corpo.setAlpha(0);
+    for (const v of this.vultos) {
+      v.resta = 0;
+      v.img.setVisible(false);
+    }
     this.sombra.setVisible(false);
   }
 
@@ -152,6 +176,10 @@ export class Boneco {
     this.xAntes = l.x - (parado ? 0 : l.vx);
     if (parado) return this.congela();
     this.treme = 0;
+    this.apagaVultos();
+    const g0 = l.golpe;
+    const batendo = !!g0 && (l.estado === 'golpe' || l.estado === 'aereo') && l.t >= g0.preparo && l.t <= g0.preparo + 3;
+    if (batendo || (l.estado === 'corre' && l.t % 2 === 0) || l.buscando) this.deixaVulto();
     this.relogio++;
     for (const m of [this.sx, this.sy]) m.alvo = 1;
     this.giro.alvo = 0;
@@ -239,6 +267,26 @@ export class Boneco {
       [forca, freio] = [0.1, 0.8];
     } else if (l.estado === 'tonta') {
       this.espirra();
+    } else if (l.estado === 'aereo' && l.golpe) {
+      const imp = this.impacto(l.botao);
+      if (l.t < l.golpe.preparo) this.mostra(l.botao, imp - 1);
+      else {
+        this.mostra(l.botao, imp);
+        if (l.t === l.golpe.preparo) {
+          this.sx.tranco(1.24);
+          this.sy.tranco(0.86);
+          this.soltaEfeito('efeito', l.botao, 12, 0.45, 1);
+        }
+      }
+      this.giro.alvo = l.botao === 'chute' ? 0.3 : 0.2; // mergulha para cima dela
+    } else if (l.estado === 'corre') {
+      const vai = l.sentidoDaCorrida > 0;
+      const n = this.lista('andar').length;
+      this.mostra(vai ? 'andar' : 'parada', l.p.flutua ? n / 2 : l.t / 2);
+      this.giro.alvo = vai ? 0.2 : -0.2;
+      this.sx.alvo = 1.14;
+      this.sy.alvo = 0.92;
+      [forca, freio] = [0.5, 0.6];
     } else if (l.estado === 'pulo') {
       this.mostra('parada');
       const subindo = l.t < 16;

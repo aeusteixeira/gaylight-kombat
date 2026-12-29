@@ -53,7 +53,7 @@ export class Placar extends Scene {
     this.menuDeTreino(w);
     if (temToque()) this.criaBotoes(w);
     else {
-      const ajuda = texto(w / 2, 690, 'A D OU SETAS ANDA   W PULA   S DEFESA   F SOCO   G CHUTE' + (a.p.especiais ? '   R T E ESPECIAIS   1 2 MANA' : ''), 13).setOrigin(0.5);
+      const ajuda = texto(w / 2, 690, 'A D ANDA, 2X CORRE   W PULA   S DEFESA   F SOCO   G CHUTE' + (a.p.especiais ? '   R T E ESPECIAIS   1 2 MANA' : ''), 13).setOrigin(0.5);
       this.tweens.add({ targets: ajuda, alpha: 0.45, delay: 6000, duration: 800 });
       a.p.especiais?.forEach((_, i) => this.criaPoder(a, i, 72 + i * 100, 176, 38, 'RTE'[i]));
       a.p.mana?.forEach((_, i) => this.criaMana(a, i, 76 + i * 112, 276, 44 + i * 4, String(i + 1)));

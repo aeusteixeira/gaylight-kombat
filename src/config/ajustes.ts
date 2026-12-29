@@ -14,6 +14,22 @@ export const COMBATE = {
   alturaQueDesvia: 105, // acima disto soco e chute passam por baixo
 };
 
+/** O que deixa a luta solta. Tempos em quadros. */
+export const FLUIDEZ = {
+  soltaPernas: 0.45, // parte do retorno em que ja da para andar, defender ou pular
+  soltaBraco: 0.75, // parte do retorno em que ja da para bater de novo, mesmo errando
+  corre: { dura: 12, velocidade: 17, bateEm: 4 }, // dois toques para a frente
+  recua: { dura: 13, velocidade: 14, bateEm: 9 }, // dois toques para tras
+  doisToques: 240, // ms entre um toque e outro
+  forte: 15, // empurrao a partir do qual o golpe conta como forte
+};
+
+/** Golpe no ar: muda so isto em relacao ao golpe do chao. */
+export const AEREO = { preparo: 3, ativo: 14, avanco: 0, travadoMais: 6, empurrao: { soco: 6, chute: 10 } };
+
+/** Contra combo infinito: cada acerto seguido tira menos, e o ultimo joga longe. */
+export const COMBO = { perde: 0.12, minimo: 0.4, limite: 7, empurrao: 34, salva: 34, salvaZonza: 45 };
+
 /** Barra de mana, de 0 a 100. */
 export const BARRA = {
   porDanoDado: 1.7,

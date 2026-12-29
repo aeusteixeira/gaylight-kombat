@@ -1,3 +1,4 @@
+import { FLUIDEZ } from '../config/ajustes';
 import type { Acao } from '../config/personagens';
 
 /** O que uma jogadora (ou a maquina) quer fazer neste instante. */
@@ -24,6 +25,7 @@ export class Controles {
   aoTocar: (() => void) | null = null;
   private presas = new Set<Tecla>();
   private dedos = new Map<number, BotaoDeToque>();
+  private ultimo = { t: '' as Tecla | '', quando: 0 };
   private limpa: () => void;
 
   constructor(private canvas: HTMLCanvasElement, private tela: () => { w: number; h: number }) {
@@ -33,7 +35,7 @@ export class Controles {
       e.preventDefault();
       if (e.repeat) return;
       this.presas.add(t);
-      this.dispara(t);
+      this.dispara(t, e.timeStamp);
     };
     const sobe = (e: KeyboardEvent) => {
       const t = TECLAS[e.code];
@@ -58,8 +60,17 @@ export class Controles {
     };
   }
 
-  private dispara(t: Tecla) {
-    if (t !== 'esquerda' && t !== 'direita' && t !== 'defesa') this.comandos[0].apertos.push(t);
+  /** `agora` e a hora do toque, nao a de agora: celular engasgado nao estraga o toque duplo. */
+  private dispara(t: Tecla, agora: number) {
+    if (t === 'esquerda' || t === 'direita') {
+      // Dois toques no mesmo lado: corridinha. O terceiro comeca outra conta.
+      const dois = this.ultimo.t === t && agora - this.ultimo.quando < FLUIDEZ.doisToques;
+      if (dois) this.comandos[0].apertos.push(t === 'esquerda' ? 'correE' : 'correD');
+      this.ultimo = { t: dois ? '' : t, quando: agora };
+      return;
+    }
+    this.ultimo.t = '';
+    if (t !== 'defesa') this.comandos[0].apertos.push(t);
   }
 
   private toque(e: TouchEvent) {
@@ -83,7 +94,7 @@ export class Controles {
       if (perto === antes) continue;
       if (perto) {
         this.dedos.set(t.identifier, perto);
-        this.dispara(perto.tecla);
+        this.dispara(perto.tecla, e.timeStamp);
       } else this.dedos.delete(t.identifier);
     }
     const ativos = new Set(this.dedos.values());
