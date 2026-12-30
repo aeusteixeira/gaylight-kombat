@@ -140,7 +140,7 @@ export class Palco3d {
     const [cs, sn] = [Math.cos(-cam.giro), Math.sin(-cam.giro)];
     const projeta = (x: number, y: number, z: number) => {
       const d = z - cam.z;
-      const k = 1 / Math.max(PERTO, d);
+      const k = (this.mundo.lente ?? 1) / Math.max(PERTO, d);
       const [px, py] = [(x - cam.x) * k, (y - cam.y) * k];
       return { d, k, x: w / 2 + (px * cs - py * sn) * h, y: h / 2 + (px * sn + py * cs) * h };
     };
@@ -167,7 +167,8 @@ export class Palco3d {
       img.setVisible(a >= de && (a < ate || ate >= 1) && alfa > 0.01);
       if (!img.visible) continue;
       if (ator.anima) img.setFrame(`p${ator.anima.casas[Math.floor(t / ator.anima.ms) % ator.anima.casas.length]}`, false, false);
-      const s = (e.alto * h * p.k) / (ator.pose ? 340 : img.height);
+      let s = (e.alto * h * p.k) / (ator.pose ? 340 : img.height);
+      if (ator.cobre) s = Math.max(s, (2 * Math.max(p.x, w - p.x)) / img.width);
       const q = Math.min(1, Math.max(0, (a - de) / (ate - de)));
       const roda = ator.rodopia ? Math.cos((ator.rodopia.freia ? 1 - q : q) ** 2 * ator.rodopia.voltas * Math.PI * 2) : 1;
       img.setPosition(p.x, p.y).setAlpha(alfa).setRotation(e.giro - cam.giro).setDepth(-e.z);

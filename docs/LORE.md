@@ -223,3 +223,25 @@ Voz grave e solene. "ACABA COM ELA!", "FATALITY", "HUMILHAÇÃO", "PRINTOU, POST
 - Personagem sem folha usa silhueta. Não invente rosto.
 - Falas, medos e frases ficam em arquivos editáveis.
 - Marcas, músicas e personagens famosos não entram: tudo é inventado.
+
+## A TRAVESSIA (pronta: `src/config/cenas/travessia.ts`)
+
+Abre o modo história, depois de escolher a personagem e antes de ela cair sozinha. As seis juntas procuram a saída, de porta em porta.
+- Dark Room: só os olhos no escuro. "TEM UMA MÃO NO MEU OMBRO." Acende: cinco grudadas de medo e a Papareli em casa: "OI, SUMIDO."
+- A voz: "MORTAIS! SIGAM A MINHA VOZ!" As seis entalam na porta.
+- Casa da Matilda: "UMA TUMBA." / "É A MINHA CASA." A Velha limpa tudo: "NOSSA... ESSE É O MUNDO ESPIRITUAL?" / "O MUNDO ESPIRITUAL NOS MOSTRA OS NOSSOS MAIORES MEDOS E PRAZERES." (é a regra da viagem: cada porta é o medo ou o prazer de alguém) / "FALTOU O BANHEIRO."
+- Os lugares, com plaquinha do nome no alto e cada uma vestida para ele (só correm de uma porta para a outra; puf e a fantasia some): BAR DO BABADO, sentadas brindando ("ACHEI. PODEM IR."); NOVA IGUAÇU, todas derretendo menos a Léo; OVO MEXIDO TV, a Pepe apresenta "PERDEDORES, O NOVO FILME DA MARMOTA" (paródia, sem a marca real; as seis são os heróis do cartaz); MALVADONA, O MUSICAL, Pepe e Papareli de bruxa e as outras de cenário (lua, nuvem, estrela, a Léo de árvore); SAUNA, de roupão ("OOOOI, MATILDA!" / "GENTE, NÃO SEI QUEM É."; quem ia pra sauna é a Matilda); CALABOUÇO DA SORIRI, ela de presidiária e a Papareli de carcereira.
+- Fim: a Papareli abre a próxima porta e não tem chão. Continuam correndo no ar, olham para baixo. "CHEGA DE TURISMO!" Caem, cada uma num canto. Uns 75 segundos no total.
+- UMBRAL (guardado em `src/config/cenas/umbral.ts`; saiu da introdução por deixar ela longa): é o lugar das almas penadas, perdidas, que vagam sem chegar. Bonito e triste, nunca repartição nem susto; a graça vem delas. As almas entram na fila atrás das seis; a Velha faz amizade com uma. Lugar novo: cena curta antes da batalha final. As almas também seguiram a voz; ele prometeu a uma delas um namorado, e a cortina aparece na névoa.
+- Ideia para o final: a Matilda leva as almas junto para a luz, e a Velha acorda ainda com a vassoura.
+- O Thaluxo tem o rosto novo, aprovado, em todas as folhas. Caretas: 5 casas (falando, desconfiada, choque, careta, boca fechada).
+
+## Ideias do dono do jogo, ainda não feitas (uma de cada vez, começando pela introdução)
+
+- A história vira uma viagem pelo mundo espiritual, feito da cabeça de cada uma, atrás da voz. Cada lugar tem cena de chegada, e pode ser mapa de luta com música própria.
+- Dark Room da Papareli: tela preta, só olhos e balões; a graça está no que não se vê.
+- Casa da Matilda: suja e empoeirada. PIADA REAL DA TURMA: a Velha foi visitar a Matilda e acabou limpando a casa dela. No jogo ela ganha balde e vassoura assim que chega.
+- Botecos; Nova Iguaçu com a Léo; Ovo Mexido TV com a Pepe (já são mapas).
+- Sauna: vapor, todo mundo de roupão. Nada de nudez.
+- Calabouço da Soriri: onde a Papareli prende a Soriri para poder jogar em paz.
+- Teatro: a Pepe e a Papareli iam TODO DIA ver o mesmo musical de bruxa. No jogo é paródia com nome, música e figurino nossos (sugestão: MALVADONA). O golpe MUSICAL da Pepe também viraria essa paródia.

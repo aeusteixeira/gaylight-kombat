@@ -30,6 +30,7 @@ export interface Ator {
   repete?: number; // faixa: quantas copias para cada lado
   quando?: [number, number];
   balanca?: { quanto: number; ritmo: number; giro?: number };
+  cobre?: boolean; // fundo: cresce se preciso para nunca sobrar borda dos lados
   sacode?: number;
   vira?: boolean;
   tinta?: number;
@@ -42,6 +43,7 @@ export interface Ator {
 export interface Mundo {
   camera: Chave[];
   mao?: number; // balanco da camera
+  lente?: number; // 1 = normal; menor = camera aberta: cabe mais cena
   ritmo?: Ritmo; // acelera e freia a tomada inteira; `em` passa a contar o caminho, e nao o tempo
   trilho?: { y: number; cor: number; meia: number }; // linha do tempo: raio de luz no chao, da camera ate o horizonte, com riscos de luz em volta
   /** Constelacao: estrelas que se ligam uma por uma durante `quando` e se apagam ate `some`. Pontos em fracao do quadrado
@@ -155,6 +157,7 @@ export interface Plano {
   deNovo?: string; // no lugar de `texto` quando esta cena ja passou nesta luta
   textoEm?: { x?: number; y?: number; tam?: number }; // em fracao da tela; sem isto, embaixo no meio
   nome?: { texto: string; cor: number }; // quem fala: o texto vai num balao, com esta plaquinha na esquerda
+  lugar?: string; // plaquinha com o nome do lugar, no alto a direita
   precisa?: string; // sem esta imagem de assets/cenas, o plano nem aparece
   aperta?: number; // so anda se a pessoa apertar sem parar: quantas vezes para chegar ao fim (parada, anda sozinho bem devagar)
   novela?: boolean; // este plano e o congelado de fim de capitulo (src/cenas/novela.ts)
@@ -167,6 +170,7 @@ export interface Cena {
   id: string;
   musica?: Musica; // comeca com a cena e se apaga aos poucos depois dela (src/som/musicas.ts)
   faixa?: number; // altura das faixas pretas; sem isto, 84
+  baixo?: boolean; // balao de fala fininho, de uma ou duas linhas: sobra mais tela para a cena
   rodape?: number; // faixa de baixo mais alta que a de cima, com o texto dentro dela
   livre?: boolean; // fora da luta: PULAR desde a primeira vez, e o toque adianta para o proximo plano
   texto?: { cor: string; contorno: string };

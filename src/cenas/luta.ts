@@ -133,6 +133,7 @@ export class Luta extends Scene {
   preload() {
     carregaFundo(this, this.onde());
     if (this.historia) carregaImagem(this, 'abertura/micro');
+    if (this.historia?.n === 0) carregaCena(this, 'travessia', 'leo');
     if (this.chefe) {
       for (const id of ['thaluxo', ...VIAGENS.map((v) => v.roupa), ...VIAGENS.map((v) => `${v.id}${this.parceria()[0].id}`)]) carregaFolha(this, id);
       Viagens.carrega(this);
@@ -328,7 +329,8 @@ export class Luta extends Scene {
   /** Tela vazia, folhas caindo, e quem tem entrada desce flutuando ou ja esta la jogando. Toque ou tecla pula. */
   private preparaEntrada() {
     this.entrada = 0;
-    if (this.depois || this.historia?.n === 0) return this.abreConversa();
+    if (this.historia?.n === 0) return this.abreTravessia();
+    if (this.depois) return this.abreConversa();
     if (this.chefe && this.historia?.cap && !this.revanche) { // a batalha final ja abre em cena de cinema
       this.emPosicao();
       return this.abreConversa();
@@ -462,6 +464,25 @@ export class Luta extends Scene {
     else this.scene.launch('placar');
   }
 
+  /** No comeco da historia, as seis procuram a saida pelo mundo de cima (config/cenas/travessia.ts); so depois quem joga cai sozinha. */
+  private abreTravessia() {
+    const [a, b] = this.lutadoras;
+    this.conversa = { quem: 0, t: 0 };
+    a.x = -270;
+    b.x = 4000;
+    this.scene.setVisible(false);
+    this.time.delayedCall(1, () => {
+      this.scene.pause();
+      this.scene.launch('cinema', { id: 'travessia', eu: a.p, ela: b.p, fim: () => {
+        this.scene.resume();
+        this.scene.setVisible(true);
+        this.cameras.main.fadeIn(260, 11, 6, 18);
+        this.abreConversa();
+      } });
+      this.scene.bringToTop('cinema');
+    });
+  }
+
   /** A chegada no mundo de cima, a provocacao antes da luta ou o que se diz depois dela. */
   private abreConversa() {
     const { h, n, cap } = this.historia!;
@@ -557,9 +578,9 @@ export class Luta extends Scene {
     if (!this.textures.exists(chave) || !this.textures.get(chave).has('p6')) return false;
     const { width: w, height: h } = this.scale;
     const pano = this.add.image(w / 2, h / 2, chave, 'p6').setScrollFactor(0).setDepth(9000);
-    const cheio = (h * 7) / pano.height;
+    const cheio = (h * 11) / pano.height;
     pano.setScale(cheio);
-    this.tweens.add({ targets: pano, y: h * 2.1, x: w * 0.38, rotation: 0.7, scale: cheio * 0.22, duration: 520, ease: 'Quad.In', onComplete: () => pano.destroy() });
+    this.tweens.add({ targets: pano, y: h * 2.1, x: w * 0.38, rotation: 0.7, scale: cheio * 0.14, duration: 520, ease: 'Quad.In', onComplete: () => pano.destroy() });
     return true;
   }
 

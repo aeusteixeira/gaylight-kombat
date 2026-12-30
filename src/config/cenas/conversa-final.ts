@@ -3,7 +3,7 @@ import { ENTRADA_DO_THALUXO, PANOS, FRENTE, PARADOS, POEIRA, TABLADO, VAGALUMES,
 import type { Ator, Cena, Chave, Plano } from './tipos';
 
 // A conversa do ultimo capitulo inteira em cena: close de quem fala, com careta, e as gracas da cortina no meio.
-// As falas continuam em config/historia-final.ts. Bustos: assets/cenas/caretas/<id>.png (falando, desconfiada, choque, careta).
+// As falas continuam em config/historia-final.ts. Bustos: assets/cenas/caretas/<id>.png (falando, desconfiada, choque, careta e falando de boca fechada).
 
 export interface Quem { id: string; nome: string; cor: number }
 type Cara = NonNullable<Linha['cara']>;
@@ -15,19 +15,19 @@ const [PALCO, , SOMBRAS, ESPIA, , ABERTURA, ...GIRO] = ENTRADA_DO_THALUXO.planos
 const SEMPRE_ABERTO = [pano(-1, {}, { em: 0.001, x: -1.02, giro: 0.1 }), pano(1, {}, { em: 0.001, x: 1.02, giro: -0.1 })];
 
 /** Meio corpo de quem fala: entra de lado num tranco e mexe a boca. */
-const busto = (id: string, cara: Cara, lado: -1 | 1, mais: Partial<Ator> = {}, chave: Partial<Chave> = {}): Ator => ({
+export const busto = (id: string, cara: Cara, lado: -1 | 1, mais: Partial<Ator> = {}, chave: Partial<Chave> = {}): Ator => ({
   peca: [`caretas/${id}`, CASA[cara]], pe: true, vira: lado > 0,
-  ...(cara === 'choque' ? { sacode: 0.006 } : { anima: { casas: [0, CASA[cara] || 1], ms: 150 }, balanca: { quanto: 0.007, ritmo: 0.019, giro: 0.014 } }),
+  ...(cara === 'choque' ? { sacode: 0.006 } : { ...(cara === 'fala' ? { anima: { casas: [0, 4], ms: 130 } } : {}), balanca: { quanto: 0.007, ritmo: 0.019, giro: 0.014 } }),
   chaves: [{ em: 0, x: lado * 1.25, y: 0.5, z: 1.1, alto: 0.9, giro: lado * 0.12, ...chave }, { em: 0.12, x: lado * 0.2, giro: 0, curva: 'bate' }, { em: 1, x: lado * 0.17, curva: 'reta' }],
   ...mais,
 });
-const claridade = (cor: number, x: number, z = 1.6): Ator => ({ luz: cor, chaves: [{ em: 0, x, y: -0.1, z, alto: 0.8 }, { em: 0.14, alto: 2.6, alfa: 0.75, curva: 'bate' }] });
+export const claridade = (cor: number, x: number, z = 1.6): Ator => ({ luz: cor, chaves: [{ em: 0, x, y: -0.1, z, alto: 0.8 }, { em: 0.14, alto: 2.6, alfa: 0.75, curva: 'bate' }] });
 
 /** O premio de cada uma: assets/cenas/pecas/sonhos.png, na ordem de TODAS; 6 e 7 sao o casaco dele voando. */
 const sonho = (id: string, chaves: Chave[], mais: Partial<Ator> = {}): Ator => ({ peca: ['sonhos', TODAS.indexOf(id)], balanca: { quanto: 0.008, ritmo: 0.004, giro: 0.02 }, chaves, ...mais });
 const ESTOURA = 0.5;
 /** Gelo seco do show dele, correndo rente ao chao. Tapa o fim dos bustos, que sao desenhados so da cintura para cima. `y`: onde fica cheio. */
-const fumaca = (y: number, z: number, corre: number, alto = 0.7): Ator => ({ imagem: 'palco/fumaca', balanca: { quanto: 0.01, ritmo: 0.0022 }, chaves: [{ em: 0, x: -corre, y: y + alto * 0.2, z, alto }, { em: 1, x: corre, curva: 'reta' }] });
+export const fumaca = (y: number, z: number, corre: number, alto = 0.7): Ator => ({ imagem: 'palco/fumaca', balanca: { quanto: 0.01, ritmo: 0.0022 }, chaves: [{ em: 0, x: -corre, y: y + alto * 0.2, z, alto }, { em: 1, x: corre, curva: 'reta' }] });
 
 /** Todo mundo junto de boca aberta, pipocando uma por uma. `sonhos`: cada uma com o seu em cima, ate estourarem todos juntos. */
 const espanto = (sonhos: boolean, desce = sonhos ? 0.2 : 0): Plano => ({
@@ -88,7 +88,7 @@ const CASACO: Plano = {
     atores: [mata(0xb09ad0), raios(2.9, 4.4, 0.6), TABLADO, ...PANOS_ALTOS, ...PARADOS,
       ele('vitoria', 0, {}, { quando: [0, 0.14] }), ele('vitoria', 1, { alto: 1.28 }, { quando: [0.14, 1] }, { em: 0.2, alto: 1.2, curva: 'bate' }),
       { peca: ['sonhos', 7], quando: [0.14, 0.56], chaves: [{ em: 0.14, x: 0.1, y: -0.2, z: 1.9, alto: 0.7 }, { em: 0.56, x: -0.12, y: -1.15, z: 1.5, alto: 1, giro: 5.6 }] },
-      { peca: ['sonhos', 6], quando: [0.56, 1], chaves: [{ em: 0.56, x: -0.12, y: -1.15, z: 1.5, alto: 1, giro: -0.6 }, { em: 1, x: 0, y: -0.6, z: 0.36, alto: 1.3, giro: 0.1, curva: 'acelera' }] }],
+      { peca: ['sonhos', 6], quando: [0.56, 1], chaves: [{ em: 0.56, x: -0.12, y: -1.15, z: 1.5, alto: 1, giro: -0.6 }, { em: 1, x: 0, y: -0.6, z: 0.36, alto: 2.4, giro: 0.1, curva: 'acelera' }] }],
     campos: [POEIRA],
   } }],
   sons: [{ em: 240, som: 'vento' }, { em: 700, som: 'vento' }, { em: 1450, som: 'vento' }],

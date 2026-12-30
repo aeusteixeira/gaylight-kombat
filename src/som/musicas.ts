@@ -51,6 +51,9 @@ const MUSICAS = {
   'musica-suspense': () => {},
   'musica-show': () => {},
   'musica-deboche': () => {},
+  'musica-escuro': () => {},
+  'musica-faxina': () => {},
+  'musica-correria': () => {},
   /** Ser de luz: coro sem palavra em re maior, harpa subindo e sinos. Treze segundos, da cena ao fim da forma. */
   luz: () => {
     const D = 146.83;

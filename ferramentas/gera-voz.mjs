@@ -14,6 +14,9 @@ const FALAS = {
   tudo: '[shocked] Beberam TUDO!',
   errado: '[dramatic] Foi quando tudo deu errado!',
   canto: '[dramatic] E cada uma caiu num canto.',
+  dentro: '[dramatic] E caiu todo mundo lá dentro!',
+  't-sigam': '[grand, theatrical] Mortais! Sigam a minha voz!',
+  't-turismo': '[impatient, shouting] Chega de turismo!',
   horas: '[calm] Duas horas depois...',
   cheguei: '[vain, proud] E aí foi quando EU cheguei.',
   melhor: '[smug, laughing softly] O melhor de todos!',
@@ -149,7 +152,7 @@ const FALAS = {
 /** Eco so depois que ele pega o microfone. O `portal` que esta no jogo teve o eco montado a mao: so a ultima palavra se repete. */
 const ECO = { portal: 'aecho=0.8:0.75:330|660|990:0.5|0.32|0.18', luta: 'aecho=0.8:0.8:240|480:0.35|0.18' };
 
-for (const n of Object.keys(FALAS)) if (/^[hn]-/.test(n)) ECO[n] = 'aecho=0.8:0.75:95|190:0.24|0.1';
+for (const n of Object.keys(FALAS)) if (/^[hnt]-/.test(n)) ECO[n] = 'aecho=0.8:0.75:95|190:0.24|0.1';
 
 const [voz] = process.argv.slice(2);
 if (!voz) throw new Error('falta o id da voz');

@@ -34,7 +34,7 @@ export function ultimoCapitulo(id: Id): Capitulo {
       { ...eu(POR_VOCE[id]), cara: 'careta', ouvinte: true },
       thaluxo('VOCÊS ESTÃO DISFARÇANDO. EU ENTENDO. É MUITA BELEZA.', 'beleza'),
       { ...diz('soriri', 'E COMO A GENTE VOLTA PRA CASA?'), cara: 'desconfia', ouvinte: true },
-      { ...thaluxo('O CHÁ TÁ COMIGO. SÓ QUE EU NÃO FICO PARADO. EU VIAJO!', 'viajo', true), mostra: 'casaco' },
+      { ...thaluxo('O CHÁ TÁ COMIGO. SÓ QUE EU NÃO FICO PARADO. EU VIAJO!', 'viajo', true), mostra: 'casaco', cara: 'fala' },
     ],
     voz: { comeco: voz('NO ROSTO NÃO, HEIN! É O MEU GANHA-PÃO!', 'ganhapao'), metade: voz('TÁ FILMANDO? PEGA O MEU LADO BOM! SÃO OS DOIS!', 'osdois') },
     depois: [

@@ -51,6 +51,19 @@ const SONS = {
     [7.5, 'quiet sly villain groove', 'walking upright bass', 'finger snaps', 'muted trumpet low register', 'elegant and vain', 'instrumental'],
     [5.5, 'grand glamorous show entrance', 'big band brass', 'disco strings', 'timpani roll and big final hit', 'theatrical ending', 'instrumental'],
   ] },
+  // A travessia (src/config/cenas/travessia.ts): dark room, a casa da Matilda e a correria pelas portas, no tempo da cena.
+  'musica-escuro': musica('A dance club heard through a thick wall from a pitch dark corridor: heavily muffled deep house kick and sub bass, sneaky soft bass clarinet and tiny finger snaps in front, funny and suspicious, low register, 112 BPM.', 24),
+  'musica-faxina': musica('Comic house cleaning music for a cartoon: brisk Brazilian choro with nylon guitar, cavaquinho, pandeiro and a broom sweeping on the beat, grumpy bassoon melody, cheerful and teasing, 120 BPM.', 24),
+  // A de agora foi montada a mao: bar e sauna mais altos, e o fim (calabouco) veio de uma gravacao anterior, porque o novo saiu mudo.
+  'musica-correria': { tipo: 'musica', s: 27, partes: [
+    [4.2, 'opens instantly', 'lazy warm samba in a neighbourhood bar', 'cavaquinho', 'soft pandeiro', 'relaxed and happy', '100 BPM', 'instrumental'],
+    [3.7, 'slow melting baile funk tamborzao beat', 'heavy sub bass', 'lazy synth sliding down', 'hot summer', '100 BPM', 'instrumental'],
+    [4.6, 'sudden bright live television show opening', 'punchy brass', 'electro funk bass', 'fast and shiny', '140 BPM', 'instrumental'],
+    [4.8, 'huge theatrical stage musical number', 'sweeping strings', 'timpani', 'grand and magical', 'triumphant', 'instrumental'],
+    [4.8, 'suddenly very quiet and awkward', 'soft low marimba drops', 'gentle warm pads', 'long comic pauses', 'spa mood', 'instrumental'],
+    [4.8, 'frantic comic cartoon chase', 'spooky low church organ', 'galloping drums', 'chiptune bleeps', '160 BPM', 'loudest part', 'big sudden final stop', 'instrumental'],
+  ] },
+  umbral: lugar('Endless misty empty plain at night: low soft wind, very distant gentle sighs, a far away creaking tree, sad and calm, no screams.'),
   fogueira: { ...lugar('Close campfire at night: warm wood crackling and popping, soft low roar of flames, no crickets, no wind.'), s: 14 },
   bar: lugar('Busy small Brazilian bar at night: chatter, glasses clinking, pool balls, laughter.'),
   mata: lugar('Tropical forest at night: crickets, frogs, an owl, a crackling campfire.'),

@@ -135,9 +135,9 @@ for (const [id, h] of Object.entries(HISTORIAS)) h.capitulos.push(ultimoCapitulo
 /** Ate onde quem joga ja chegou: 0 = a chegada, 1 = a primeira rival... Fica no aparelho. */
 export const progresso = {
   le(id: string) {
-    // So no computador de quem faz: ?parte=6 cai direto no chefe final.
-    const pulo = import.meta.env.DEV && Number(new URLSearchParams(location.search).get('parte'));
-    if (pulo) return pulo;
+    // So no computador de quem faz: ?parte=6 cai direto no chefe final, ?parte=0 na introducao.
+    const pulo = import.meta.env.DEV && new URLSearchParams(location.search).get('parte');
+    if (pulo) return Number(pulo);
     try {
       return Number(localStorage.getItem(`gk-historia-${id}`)) || 0;
     } catch {

@@ -213,7 +213,7 @@ const COFRES = [11, 10, 11, 10, 9].flatMap((n, f) => Array.from({ length: n }, (
   const x = 0.5 + ((i - (n - 1) / 2) / n) * 1.08 + (((i * 7 + f * 3) % 5) - 2) * 0.008;
   return { x, y: 0.7 + f * 0.065 + ((i * 5 + f) % 3) * 0.008, tam: 0.72 + f * 0.1, vez: Math.min(1, Math.abs(x - 0.5) * 1.1 + ((i * 11 + f * 17) % 23) / 50), sorte: ((i * 37 + f * 53) % 89) / 89 };
 }));
-const PECAS: Record<string, readonly [number, number]> = { orbita: [4, 3], poses: [3, 3], taxi: [4, 3], cofre: [4, 3], nuvem: [3, 3], explosao: [3, 2], ursa: [4, 2], ursao: [2, 1], esmagadas: [2, 1], cha: [4, 1], xama: [3, 1], eras1: [4, 3], eras2: [4, 3], seres: [4, 3], vidas: [4, 2], bebem: [3, 2], queda: [3, 2], fantasia: [3, 2], sombra: [4, 1], clareira: [4, 2], fogo: [4, 2], ancestrais: [4, 2], velhinha: [4, 1], punho: [2, 1], chama: [3, 1], rio: [1, 1], final: [3, 2], giro: [4, 1], caretas: [4, 1], sonhos: [4, 2] }; // colunas e linhas de cada folha de pecas
+const PECAS: Record<string, readonly [number, number]> = { orbita: [4, 3], poses: [3, 3], taxi: [4, 3], cofre: [4, 3], nuvem: [3, 3], explosao: [3, 2], ursa: [4, 2], ursao: [2, 1], esmagadas: [2, 1], cha: [4, 1], xama: [3, 1], eras1: [4, 3], eras2: [4, 3], seres: [4, 3], vidas: [4, 2], bebem: [3, 2], queda: [3, 2], fantasia: [3, 2], sombra: [4, 1], clareira: [4, 2], fogo: [4, 2], ancestrais: [4, 2], velhinha: [4, 1], punho: [2, 1], chama: [3, 1], rio: [1, 1], final: [3, 2], giro: [4, 1], caretas: [5, 1], sonhos: [4, 2], corre: [6, 3], travessia: [4, 3], olhinhos: [3, 1], roupas1: [6, 3], roupas2: [6, 3] }; // colunas e linhas de cada folha de pecas
 /** Frota: o lugar de cada taxi atras do primeiro (em larguras) e a faixa da rua (-1 no fundo, 1 na frente). Ja na ordem de pintar, menos o primeiro. */
 const BANDO = [[0, 0], [-0.55, -1], [-1.75, -1], [-2.95, -1], [-1.2, 0], [-2.35, 0], [-0.62, 1], [-1.85, 1], [-3, 1]];
 /** Explosao: casa da folha, para onde vai (em telas), quanto sobe, tamanho e giro. */
@@ -312,6 +312,7 @@ export class Cinema extends Scene {
     this.titulo = this.add.text(w / 2, h * 0.36, '', { fontFamily: FONTE, fontSize: '104px', color: '#ff3b3b', stroke: '#1a0408', strokeThickness: 26 }).setOrigin(0.5);
     this.placa = this.add.graphics();
     this.nome = this.add.text(0, 0, '', { fontFamily: FONTE, fontSize: '20px', color: '#ffffff', stroke: '#150a1e', strokeThickness: 6 }).setOrigin(0, 0.5);
+    this.lugar = this.add.text(w - 52, this.faixa + 44, '', { fontFamily: FONTE, fontSize: '20px', color: '#ffe9b0', stroke: '#150a1e', strokeThickness: 6 }).setOrigin(1, 0.5);
     this.children.bringToTop(this.texto);
     this.novela = null;
     this.puxou = this.surdaAte = 0;
@@ -340,6 +341,7 @@ export class Cinema extends Scene {
 
   private placa!: GameObjects.Graphics;
   private nome!: GameObjects.Text;
+  private lugar!: GameObjects.Text;
   private novela: Novela | null = null;
   private pulso = 0; // o aviso cresce a cada aperto
   private puxou = 0; // plano com `aperta`: 0 a 1
@@ -392,9 +394,15 @@ export class Cinema extends Scene {
     this.texto.setWordWrapWidth(p.nome ? this.scale.width - 170 : null).setAlign(p.nome ? 'left' : 'center').setOrigin(p.nome ? 0 : 0.5, p.nome ? 0 : 0.5).setLineSpacing(p.nome ? 16 : 12);
     this.nome.setText(p.nome?.texto ?? '');
     this.placa.clear();
+    this.lugar.setText(p.lugar ?? '');
+    if (p.lugar) { // tabuinha pendurada na faixa de cima
+      const [x1, y0, larga] = [this.scale.width - 28, this.faixa + 20, this.lugar.width + 48];
+      this.placa.fillStyle(0x150a1e).fillRect(x1 - larga + 26, this.faixa, 6, 22).fillRect(x1 - 32, this.faixa, 6, 22);
+      this.placa.fillRect(x1 - larga - 5, y0 - 5, larga + 10, 58).fillStyle(0xb06c34).fillRect(x1 - larga, y0, larga, 48).fillStyle(0xd69252).fillRect(x1 - larga, y0, larga, 5).fillStyle(0x6a3a18).fillRect(x1 - larga, y0 + 43, larga, 5);
+    }
     if (p.nome) {
       // O mesmo balao da conversa da luta (src/cenas/conversa.ts), com o nome na esquerda.
-      const [x0, x1, y0, y1, placa] = [34, this.scale.width - 34, 540, 704, this.nome.width + 44];
+      const [x0, x1, y0, y1, placa] = [34, this.scale.width - 34, this.roteiro.baixo ? 596 : 540, 704, this.nome.width + 44];
       this.nome.setPosition(74, y0 - 8);
       this.placa.fillStyle(0x150a1e, 0.94).fillRect(x0 - 6, y0 - 6, x1 - x0 + 12, y1 - y0 + 12).fillStyle(p.nome.cor).fillRect(x0, y0, x1 - x0, y1 - y0).fillStyle(0x21102e).fillRect(x0 + 5, y0 + 5, x1 - x0 - 10, y1 - y0 - 10);
       this.placa.fillStyle(0x150a1e).fillRect(x0 + 8, y0 - 32, placa + 12, 48).fillStyle(p.nome.cor).fillRect(x0 + 14, y0 - 26, placa, 36).fillStyle(0x150a1e, 0.45).fillRect(x0 + 18, y0 - 22, placa - 8, 28);
@@ -1436,7 +1444,7 @@ export class Cinema extends Scene {
     // O titulo cai de cima, bate e fica.
     const cai = Math.min(1, this.t / 170);
     this.titulo.setPosition(w / 2, h * 0.36).setAlpha(cai).setScale(1.7 - 0.7 * cai + Math.max(0, 1 - Math.abs(this.t - 230) / 60) * 0.06);
-    if (p.nome) this.texto.setPosition(74, 584).setAlpha(Math.min(1, Math.max(0, (this.t - 120) / 120))).setScale(1);
+    if (p.nome) this.texto.setPosition(74, this.roteiro.baixo ? 628 : 584).setAlpha(Math.min(1, Math.max(0, (this.t - 120) / 120))).setScale(1);
     else this.texto.setPosition((p.textoEm?.x ?? 0.5) * w, p.textoEm?.y ? p.textoEm.y * h : this.roteiro.rodape ? h - this.roteiro.rodape / 2 : h - this.faixa - 58).setAlpha(Math.min(1, Math.max(0, (this.t - 180) / 160))).setScale(this.roteiro.rodape ? 1 : 1 + 0.05 * a);
 
     if (p.aperta) { // o aviso pula a cada aperto, e a barra enche

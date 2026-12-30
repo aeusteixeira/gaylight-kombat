@@ -181,8 +181,8 @@ export const ABERTURA: Cena = {
         } },
       ],
       sons: [{ em: 0, som: 'tunel' }, ...[0, 1, 2, 3, 4, 5].flatMap((i) => [{ em: 742 + i * 662, som: 'puf' as const }]), { em: 2700, som: 'vento' }],
-      fala: 'canto',
-      texto: 'E CADA UMA CAIU NUM CANTO.', textoEm: { tam: 32 },
+      fala: 'dentro',
+      texto: 'E CAIU TODO MUNDO LÁ DENTRO!', textoEm: { tam: 32 },
     },
     {
       // Fogueira vazia, portal aberto. Chega alguem.
