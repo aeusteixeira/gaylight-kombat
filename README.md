@@ -29,7 +29,9 @@ A e D ou setas andam, W pula, S agacha, F soco, G chute. Especiais da Matilda: R
 Shift ou espaço defende. Baixo (S ou seta) agacha: o soco passa por cima. Baixo + chute é a rasteira: quebra a defesa e derruba; só o pulo escapa. No celular, a seta para baixo fica na cruz.
 
 3 ou o botão que aparece com a barra cheia: modo supremo, uma vez por luta. Matilda: Ser de Luz; Velha: Velha Fumaça (corridinha para a frente reaparece atrás da outra); Papareli: A Peça, em três atos; Léo: Dona do Morro. Regras em `forma` (personagens.ts), desenho em volta delas em `src/arte/formas.ts`, cenas em `src/config/cenas/supremos.ts`. Corpo próprio da forma: `forma.corpo` é a letra das folhas (`velha/gparada.png`, `matilda/ssoco.png`: parada, soco, chute, defesa, apanha, magia) e `forma.golpes` é o que muda nos golpes.
-Gravação de outra pessoa vai em `assets/sons/so-aqui/` (`rape-voz.mp3`, `luz.mp3`): toca neste computador e fica fora do git e do site.
+Pode subir para o repositório: gravação nossa, voz de quem autorizou, som gerado e música ou efeito baixado com licença de uso (domínio público, Creative Commons, banco livre), em `assets/sons/`; se a licença pedir crédito, ele entra neste README.
+
+Gravação de outra pessoa sem licença vai em `assets/sons/so-aqui/` (`rape-voz.mp3`, `luz.mp3`): toca neste computador e fica fora do git e do site.
 
 No treino, os botões do alto trocam de personagem, mudam o que a outra faz (parada, defende, pula, bate)
 e tiram a espera dos especiais. Parada, ela recupera a vida sozinha.
