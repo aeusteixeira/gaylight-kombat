@@ -46,12 +46,13 @@ e tiram a espera dos especiais. Parada, ela recupera a vida sozinha.
 - `src/config/historia.ts`: páginas da abertura (imagem, texto, movimento e som)
 - `src/config/medos.ts`: o medo de cada personagem na cena do Chá (imagem e texto da placa); sem cadastro, espelho
 - `assets/cenas/cartas/<personagem>.png`: arte da tela de seleção, em pé (3:4)
-- `assets/cenas/fundos/<cenario>.png` e `plateia/<cenario>.png` (4 desenhos em fundo magenta): cenários da luta, configurados em `src/config/cenarios.ts`
+- `assets/cenas/mapas/<cenario>-longe.png` e `-meio.png` (camadas da luta; a do meio com fundo transparente), `fundos/<cenario>.png` (só a miniatura), `pecas/quebra.png` e `pecas/frente.png` (objetos, 4 por 4) e `plateia/<cenario>.png` (4 desenhos em fundo magenta): cenários da luta, configurados em `src/config/cenarios.ts`
 - `assets/cenas/medos/`: imagens dos medos, com a placa em branco
 - `assets/cenas/olhares/<personagem>.png`: close dos olhos em branco; a pupila é desenhada por código (`olhar` em personagens.ts)
 - `assets/cenas/<personagem>/`: imagens das cenas
 - `assets/cenas/rostos/<personagem>.png`: ela de perfil para a esquerda, duas caras lado a lado (normal e susto), fundo magenta; `<personagem>-cha.png` é a dupla com a xícara
 - `assets/vozes/<personagem>/`: áudio nosso no lugar do som do jogo, com o nome do som (`rugido.mp3`, `inspira.mp3`, `tunel.mp3`, `maraca.mp3`)
 - `src/som/ambiente.ts`: o que se ouve em cada cenário (fundo contínuo, sons soltos sorteados e a reação ao golpe forte). `src/som/musicas.ts`: música das cenas
-- `assets/sons/<cenario>.mp3` (`mata`, `calcadao`, `bar`, `bandejao`, `camarim`) ou `assets/sons/rape.mp3`: gravação nossa no lugar do som sintetizado
+- `ferramentas/gera-sons.mjs`: gera músicas, ambientes e efeitos no ElevenLabs (chave `ELEVENLABS_API_KEY` no `.env`, fora do git); sem nada, só lista o que falta e quanto gasta. `assets/sons/musica-<menu ou cenario>.mp3` é a música; `assets/sons/efeitos/<nome>.wav` (ou `<nome>-1`, `-2`, sorteia) ganha do som sintetizado de mesmo nome em `src/som/som.ts`
+- `assets/sons/<cenario>.mp3` (`mata`, `calcadao`, `bar`, `camarim`, `ovo`, `sede`) ou `assets/sons/rape.mp3`: gravação nossa no lugar do som sintetizado
 - `src/config/ajustes.ts`: tremor, câmera lenta, gritos na tela

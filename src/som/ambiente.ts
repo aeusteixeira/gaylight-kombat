@@ -42,7 +42,6 @@ const passaro = (v: number) => {
 };
 const asas = (v: number) => { for (let i = 0; i < 9; i++) ruido('bandpass', 900, 500, 0.05, v * (1 - i / 11), i * 0.065); };
 const estalo = (v: number) => { for (let i = 0; i < 4; i++) ruido('highpass', sorte(2200, 4500), 1800, 0.025, v * Math.random(), Math.random() * 0.4); };
-const talheres = (v: number) => { for (let i = 0; i < um([2, 3, 5]); i++) { const n = sorte(2300, 4200); tom(n, n * 0.99, 0.13, v, 'triangle', i * sorte(0.07, 0.16)); } };
 const passos = (v: number, agudo: number) => { for (let i = 0; i < 6; i++) ruido('bandpass', agudo, agudo * 0.6, 0.04, v * (0.5 + i * 0.1), i * 0.32); };
 
 interface Lugar {
@@ -100,18 +99,6 @@ const LUGARES: Record<IdDoCenario, Lugar> = {
     ],
     susto: () => { for (let i = 0; i < 5; i++) voz(sorte(130, 260), sorte(190, 330), 0.45, 0.07, um(['e', 'o']), Math.random() * 0.1); },
   },
-  bandejao: {
-    chiados: [{ tipo: 'lowpass', f: 380, v: 0.05, onda: 0.04 }],
-    zumbido: { f: 120, v: 0.012 }, // a lampada que falha
-    gente: 0.36,
-    soltos: [
-      { de: 0.7, ate: 2.2, som: () => talheres(0.035) },
-      { de: 5, ate: 11, som: () => { tom(420, 300, 0.28, 0.045, 'sawtooth'); ruido('bandpass', 1500, 900, 0.28, 0.07); } }, // cadeira arrastando
-      { de: 8, ate: 16, som: () => { ruido('bandpass', 2600, 1200, 0.1, 0.16); talheres(0.08); } }, // bandeja no balcao
-      { de: 13, ate: 26, som: () => com({ radio: true }, () => locutor(0.11)) }, // aviso no megafone
-    ],
-    susto: () => { talheres(0.12); for (let i = 0; i < 6; i++) voz(sorte(160, 300), sorte(220, 380), 0.5, 0.06, um(['e', 'u']), Math.random() * 0.12); },
-  },
   camarim: {
     chiados: [{ tipo: 'highpass', f: 5200, v: 0.007, onda: 0.13 }],
     zumbido: { f: 100, v: 0.01 }, // as lampadas do espelho
@@ -124,6 +111,30 @@ const LUGARES: Record<IdDoCenario, Lugar> = {
       { de: 9, ate: 18, som: () => { for (let i = 0; i < 4; i++) ruido('bandpass', 2100, 1400, 0.03, 0.12, i * 0.03); } }, // leque
     ],
     susto: () => { for (let i = 0; i < 16; i++) ruido('bandpass', sorte(900, 1900), 900, 0.05, 0.09, Math.random() * 0.8); }, // palmas
+  },
+  ovo: {
+    chiados: [{ tipo: 'lowpass', f: 300, v: 0.05, onda: 0.05 }], // ar-condicionado do estudio
+    zumbido: { f: 100, v: 0.008 },
+    gente: 0.22, // a plateia do programa
+    soltos: [
+      { de: 3, ate: 8, som: () => { const n = um([392, 440, 523]); for (const [i, p] of [1, 1.25, 1.5, 2].entries()) tom(n * p, n * p, 0.09, 0.03, 'square', i * 0.09); } }, // vinheta do canal
+      { de: 2, ate: 6, som: () => { for (let i = 0; i < 7; i++) ruido('highpass', sorte(2600, 4200), 2200, 0.02, 0.07, i * sorte(0.06, 0.12)); } }, // teclado
+      { de: 9, ate: 18, som: () => { for (let i = 0; i < 9; i++) ruido('bandpass', sorte(900, 1900), 900, 0.05, 0.05, Math.random() * 0.7); } }, // palmas pedidas
+      { de: 9, ate: 18, som: () => { tom(880, 880, 0.1, 0.04, 'sine'); tom(1174, 1174, 0.22, 0.04, 'sine', 0.12); } }, // notificacao
+    ],
+    susto: () => { for (let i = 0; i < 8; i++) tom(sorte(300, 1200), sorte(200, 900), 0.08, 0.05, 'square', i * 0.05); },
+  },
+  sede: {
+    chiados: [{ tipo: 'lowpass', f: 360, v: 0.07, onda: 0.06 }], // a avenida la fora
+    gente: 0.12,
+    soltos: [
+      { de: 3, ate: 7, som: () => { ruido('lowpass', 260, 700, 1.3, 0.16); tom(70, 96, 1.3, 0.06, 'sawtooth'); } }, // taxi passando
+      { de: 6, ate: 13, som: () => { for (const e of [0, 0.22]) for (const n of [415, 520]) tom(n, n * 0.99, 0.14, 0.035, 'square', e); } }, // buzina
+      { de: 5, ate: 11, som: () => { tom(1568, 1568, 0.5, 0.05, 'sine'); tom(2093, 2093, 0.4, 0.03, 'sine', 0.02); } }, // campainha do balcao
+      { de: 6, ate: 13, som: () => { for (let i = 0; i < 5; i++) ruido('bandpass', 2400, 1800, 0.035, 0.1, i * 0.07); } }, // chave de catraca
+      { de: 9, ate: 18, som: () => { for (const [i, n] of [784, 988, 1175].entries()) tom(n, n, 0.35, 0.03, 'triangle', i * 0.16); } }, // chamada nova
+    ],
+    susto: () => { for (let i = 0; i < 5; i++) voz(sorte(200, 340), sorte(280, 440), 0.4, 0.05, 'o', Math.random() * 0.12); },
   },
 };
 
@@ -188,7 +199,7 @@ export class Ambiente {
     const nossa = carregaTrilha(this.id);
     if (nossa) {
       this.gravado = true;
-      void nossa.then((b) => this.repete(c, b, 0, b.duration, 0.6)).catch(() => (this.gravado = false));
+      void nossa.then((b) => this.repete(c, b, 0, b.duration, 0.42)).catch(() => (this.gravado = false));
       return;
     }
     const { chiados = [], grilos = [], zumbido, gente } = this.lugar;

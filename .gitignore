@@ -5,3 +5,6 @@ capturas
 
 # Gravacao de outras pessoas: toca so neste computador, nunca sobe.
 assets/sons/so-aqui
+
+# Chave do gerador de sons
+.env

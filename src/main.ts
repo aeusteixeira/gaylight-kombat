@@ -3,6 +3,7 @@ import { TELA } from './config/ajustes';
 import { Abertura } from './cenas/abertura';
 import { Cinema } from './cenas/cinema';
 import { Luta, larguraDaTela } from './cenas/luta';
+import { Menu } from './cenas/menu';
 import { Placar } from './cenas/placar';
 import { Selecao } from './cenas/selecao';
 
@@ -43,7 +44,7 @@ void fonte.catch(() => null).then(() => {
     disableContextMenu: true,
     banner: false,
     callbacks: { preBoot: (j) => j.registry.set('semEntrada', direto) },
-    scene: direto ? [Selecao, Luta, Placar, Cinema] : [Abertura, Selecao, Luta, Placar, Cinema],
+    scene: direto ? [Selecao, Menu, Luta, Placar, Cinema] : [Abertura, Menu, Selecao, Luta, Placar, Cinema],
   });
   jogo.events.once('ready', () => {
     jogo.scene.getScene(direto ? 'selecao' : 'abertura').events.once('create', () => document.getElementById('carregando')!.remove());

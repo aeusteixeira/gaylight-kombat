@@ -20,6 +20,54 @@ export function carregaImagem(cena: Scene, nome: string) {
   if (url && !cena.textures.exists(chaveDe(nome))) cena.load.image(chaveDe(nome), url);
 }
 
+/** Pede o que sobra dela numa fatality; quem nao tem o desenho proprio usa a pose daquela morte. */
+export function carregaSobra(cena: Scene, qual: string, ela: string) {
+  if (imagens[`../gerado/cenas/objetos-${qual}-${ela}.webp`]) return carregaImagem(cena, `objetos/${qual}-${ela}`);
+  if (qual !== 'garrafa' && qual !== 'formada') return;
+  carregaImagem(cena, `poses/${ela}`);
+  if (qual === 'garrafa') carregaImagem(cena, 'objetos/garrafa-matilda');
+}
+
+/** Monta na hora a sobra que falta: ela boiando na garrafa, ou soterrada de folheto. */
+export function montaSobra(cena: Scene, qual: string, ela: string) {
+  const [chave, poses, vidro] = [`objetos/${qual}-${ela}`, `poses/${ela}`, 'objetos/garrafa-matilda'].map(chaveDe);
+  if (cena.textures.exists(chave) || !cena.textures.exists(poses)) return;
+  const folha = cena.textures.get(poses).getSourceImage() as HTMLImageElement;
+  const casa = folha.width / 3;
+  const pose = (k: CanvasRenderingContext2D, n: number, x: number, y: number, lado: number) => k.drawImage(folha, (n % 3) * casa, Math.floor(n / 3) * casa, casa, casa, x, y, lado, lado);
+  if (qual === 'formada') {
+    const t = cena.textures.createCanvas(chave, 520, 400)!;
+    pose(t.getContext(), 7, 0, -120, 520);
+    return void t.refresh();
+  }
+  if (qual !== 'garrafa' || !cena.textures.exists(vidro)) return;
+  const g = cena.textures.get(vidro).getSourceImage() as HTMLImageElement;
+  const { width: w, height: h } = g;
+  const t = cena.textures.createCanvas(chave, w, h)!;
+  const k = t.getContext();
+  k.drawImage(g, 0, 0);
+  // Troca quem esta dentro: pinga nova por cima, ela boiando, e o rotulo volta para a frente.
+  const pinga = k.createRadialGradient(w * 0.44, h * 0.42, 10, w * 0.5, h * 0.56, w * 0.44);
+  pinga.addColorStop(0, '#f2b83c');
+  pinga.addColorStop(1, '#a8640f');
+  k.fillStyle = pinga;
+  k.beginPath();
+  k.ellipse(w * 0.505, h * 0.565, w * 0.425, h * 0.29, 0, 0, Math.PI * 2);
+  k.fill();
+  pose(k, 6, w * 0.13, h * 0.24, w * 0.74);
+  k.fillStyle = 'rgba(255,196,70,.16)';
+  k.fill();
+  k.strokeStyle = 'rgba(255,255,255,.6)';
+  k.lineWidth = 9;
+  k.lineCap = 'round';
+  k.beginPath();
+  k.ellipse(w * 0.505, h * 0.565, w * 0.38, h * 0.25, 0, Math.PI * 1.05, Math.PI * 1.32);
+  k.stroke();
+  const [rx, ry, rl, ra] = [w * 0.215, h * 0.775, w * 0.58, h * 0.145];
+  k.drawImage(g, rx, ry, rl, ra, rx, ry, rl, ra);
+  t.refresh();
+}
+
 /** Qual arquivo de assets/cenas a camada usa. As que mudam com a adversaria dependem do id dela. */
 function imagemDa(c: Camada, ela: string): string | undefined {
   if (c.rosto) return `rostos/${ela}${c.arte ? `-${c.arte}` : ''}`;
@@ -56,7 +104,7 @@ export function criaCaraDaPlanta(cena: Scene, ela: Personagem) {
   const folha = preparaFolha(cena, ela);
   const nome = quadrosDaPose(folha, 'parada')[0];
   const q = folha.quadros[nome];
-  const pes = q.h / 2 + q.oy; // da borda de cima ate a base do corpo, no recorte
+  const pes = q.h / 2 - q.oy; // da borda de cima ate a base do corpo, no recorte
   const [topo, queixo] = [Math.max(0, pes - folha.altura), Math.min(q.h, pes - ela.nariz.y + 46)];
   const meio = q.w / 2 - q.ox + ela.nariz.x * 0.5;
   const img = cena.add.image(0, 0, ela.id, nome).setCrop(meio - 75, topo, 150, queixo - topo);
@@ -153,7 +201,8 @@ export function carregaCena(cena: Scene, id: IdDaCena, ela: string) {
   const roteiro: Cena = CENAS[id];
   for (const p of [...roteiro.planos, ...(roteiro.sorteia?.opcoes ?? [])]) for (const c of p.camadas) {
     const nome = imagemDa(c, ela);
-    if (nome) carregaImagem(cena, nome);
+    if (c.imagem?.endsWith('-{ela}')) carregaSobra(cena, c.imagem.slice(8, -6), ela);
+    else if (nome) carregaImagem(cena, nome);
     if (c.tipo === 'planta') carregaImagem(cena, `caras/${ela}`);
     if (c.tipo === 'copos') carregaImagem(cena, 'objetos/copo2');
     if (c.tipo === 'ceu' || c.tipo === 'saraivada' || c.tipo === 'dinheiro' || c.cai === 'cofre') {
@@ -220,6 +269,7 @@ export class Cinema extends Scene {
 
   create() {
     const { width: w, height: h } = this.scale;
+    for (const p of this.roteiro.planos) for (const c of p.camadas) if (c.imagem?.endsWith('-{ela}')) montaSobra(this, c.imagem.slice(8, -6), this.pedido.ela.id);
     this.plano = -1;
     this.t = this.total = this.saindo = 0;
     this.vivas = [];
@@ -1171,6 +1221,14 @@ export class Cinema extends Scene {
             const px = fundo.x + (c.noPonto[0] - 0.5) * fundo.displayWidth + v(c.x, 0) * w;
             const py = fundo.y + (c.noPonto[1] - 0.5) * fundo.displayHeight + v(c.y, 0) * h;
             img.setPosition(px + nariz.x * k, py + nariz.y * k);
+          } else if (c.rosto && !c.propria) {
+            // Sem o rosto desenhado para esta cena: ela mesma bem de perto, do peito para cima, e faz cara de susto na hora da troca.
+            const folha = preparaFolha(this, this.pedido.ela);
+            const [nome] = quadrosDaPose(folha, a >= (c.trocaEm ?? 2) ? 'apanha' : (c.pose ?? 'parada'));
+            const q = folha.quadros[nome];
+            if (img.frame.name !== nome) img.setFrame(nome).setOrigin(0.5 - q.ox / q.w, 0.5 - q.oy / q.h);
+            const kr = (v(c.rosto, 1) * 1.75 * h) / 340;
+            img.setScale(-kr, kr).setPosition(x + nariz.x * 0.5 * kr, y - h * 0.13 + nariz.y * kr);
           } else img.setPosition(x, y);
           if (c.danca) {
             const vez = Math.floor(this.t / c.danca);

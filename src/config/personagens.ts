@@ -425,7 +425,6 @@ export const PERSONAGENS = {
   // Dois Metrao: alcanca longe e bate pesado, mas anda devagar e e facil de acertar.
   pepe: {
     id: 'pepe',
-    emObra: true,
     nome: 'PEPE',
     altura: 465,
     largura: 130,
@@ -490,7 +489,6 @@ export const PERSONAGENS = {
   },
   soriri: {
     id: 'soriri',
-    emObra: true,
     nome: 'SORIRI',
     altura: 342,
     largura: 125,

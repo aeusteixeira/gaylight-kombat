@@ -1,5 +1,5 @@
 // Musica das cenas. Composta aqui, tocada pelo proprio sintetizador: nada de gravacao ou melodia de alguem.
-import { carregaTrilha, com, contexto, ruido, tom, voz } from './som';
+import { carregaTrilha, com, contexto, mesa, quandoAcordar, ruido, tom, voz } from './som';
 
 const LA = 110;
 /** Re menor pentatonica, em multiplos do la grave. */
@@ -144,6 +144,52 @@ export type Musica = keyof typeof MUSICAS;
 /** Quando entra a voz gravada (assets/sons/<nome>-voz.mp3), em segundos. Com ela, o canto sintetizado se cala. */
 const VOZ_EM: Partial<Record<Musica, number>> = { rape: 3.32 };
 
+/** Musica de fundo, em volta sem fim: assets/sons/musica-<nome>.mp3 (menu, bar, mata...). Sem arquivo, silencio. */
+const VOLUME = 0.42;
+let quer = '';
+interface Tocando { nome: string; bus: GainNode; fonte?: AudioBufferSourceNode }
+let tocando: Tocando | null = null;
+let abafos = 0;
+export function poeMusica(nome: string) {
+  quer = nome;
+  const som = mesa();
+  if (!som || tocando?.nome === nome) return;
+  const { ctx, saida } = som;
+  if (tocando) {
+    const { bus, fonte } = tocando;
+    bus.gain.setTargetAtTime(0, ctx.currentTime, 0.2);
+    setTimeout(() => { fonte?.stop(); bus.disconnect(); }, 1200);
+  }
+  tocando = null;
+  const pedido = carregaTrilha(`musica-${nome}`);
+  if (!pedido) return;
+  const esta: Tocando = { nome, bus: ctx.createGain() };
+  tocando = esta;
+  esta.bus.gain.value = abafos ? 0 : VOLUME;
+  esta.bus.connect(saida);
+  void pedido.then((b) => {
+    if (tocando !== esta) return;
+    esta.fonte = ctx.createBufferSource();
+    esta.fonte.buffer = b;
+    esta.fonte.loop = true;
+    // A volta pula o silencio que o mp3 deixa nas pontas.
+    const d = b.getChannelData(0);
+    let [de, ate] = [0, d.length - 1];
+    while (de < b.sampleRate && Math.abs(d[de]) < 0.01) de++;
+    while (ate > d.length - b.sampleRate && Math.abs(d[ate]) < 0.01) ate--;
+    [esta.fonte.loopStart, esta.fonte.loopEnd] = [de / b.sampleRate, ate / b.sampleRate];
+    esta.fonte.connect(esta.bus);
+    esta.fonte.start();
+  }).catch(() => null);
+}
+quandoAcordar(() => quer && poeMusica(quer));
+/** As cenas tem musica propria: a de fundo sai enquanto elas tocam. */
+function abafa(mais: 1 | -1) {
+  abafos = Math.max(0, abafos + mais);
+  const som = mesa();
+  if (som) tocando?.bus.gain.setTargetAtTime(abafos ? 0 : VOLUME, som.ctx.currentTime, 0.15);
+}
+
 /** Toca do comeco e devolve como parar. Gravacao nossa em assets/sons/<nome>.mp3 ganha da sintetizada. */
 export function tocaMusica(nome: Musica): (segundos?: number) => void {
   const som = contexto();
@@ -152,6 +198,7 @@ export function tocaMusica(nome: Musica): (segundos?: number) => void {
   const bus = ctx.createGain();
   bus.gain.value = 0.62; // embaixo do sopro e do rugido
   bus.connect(saida);
+  abafa(1);
   let parou = false;
   const nossa = carregaTrilha(nome);
   if (nossa) void nossa.then((b) => {
@@ -179,6 +226,7 @@ export function tocaMusica(nome: Musica): (segundos?: number) => void {
   return (segundos = 0.25) => {
     if (parou) return;
     parou = true;
+    abafa(-1);
     bus.gain.setTargetAtTime(0, ctx.currentTime, segundos / 4);
     setTimeout(() => bus.disconnect(), segundos * 1000 + 300);
   };

@@ -1,0 +1,40 @@
+// A ficha da tela de escolha. Golpes na ordem: tres especiais, duas manas e o supremo.
+// Cabe pouco: ate uns 55 caracteres por descricao.
+export interface Ficha {
+  frase: string;
+  golpes: [string, string, string, string, string, string];
+  fatality: string;
+}
+
+export const FICHAS: Record<string, Ficha> = {
+  matilda: {
+    frase: 'A xamã. Luta flutuando e já sabia que você vinha.',
+    golpes: ['Sopra o rapé e sai uma onça correndo.', 'Se defuma e recupera vida.', 'Raiz sobe do chão e prende ela.', 'Um golinho e ela encara o maior medo.', 'O rapé abre o olho que tudo vê. Atchim!', 'Vira um anjo de asas cheias de olhos.'],
+    fatality: 'VIROU PLANTA',
+  },
+  velha: {
+    frase: 'Parece que vai cair. Nunca cai. Nunca paga.',
+    golpes: ['Chinelada voadora, de longe.', 'Cospe 48 graus na brasa do cigarro.', 'Prende ela tossindo na fumaça.', 'Bebem até as 5h e ela volta trocando os lados.', 'Sai de fininho e deixa a conta pra ela.', 'Vira gênio de fumaça. Golpe passa reto.'],
+    fatality: 'PINGA CURTIDA',
+  },
+  papareli: {
+    frase: 'Diva, politizada e certa de que você tá a fim.',
+    golpes: ['Frasco que estoura em glitter.', 'Prende ela na agenda: só daqui a 2 meses.', 'Solta um bichinho de bolso sorteado.', 'Três passeios aleatórios. Ela volta morta.', 'Discursa até as orelhas dela irem embora.', 'Peça em três atos, com holofote e rosas.'],
+    fatality: 'A PALESTRA',
+  },
+  leo: {
+    frase: 'De Nova Iguaçu. Te chama de lixo com carinho.',
+    golpes: ['Pá! Perdeu, piranha.', 'O jogo dela trava no meio do golpe.', 'Tava debaixo da língua. Corta de perto.', 'Chama de lixo e o caminhão vem buscar.', 'Trem lotado, sem ar, direto pro calor.', 'Na laje, de coroa e balde: chuva em você.'],
+    fatality: 'APAGAR LIXO',
+  },
+  pepe: {
+    frase: 'Dois metrão de meme. Você não vai entender.',
+    golpes: ['Cega e troca os lados do controle dela.', 'Joga a Niqui Miau, que gruda e arranha.', 'Calça 48. O chão sente.', 'Troca a carta da batata pela sua vida.', 'O treino vira musical e ela dança sem querer.', 'A gata volta gigante e bate junto.'],
+    fatality: 'NUNCA TIRAR DA EMBALAGEM',
+  },
+  soriri: {
+    frase: 'Pede desculpa antes, durante e depois de bater.',
+    golpes: ['Leque de notas na cara. Fica com o troco.', 'Come, cura e ainda joga o pote.', 'Corta com o cartão black do pai.', 'Entende tudo errado e explode de raiva.', 'Compra um céu inteiro de cofres.', 'Chama a frota do 69. Cinco estrelas!'],
+    fatality: 'CORRIDA SEM VOLTA',
+  },
+};

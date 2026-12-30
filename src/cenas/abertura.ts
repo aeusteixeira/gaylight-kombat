@@ -7,7 +7,7 @@ const FONTE = '"Press Start 2P"';
 const LETRA = 24; // ms por letra
 const LEITURA = 2600; // ms parada depois do texto inteiro
 
-/** A historia antes da escolha. Toque completa o texto ou vira a pagina; PULAR vai direto para a escolha. */
+/** A historia antes do menu. Toque completa o texto ou vira a pagina; PULAR vai direto para o menu. */
 export class Abertura extends Scene {
   private pagina = -1;
   private t = 0;
@@ -97,7 +97,7 @@ export class Abertura extends Scene {
     if (this.saindo) return;
     this.saindo = true;
     acordaSom();
-    this.scene.start('selecao');
+    this.scene.start('menu');
   }
 
   update(_: number, dt: number) {

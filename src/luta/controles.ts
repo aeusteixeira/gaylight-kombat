@@ -21,7 +21,12 @@ const TECLAS: Record<string, Tecla> = {
 
 export interface BotaoDeToque { tecla: Tecla; x: number; y: number; raio: number; apertado: boolean }
 
+/** A bolinha de andar: nasce onde o dedo encosta, no lado esquerdo da tela. */
+export const BOLINHA = { x: 190, y: 560, raio: 92, zona: 0.4, topo: 250 };
+const LADO = { entra: 26, sai: 15 };
+
 export class Controles {
+  readonly bolinha = { x: BOLINHA.x, y: BOLINHA.y, dx: 0, dy: 0, dedo: -1, lado: 0 as -1 | 0 | 1, baixo: false, cima: false };
   readonly comandos = [comandoVazio(), comandoVazio()] as const;
   readonly botoes: BotaoDeToque[] = [];
   aoTocar: (() => void) | null = null;
@@ -47,6 +52,7 @@ export class Controles {
     const solta = () => {
       this.presas.clear();
       this.dedos.clear();
+      this.soltaBolinha();
       this.botoes.forEach((b) => (b.apertado = false));
     };
     const tipos = ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const;
@@ -83,10 +89,22 @@ export class Controles {
     for (const t of e.changedTouches) {
       if (e.type === 'touchend' || e.type === 'touchcancel') {
         this.dedos.delete(t.identifier);
+        if (t.identifier === this.bolinha.dedo) this.soltaBolinha();
         continue;
       }
       const x = ((t.clientX - area.left) / area.width) * w;
       const y = ((t.clientY - area.top) / area.height) * h;
+      if (e.type === 'touchstart' && this.botoes.length && x < w * BOLINHA.zona && y > BOLINHA.topo) {
+        const r = BOLINHA.raio;
+        this.soltaBolinha(); // dedo novo manda, mesmo com o velho ainda na tela
+        // Encostou em cima dela: ja vale a direcao. Encostou longe: ela vem para o dedo.
+        const nela = Math.hypot(x - BOLINHA.x, y - BOLINHA.y) < r * 1.15;
+        Object.assign(this.bolinha, { dedo: t.identifier, x: nela ? BOLINHA.x : Math.max(r + 10, x), y: nela ? BOLINHA.y : Math.min(h - r - 10, y) });
+      }
+      if (t.identifier === this.bolinha.dedo) {
+        this.mexeBolinha(x, y, e.timeStamp);
+        continue;
+      }
       // Folga de 30%: dedo de verdade erra o centro. Ganha o botao mais perto.
       const perto = this.botoes
         .map((b) => ({ b, d: Math.hypot(b.x - x, b.y - y) / b.raio }))
@@ -103,12 +121,34 @@ export class Controles {
     this.botoes.forEach((b) => (b.apertado = ativos.has(b)));
   }
 
+  /** Passou da borda, a base vai atras do dedo: voltar para o outro lado e sempre rapido. */
+  private mexeBolinha(x: number, y: number, agora: number) {
+    const b = this.bolinha;
+    const d = Math.hypot(x - b.x, y - b.y);
+    if (d > BOLINHA.raio) {
+      b.x = x - ((x - b.x) / d) * BOLINHA.raio;
+      b.y = y - ((y - b.y) / d) * BOLINHA.raio;
+    }
+    [b.dx, b.dy] = [x - b.x, y - b.y];
+    const lado = Math.abs(b.dx) < (b.lado ? LADO.sai : LADO.entra) ? 0 : b.dx > 0 ? 1 : -1;
+    if (lado && lado !== b.lado) this.dispara(lado > 0 ? 'direita' : 'esquerda', agora);
+    b.lado = lado;
+    b.baixo = b.dy > 38 && b.dy > Math.abs(b.dx) * 0.8;
+    const cima = b.dy < (b.cima ? -28 : -46) && -b.dy > Math.abs(b.dx) * 0.55;
+    if (cima && !b.cima) this.dispara('pulo', agora);
+    b.cima = cima;
+  }
+
+  private soltaBolinha() {
+    Object.assign(this.bolinha, { x: BOLINHA.x, y: BOLINHA.y, dx: 0, dy: 0, dedo: -1, lado: 0, baixo: false, cima: false });
+  }
+
   le() {
     const [c] = this.comandos;
     const tem = (t: Tecla) => this.presas.has(t) || this.botoes.some((b) => b.apertado && b.tecla === t);
-    c.andar = (Number(tem('direita')) - Number(tem('esquerda'))) as -1 | 0 | 1;
+    c.andar = (Number(tem('direita')) - Number(tem('esquerda')) || this.bolinha.lado) as -1 | 0 | 1;
     c.defesa = tem('defesa');
-    c.baixo = tem('baixo');
+    c.baixo = tem('baixo') || this.bolinha.baixo;
   }
 
   fim() {

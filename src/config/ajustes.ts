@@ -1,6 +1,8 @@
 // Botoes de regulagem do jogo inteiro. Quer mais tremor ou mais camera lenta? E aqui.
 export const TELA = { altura: 720, larguraMin: 1280, larguraMax: 1600 };
 export const CHAO = 598;
+/** Segundos do versus, e quanto entra a mais se der empate. */
+export const TEMPO = { luta: 90, empate: 15, aperta: 10 };
 export const PAREDE = 545; // ate onde da para andar, a partir do meio da tela
 
 export const COMBATE = {

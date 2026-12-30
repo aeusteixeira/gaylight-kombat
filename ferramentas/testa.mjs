@@ -1,5 +1,5 @@
 // Abre o jogo num celular simulado, joga com toque de verdade e grava capturas em capturas/.
-// Uso: npm run build && npm run testa [toque|golpes|especiais|maximo|cha|fatality|entrada|fluidez|velha|manavelha|manapepe|manasoriri|finais|luz|formas|supremo-velha|supremo-papareli|supremo-leo|supremo-pepe|supremo-soriri|abertura|telas|fps]   (sem nada: roda tudo, em paralelo)
+// Uso: npm run build && npm run testa [toque|golpes|especiais|maximo|cha|fatality|entrada|fluidez|velha|manavelha|manapepe|manasoriri|menu|mapas [cenario]|vitimas [quem]|finais|luz|formas|supremo-velha|supremo-papareli|supremo-leo|supremo-pepe|supremo-soriri|abertura|telas|fps]   (sem nada: roda tudo, em paralelo)
 import puppeteer from 'puppeteer-core';
 import sharp from 'sharp';
 import { spawn } from 'node:child_process';
@@ -11,7 +11,7 @@ const parte = process.argv[2];
 if (!parte) {
   const roda = (p) => new Promise((r) => spawn(process.execPath, [process.argv[1], p], { stdio: 'inherit' }).on('exit', r));
   // Seis por vez: mais que isso disputa a placa de video e atrasa todo mundo.
-  const fila = ['toque', 'golpes', 'especiais', 'maximo', 'cha', 'fatality', 'entrada', 'fluidez', 'velha', 'papareli', 'leo', 'pepe', 'soriri', 'manaleo', 'manapepe', 'manasoriri', 'fundos', 'manavelha', 'finais', 'luz', 'formas', 'supremo-velha', 'supremo-papareli', 'supremo-leo', 'supremo-pepe', 'supremo-soriri', 'telas'];
+  const fila = ['toque', 'golpes', 'especiais', 'maximo', 'cha', 'fatality', 'entrada', 'fluidez', 'velha', 'papareli', 'leo', 'pepe', 'soriri', 'manaleo', 'manapepe', 'manasoriri', 'menu', 'mapas', 'placar', 'sons', 'vitimas', 'fundos', 'manavelha', 'finais', 'luz', 'formas', 'supremo-velha', 'supremo-papareli', 'supremo-leo', 'supremo-pepe', 'supremo-soriri', 'telas'];
   const saidas = [];
   await Promise.all(Array.from({ length: 6 }, async () => { while (fila.length) saidas.push(await roda(fila.shift())); }));
   saidas.push(await roda('abertura')); // anda sozinha pelo relogio: nao pode disputar a maquina
@@ -79,7 +79,7 @@ if (parte === 'toque') {
 
 // Toque de verdade: segura "direita", depois soca varias vezes.
 const ponto = (nome) => cel.evaluate((nome) => {
-  const b = jogo.scene.getScene('luta').controles.botoes.find((b) => b.tecla === nome);
+  const b = jogo.scene.getScene('luta').controles.botoes.find((b) => b.tecla === nome) ?? ({ direita: { x: 272, y: 560 }, pulo: { x: 190, y: 480 } })[nome];
   const r = jogo.canvas.getBoundingClientRect();
   return [r.left + (b.x / jogo.scale.width) * r.width, r.top + (b.y / jogo.scale.height) * r.height];
 }, nome);
@@ -88,6 +88,21 @@ const dir = await cel.touchscreen.touchStart(...(await ponto('direita')));
 await espera(450);
 await foto(cel, '2-andando');
 await dir.end();
+{ // A bolinha: nasce no dedo, vira de lado sem levantar, agacha e pula.
+  const px = await cel.evaluate(() => { const q = jogo.canvas.getBoundingClientRect(); return [q.left, q.top, q.width / jogo.scale.width, q.height / jogo.scale.height]; });
+  const em = (x, y) => [px[0] + x * px[2], px[1] + y * px[3]];
+  const le = () => cel.evaluate(() => { const l = jogo.scene.getScene('luta'); const c = l.controles.comandos[0]; return { andar: c.andar, baixo: !!c.baixo, y: l.lutadoras[0].y }; });
+  const d = await cel.touchscreen.touchStart(...em(330, 400)); await espera(80);
+  const vale = async (nome, x, y, ok, ms = 120) => { await d.move(...em(x, y)); await espera(ms); const v = await le(); if (!ok(v)) erros.push(`bolinha ${nome}: ${JSON.stringify(v)}`); };
+  if ((await le()).andar) erros.push('a bolinha andou so de encostar');
+  await vale('esquerda', 260, 400, (v) => v.andar === -1);
+  await vale('direita', 400, 400, (v) => v.andar === 1);
+  await vale('baixo', 330, 480, (v) => v.baixo);
+  await foto(cel, '2b-bolinha');
+  await vale('cima', 330, 320, (v) => v.y > 0, 160);
+  await d.end(); await espera(900);
+  const v = await le(); if (v.andar || v.baixo) erros.push('a bolinha nao soltou');
+}
 const depois = await estado(cel);
 console.log('andou por toque:', antes[0].x, '->', depois[0].x);
 for (let i = 0; i < 12; i++) {
@@ -252,7 +267,7 @@ if (parte === 'especiais') {
   const t = await abre(844, 390, 2, true);
   await espera(1200);
   for (const [tecla, nome] of [['esp1', '19-botoes'], ['pulo', '20-pulo']]) {
-    const [x, y] = await t.evaluate((n) => { const b = jogo.scene.getScene('luta').controles.botoes.find((b) => b.tecla === n); const q = jogo.canvas.getBoundingClientRect(); return [q.left + (b.x / jogo.scale.width) * q.width, q.top + (b.y / jogo.scale.height) * q.height]; }, tecla);
+    const [x, y] = await t.evaluate((n) => { const b = jogo.scene.getScene('luta').controles.botoes.find((b) => b.tecla === n) ?? ({ direita: { x: 272, y: 560 }, pulo: { x: 190, y: 480 } })[n]; const q = jogo.canvas.getBoundingClientRect(); return [q.left + (b.x / jogo.scale.width) * q.width, q.top + (b.y / jogo.scale.height) * q.height]; }, tecla);
     await t.touchscreen.tap(x, y);
     await espera(tecla === 'pulo' ? 220 : 480);
     await foto(t, nome);
@@ -424,7 +439,7 @@ if (parte === 'fatality') {
   // Em tempo real e no dedo: menu FATALITY, botao FATALITY, cena, vitoria.
   const t = await abre(844, 390, 1.5, true);
   await espera(1800);
-  const toca = async (y) => { const [px, py] = await t.evaluate((y) => { const o = jogo.scene.getScene('placar').children.list.flatMap((o) => o.list ?? [o]).filter((o) => o.text === 'FATALITY').find((o) => (y ? o.y > 400 : o.y < 400)); const b = o.getBounds(), q = jogo.canvas.getBoundingClientRect(); return [q.left + (b.centerX / jogo.scale.width) * q.width, q.top + (b.centerY / jogo.scale.height) * q.height]; }, y); await t.touchscreen.tap(px, py); };
+  const toca = async (y) => { if (!y) { await t.evaluate(() => jogo.scene.getScene('placar').abrePausa()); await espera(150); } const [px, py] = await t.evaluate((y) => { const o = jogo.scene.getScene('placar').children.list.flatMap((o) => o.list ?? [o]).find((o) => o.text === (y ? 'FATALITY' : 'TESTAR FATALITY')); const b = o.getBounds(), q = jogo.canvas.getBoundingClientRect(); return [q.left + (b.centerX / jogo.scale.width) * q.width, q.top + (b.centerY / jogo.scale.height) * q.height]; }, y); await t.touchscreen.tap(px, py); };
   await toca(false); await espera(500); await toca(true); await espera(600);
   if (!(await t.evaluate(() => jogo.scene.isActive('cinema')))) erros.push('tocar em FATALITY nao abriu a cena');
   await t.waitForFunction("!jogo.scene.isActive('cinema')", { timeout: 12000 });
@@ -486,6 +501,119 @@ if (parte === 'manavelha') {
   await m.close();
 }
 
+// Menu e versus do jeito que se joga: menu, sua carta, a dela, cenario, luta contra a maquina.
+if (parte === 'menu') {
+  const m = await nav.newPage();
+  m.on('pageerror', (e) => erros.push(String(e)));
+  m.on('console', (c) => ['error', 'warn'].includes(c.type()) && erros.push(c.text()));
+  await m.setViewport({ width: 844, height: 390, deviceScaleFactor: 1.5, hasTouch: true, isMobile: true });
+  const cena = (c) => m.waitForFunction(`window.jogo?.scene.isActive("${c}")`, { timeout: 15000 });
+  const cartaDe = async (n) => { const c = `jogo.scene.getScene('selecao').cartas[${n}].g`; const antes = await m.evaluate(() => jogo.scene.getScene('selecao').foco); await toca(c); if (antes !== n) { await espera(150); return () => toca(c); } return async () => {}; };
+  const toca = async (f) => { const [x, y] = await m.evaluate((f) => { const g = eval(f); const b = g.getBounds(); const q = jogo.canvas.getBoundingClientRect(); return [q.left + ((b.x + b.width / 2) / jogo.scale.width) * q.width, q.top + ((b.y + b.height / 2) / jogo.scale.height) * q.height]; }, f); await m.touchscreen.tap(x, y); await espera(700); };
+  await m.goto(url + '&obra'); await cena('selecao');
+  await m.evaluate(() => jogo.scene.getScene('selecao').scene.start('menu')); await cena('menu'); await espera(1200);
+  await foto(m, '240-menu');
+  await toca("jogo.scene.getScene('menu').itens[0].texto");
+  if (!(await m.evaluate(() => jogo.scene.isActive('menu') && jogo.scene.getScene('menu').recado.text))) erros.push('modo historia nao avisou');
+  await foto(m, '241-menu-historia');
+  await toca("jogo.scene.getScene('menu').itens[1].texto"); await cena('selecao');
+  let escolhe = await cartaDe(3); await foto(m, '242-ficha'); await escolhe();
+  await foto(m, '242-oponente');
+  await toca("jogo.scene.getScene('selecao').cartas[3].g"); // a propria nao vale
+  if (await m.evaluate(() => jogo.scene.getScene('selecao').lugares.length)) erros.push('deixou escolher ela mesma');
+  escolhe = await cartaDe(5); await foto(m, '243-ficha-dela'); await escolhe(); await espera(500);
+  if ((await m.evaluate(() => jogo.scene.getScene('selecao').lugares.length)) !== 6) erros.push('nao abriu os seis cenarios');
+  await foto(m, '243-cenario');
+  await m.evaluate(() => jogo.registry.set('semEntrada', true));
+  if ((await m.evaluate(() => jogo.scene.getScene('selecao').foco)) !== 5) { erros.push('nao marcou a casa dela'); await toca("jogo.scene.getScene('selecao').lugares[5].g"); }
+  await toca("jogo.scene.getScene('selecao').lugares[4].g"); await espera(900); await foto(m, '243-cenario-2');
+  await toca("jogo.scene.getScene('selecao').lugares[5].g"); await espera(300); await toca("jogo.scene.getScene('selecao').lugares[5].g"); await cena('placar'); await espera(900);
+  await foto(m, '244-versus');
+  // Voce parada: a maquina tem que ganhar sozinha.
+  const t0 = Date.now(); let fim = null;
+  while (Date.now() - t0 < 70000 && !fim) { await espera(1000); fim = await m.evaluate(() => { const l = jogo.scene.getScene('luta'); return l.acabou ? l.lutadoras.map((x) => x.p.id + ' ' + Math.round(x.vida)) : null; }); }
+  console.log('fim do versus:', fim, Math.round((Date.now() - t0) / 1000) + 's');
+  { // O relogio: tempo esgotado da a vitoria a quem tem mais vida; empate ganha mais 15 s.
+    const recomeca = (va, vb) => m.evaluate((va, vb) => { jogo.scene.getScene('placar').scene.stop(); const l = jogo.scene.getScene('luta'); l.scene.restart({ revanche: true }); setTimeout(() => { l.treino.pensa = () => {}; const [a, b] = l.lutadoras; a.vida = a.p.vida * va; b.vida = b.p.vida * vb; l.relogio = 30; }, 900); }, va, vb);
+    await recomeca(0.5, 0.5); await espera(2300);
+    let v = await m.evaluate(() => { const l = jogo.scene.getScene('luta'); return { r: l.relogio, fim: l.acabou }; });
+    if (v.fim || v.r < 600) erros.push('empate no tempo: ' + JSON.stringify(v));
+    await recomeca(0.7, 0.3); await espera(3300); await foto(m, '248-tempo');
+    v = await m.evaluate(() => { const l = jogo.scene.getScene('luta'); return { fim: l.acabou, a: l.lutadoras[0].estado }; });
+    if (!v.fim || v.a !== 'vitoria') erros.push('fim do tempo: ' + JSON.stringify(v));
+  }
+  if (!fim || !fim[0].endsWith(' 0')) erros.push('a maquina nao ganhou de quem ficou parada: ' + fim);
+  await espera(5500); await foto(m, '245-versus-fim');
+}
+// Cada mapa: as duas pontas da camera e o que quebra. Uma grade so.
+if (parte === 'mapas') {
+  const m = await nav.newPage();
+  m.on('pageerror', (e) => erros.push(String(e)));
+  m.on('console', (c) => ['error', 'warn'].includes(c.type()) && erros.push(c.text()));
+  await m.setViewport({ width: 960, height: 540, deviceScaleFactor: 1 });
+  const tiras = [];
+  const pares = { bar: 'velha', mata: 'matilda', camarim: 'papareli', calcadao: 'leo', ovo: 'pepe', sede: 'soriri' };
+  for (const [casa, eu] of Object.entries(pares).filter(([c]) => !process.argv[3] || process.argv[3] === c)) {
+    await m.goto(url + '&obra'); await m.waitForFunction('window.jogo?.scene.isActive("selecao")', { timeout: 15000 });
+    await m.evaluate((eu, casa) => { jogo.registry.set('modo', 'manual'); jogo.scene.getScene('selecao').escolhe(eu, casa); }, eu, casa);
+    await m.waitForFunction('jogo.scene.isActive("placar")', { timeout: 15000 });
+    const poe = (a, b) => m.evaluate((a, b) => { const l = jogo.scene.getScene('luta').lutadoras; l[0].x = a; l[1].x = b; }, a, b);
+    for (const [a, b] of [[-270, 270], [-545, -360], [360, 545]]) { await poe(a, b); await espera(1300); tiras.push(await m.screenshot()); }
+    const quebrou = await m.evaluate(() => { const l = jogo.scene.getScene('luta'); l.fundo.esbarra(545); l.animo = 1; return l.fundo.quebraveis.filter((q) => !q.inteiro).length; });
+    if (quebrou !== 1) erros.push(casa + ': quebrou ' + quebrou);
+    await espera(420); tiras.push(await m.screenshot());
+  }
+  const lin = Math.ceil(tiras.length / 4);
+  const pecas = await Promise.all(tiras.map(async (t, i) => ({ input: await sharp(t).resize(480).toBuffer(), left: (i % 4) * 484, top: Math.floor(i / 4) * 274 })));
+  await sharp({ create: { width: 1936, height: lin * 274, channels: 3, background: '#000' } }).composite(pecas).png().toFile('capturas/246-mapas.png');
+}
+// Os sons gravados: todos abrem no navegador e a musica certa toca em cada tela.
+if (parte === 'sons') {
+  const m = await nav.newPage();
+  m.on('pageerror', (e) => erros.push(String(e)));
+  await m.evaluateOnNewDocument(() => {
+    window.abriu = []; window.falhou = 0; window.tocou = [];
+    const d = BaseAudioContext.prototype.decodeAudioData;
+    BaseAudioContext.prototype.decodeAudioData = function (...a) { return d.apply(this, a).then((b) => { window.abriu.push(b.duration); return b; }, (e) => { window.falhou++; throw e; }); };
+    const s = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...a) { if (this.buffer?.duration > 15) window.tocou.push(Math.round(this.buffer.duration) + (this.loop ? 'v' : '')); return s.apply(this, a); };
+  });
+  await m.setViewport({ width: 960, height: 540 });
+  await m.goto(url + '&obra'); await m.waitForFunction('window.jogo?.scene.isActive("selecao")', { timeout: 15000 });
+  await m.evaluate(() => jogo.scene.getScene('selecao').scene.start('menu')); await espera(600);
+  await m.mouse.click(20, 300); await m.evaluate(() => { const s = jogo.scene.getScene('menu'); s.scene.start('selecao'); }); await espera(500);
+  await m.mouse.click(480, 200); await espera(2500);
+  const menu = await m.evaluate(() => ({ tocou: window.tocou, abriu: window.abriu.length, falhou: window.falhou }));
+  if (!menu.tocou.includes('60v')) erros.push('a musica do menu nao tocou: ' + JSON.stringify(menu));
+  for (const casa of ['bar', 'mata', 'camarim', 'calcadao', 'ovo', 'sede']) {
+    await m.evaluate((casa) => { window.tocou = []; const l = jogo.scene.getScene('luta'); jogo.registry.set('fundo', casa); jogo.registry.set('modo', 'manual'); if (jogo.scene.isActive('selecao')) jogo.scene.getScene('selecao').escolhe('leo', casa); else { jogo.scene.getScene('placar').scene.stop(); l.scene.restart({ revanche: true }); } }, casa);
+    await espera(2600);
+    const v = await m.evaluate(() => window.tocou);
+    if (!v.includes('60v') || !v.some((x) => x.startsWith('20'))) erros.push(`${casa}: faltou musica ou cenario ${JSON.stringify(v)}`);
+  }
+  const fim = await m.evaluate(() => ({ abriu: window.abriu.length, falhou: window.falhou }));
+  console.log('sons abertos:', fim); if (fim.falhou) erros.push('som que nao abre: ' + fim.falhou);
+  await m.close();
+}
+// O placar no celular e no PC, com a mais alta dos dois lados.
+if (parte === 'placar') {
+  const tiras = [];
+  for (const [i, [eu, ela, toque]] of [['pepe', 'velha', true], ['matilda', 'pepe', true], ['pepe', 'soriri', false]].entries()) {
+    const m = await nav.newPage();
+    m.on('pageerror', (e) => erros.push(String(e)));
+    m.on('console', (c) => ['error', 'warn'].includes(c.type()) && erros.push(c.text()));
+    await m.setViewport(toque ? { width: 844, height: 390, deviceScaleFactor: 2, hasTouch: true, isMobile: true } : { width: 1280, height: 720, deviceScaleFactor: 1.3 });
+    await m.goto(url + '&obra'); await m.waitForFunction('window.jogo?.scene.isActive("selecao")', { timeout: 15000 });
+    await m.evaluate((eu, ela) => { jogo.registry.set('jogo', 'treino'); jogo.registry.set('ela', ela); jogo.registry.set('modo', 'manual'); Object.defineProperty(jogo.scene.getScene('luta'), 'versus', { get: () => true }); jogo.scene.getScene('selecao').escolhe(eu, 'ovo'); }, eu, ela);
+    await m.waitForFunction('jogo.scene.isActive("placar")', { timeout: 15000 }); await espera(1300);
+    await m.evaluate((i) => { const l = jogo.scene.getScene('luta'); l.treino.passo = () => {}; const [a, b] = l.lutadoras; a.x = [-300, 60, -120][i]; b.x = [100, 330, 90][i]; a.vida *= 0.62; b.vida *= 0.2; a.barra = 100; b.barra = 64; }, i);
+    await espera(700); tiras.push(await m.screenshot());
+    if (i === 0) { await m.evaluate(() => jogo.scene.getScene('placar').abrePausa()); await espera(200); tiras.push(await m.screenshot()); }
+    await m.close();
+  }
+  const pecas = await Promise.all(tiras.map(async (t, i) => ({ input: await sharp(t).resize(960, 540, { fit: 'contain', background: '#000' }).toBuffer(), left: (i % 2) * 966, top: Math.floor(i / 2) * 545 })));
+  await sharp({ create: { width: 1926, height: 1090, channels: 3, background: '#000' } }).composite(pecas).png().toFile('capturas/260-placar.png');
+}
 if (parte === 'fundos') {
   // Pelo dedo, do jeito que se joga: carta, cenario, luta.
   const s = await nav.newPage();
@@ -495,18 +623,17 @@ if (parte === 'fundos') {
   for (const [n, [quem, casa]] of Object.entries(casas).entries()) {
     await s.goto(url); await s.waitForFunction('window.jogo?.scene.isActive("selecao")', { timeout: 15000 }); await espera(500);
     const carta = await s.evaluate((n) => { const g = jogo.scene.getScene('selecao').cartas[n].g; const q = jogo.canvas.getBoundingClientRect(); return [q.left + (g.x / jogo.scale.width) * q.width, q.top + (g.y / jogo.scale.height) * q.height]; }, n);
+    if (await s.evaluate((n) => jogo.scene.getScene('selecao').foco !== n, n)) { await s.touchscreen.tap(...carta); await espera(250); }
     await s.touchscreen.tap(...carta); await espera(700);
-    if (!(await s.evaluate(() => jogo.scene.getScene('selecao').lugares.length === 5))) erros.push('nao abriu a escolha do fundo: ' + quem);
+    if (!(await s.evaluate(() => jogo.scene.getScene('selecao').lugares.length === 6))) erros.push('nao abriu a escolha do fundo: ' + quem);
     if (!n) await foto(s, '100-escolhe-fundo');
     const ponto = await s.evaluate(() => { const e = jogo.scene.getScene('selecao'); const g = e.lugares[e.foco].g; const q = jogo.canvas.getBoundingClientRect(); return [q.left + (g.x / jogo.scale.width) * q.width, q.top + (g.y / jogo.scale.height) * q.height]; });
     await s.touchscreen.tap(...ponto);
     await s.waitForFunction('jogo.scene.isActive("placar")', { timeout: 15000 }); await espera(3500);
     const veio = await s.evaluate(() => [jogo.registry.get('eu'), jogo.registry.get('fundo'), jogo.scene.getScene('luta').fundo.gente.length]);
-    if (veio.join() !== [quem, casa, casa === 'bar' ? 3 : 4].join()) erros.push('fundo errado: ' + veio);
+    if (veio.join() !== [quem, casa, 4].join()) erros.push('fundo errado: ' + veio);
     await foto(s, `10${n * 2 + 1}-fundo-${casa}`);
     await s.evaluate(() => { const l = jogo.scene.getScene('luta'); l.animo = 1; }); await espera(700);
-    // O bar nao tem chuva de nada: ali confere o bandejao, que ficou sem dona.
-    if (casa === 'bar') { await s.evaluate(() => { jogo.registry.set('fundo', 'bandejao'); jogo.scene.getScene('placar').scene.stop(); jogo.scene.getScene('luta').scene.restart({ revanche: true }); }); await espera(1500); await s.evaluate(() => { jogo.scene.getScene('luta').animo = 1; }); await espera(700); }
     if (!(await s.evaluate(() => jogo.scene.getScene('luta').fundo.chuva.getAliveParticleCount()))) erros.push('o fundo nao reagiu ao golpe: ' + casa);
     await foto(s, `10${n * 2 + 2}-fundo-${casa}-golpe`);
     if (n >= 2) {
@@ -748,6 +875,30 @@ if (parte === 'finaliza') {
   confere('a cena acaba', !(await ve()).cena, await ve()); await passo(70); fotos.push(await tela()); await passo(60); fotos.push(await tela());
   confere('sobrou alguma coisa no lugar', await m.evaluate(() => !!jogo.scene.getScene('luta').lixeira), 'nada');
   await grade(`230-${quem}-finaliza`, fotos); await m.close();
+}
+
+// Toda cena com uma vitima que nao tem caras desenhadas para ela: vitimas <quem ataca>. Uma linha por cena.
+if (parte === 'vitimas') {
+  const cenas = await (async () => { const m = await abre(844, 390, 1, true, 'pepe'); await espera(500); await m.evaluate(congela); return m; })();
+  const { passo, ve, confere, tela, grade } = bancada(cenas);
+  const so = process.argv[3]; const fotos = [];
+  const quais = { matilda: 'pepe', velha: 'soriri', papareli: 'leo', leo: 'papareli', pepe: 'soriri', soriri: 'pepe' };
+  for (const [eu, ela] of Object.entries(quais).filter(([q]) => !so || so === q)) {
+    await cenas.evaluate((eu, ela) => { jogo.registry.set('jogo', 'versus'); jogo.registry.set('eu', eu); jogo.registry.set('ela', ela); jogo.scene.getScene('placar').scene.stop(); jogo.scene.getScene('luta').scene.restart({ revanche: true }); }, eu, ela);
+    for (let i = 0; i < 40; i++) { await passo(2); await espera(50); }
+    const lista = await cenas.evaluate(() => { const l = jogo.scene.getScene('luta'); l.treino.modo = 'manual'; const { p } = l.lutadoras[0]; return [...p.mana.map((m) => m.cena), p.fatality]; });
+    for (const [n, id] of lista.entries()) {
+      const fim = id === lista.at(-1);
+      await cenas.evaluate((n, fim) => { const l = jogo.scene.getScene('luta'); const [a, b] = l.lutadoras; if (fim) { l.deixaZonza(); l.fatality(); } else { b.vida = b.p.vida; a.barra = 100; a.mana = a.p.mana[n]; l.comecaCena(a, b); } }, n, fim);
+      await passo(3); const daVez = [];
+      for (let i = 0; i < 60 && (await ve()).cena; i++) { daVez.push(await tela()); await passo(32); }
+      confere(`${eu} ${id} acaba`, !(await ve()).cena, 'presa');
+      const oito = Array.from({ length: 7 }, (_, k) => daVez[Math.floor((k * daVez.length) / 7)]);
+      await passo(fim ? 50 : 200); fotos.push(...oito, await tela());
+      if (!fim) for (let i = 0; i < 14 && (await cenas.evaluate(() => jogo.scene.getScene('luta').lutadoras[1].fora)); i++) await passo(40);
+    }
+  }
+  await grade(`250-vitimas${so ? '-' + so : ''}`, fotos, 8);
 }
 
 if (parte === 'finais') {
@@ -1025,7 +1176,7 @@ if (parte === 'fluidez') {
     await t.waitForFunction('window.quadros >= 15', { timeout: 8000 });
     return t.evaluate(() => window.trocas.some((x) => x.endsWith(':corre')));
   };
-  const ponto = await t.evaluate(() => { const b = jogo.scene.getScene('luta').controles.botoes.find((b) => b.tecla === 'direita'); const r = jogo.canvas.getBoundingClientRect(); return [r.left + (b.x / jogo.scale.width) * r.width, r.top + (b.y / jogo.scale.height) * r.height]; });
+  const ponto = await t.evaluate(() => { const b = { x: 272, y: 560 }; const r = jogo.canvas.getBoundingClientRect(); return [r.left + (b.x / jogo.scale.width) * r.width, r.top + (b.y / jogo.scale.height) * r.height]; });
   if (!(await viu(async () => { await Promise.all([t.touchscreen.tap(...ponto), t.touchscreen.tap(...ponto)]); }))) erros.push('dois toques no dedo nao correu');
   await espera(400);
   if (await viu(async () => { await t.touchscreen.tap(...ponto); await espera(450); await t.touchscreen.tap(...ponto); })) erros.push('dois toques lentos nao deviam correr');
@@ -1090,13 +1241,13 @@ if (parte === 'abertura') {
     await a.touchscreen.tap(300, 150); // vira
     await espera(350);
   }
-  await a.waitForFunction('jogo.scene.isActive("selecao")', { timeout: 5000 }).catch(() => erros.push('a historia nao terminou na escolha'));
+  await a.waitForFunction('jogo.scene.isActive("menu")', { timeout: 5000 }).catch(() => erros.push('a historia nao terminou no menu'));
   await a.reload();
   await a.waitForFunction('window.jogo?.scene.isActive("abertura")', { timeout: 15000 });
   await espera(500);
   await a.touchscreen.tap(780, 30);
   await espera(900);
-  if (!(await ativa('selecao'))) erros.push('PULAR nao foi para a escolha');
+  if (!(await ativa('menu'))) erros.push('PULAR nao foi para o menu');
   if (await ativa('luta')) erros.push('PULAR ja escolheu personagem');
   await a.close();
 }
@@ -1144,25 +1295,31 @@ const toca = async (cena, acha) => {
   await s.touchscreen.tap(x, y);
   await espera(300);
 };
-await toca('selecao', 'MATILDA'); await espera(400);
+await toca('selecao', 'SOU EU!'); await espera(400);
 await toca('selecao', '< VOLTAR'); await espera(400);
-if (await s.evaluate(() => jogo.scene.getScene('selecao').cartas.length !== 4)) erros.push('VOLTAR nao trouxe as cartas de volta');
-await toca('selecao', 'A VELHA'); await espera(400);
-await toca('selecao', 'BAR DO BABADO');
+if (await s.evaluate(() => jogo.scene.getScene('selecao').cartas.length !== 6)) erros.push('VOLTAR nao trouxe as cartas de volta');
+await s.evaluate(() => jogo.scene.getScene('selecao').anda(1)); await toca('selecao', 'SOU EU!'); await espera(500);
+await toca('selecao', 'BORA!');
 await s.waitForFunction('jogo.scene.isActive("placar")', { timeout: 5000 });
 await espera(1200);
 const quem = await s.evaluate(() => jogo.scene.getScene('luta').lutadoras.map((l) => l.p.id).join());
 if (quem !== 'velha,matilda') erros.push('escolhi a Velha e veio ' + quem);
+const pausa = () => s.evaluate(() => jogo.scene.getScene('placar').abrePausa());
+await pausa(); await foto(s, '24-pausa');
+if (!(await s.evaluate(() => jogo.scene.isPaused('luta')))) erros.push('a pausa nao parou a luta');
 await toca('placar', 'ELA:');
 if ((await s.evaluate(() => jogo.scene.getScene('luta').treino.modo)) !== 'defende') erros.push('o botao ELA nao mudou o modo');
+await toca('placar', 'CONTINUAR');
+if (!(await s.evaluate(() => jogo.scene.isActive('luta')))) erros.push('CONTINUAR nao voltou para a luta');
 await foto(s, '22-velha-treina');
-await toca('placar', '< TROCAR');
+await pausa();
+await toca('placar', 'TROCAR'); await espera(400);
 if (!(await s.evaluate(() => jogo.scene.isActive('selecao') && !jogo.scene.isActive('luta') && !jogo.scene.isActive('placar')))) erros.push('TROCAR nao voltou para a escolha');
-await toca('selecao', 'MATILDA'); await espera(400);
-await toca('selecao', 'TERREIRO NA MATA');
+await s.evaluate(() => { const c = jogo.scene.getScene('selecao'); while (c.foco !== 0) c.anda(-1); }); await toca('selecao', 'SOU EU!'); await espera(500);
+await toca('selecao', 'BORA!');
 await s.waitForFunction('jogo.scene.isActive("placar")', { timeout: 5000 });
 await espera(1200);
-await toca('placar', 'ESPERA:');
+await pausa(); await toca('placar', 'ESPERA:'); await toca('placar', 'CONTINUAR');
 await foto(s, '23-matilda-treina');
 console.log('selecao:', quem, '-> trocou para', await s.evaluate(() => jogo.scene.getScene('luta').lutadoras[0].p.id));
 }

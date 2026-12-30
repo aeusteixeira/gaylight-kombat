@@ -23,7 +23,27 @@ export function acordaSom() {
     const d = chiado.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  if (ctx.state !== 'running') void ctx.resume();
+  if (ctx.state !== 'running') void ctx.resume().then(() => aoAcordar?.());
+  else aoAcordar?.();
+  carregaEfeitos();
+}
+/** A musica de fundo espera o primeiro toque: antes dele o navegador nao deixa tocar nada. */
+let aoAcordar: (() => void) | null = null;
+export const quandoAcordar = (f: () => void) => (aoAcordar = f);
+/** O audio mesmo no mudo (o volume geral ja esta em zero), ou nada se ainda nao houve toque. */
+export const mesa = () => (ctx?.state === 'running' ? { ctx, saida } : null);
+
+// Efeito gravado ganha do sintetizado: assets/sons/efeitos/soco.mp3 ou soco-1, soco-2... (sorteia).
+const arquivos = import.meta.glob<string>('../../assets/sons/efeitos/*.{mp3,ogg,wav,m4a}', { eager: true, query: '?url', import: 'default' });
+const efeitos = new Map<string, AudioBuffer[]>();
+let pediu = false;
+function carregaEfeitos() {
+  if (pediu || !ctx) return;
+  pediu = true;
+  for (const [arquivo, url] of Object.entries(arquivos)) {
+    const nome = arquivo.replace(/^.*\//, '').replace(/(-\d+)?\.\w+$/, '');
+    void fetch(url).then((r) => r.arrayBuffer()).then((b) => ctx!.decodeAudioData(b)).then((b) => efeitos.set(nome, [...(efeitos.get(nome) ?? []), b])).catch(() => null);
+  }
 }
 
 export const estaMudo = () => mudo;
@@ -250,6 +270,8 @@ const SONS = {
   buzina: () => {
     for (const e of [0, 0.34]) for (const n of [311, 370, 466]) tom(n, n * 0.985, e ? 0.5 : 0.24, 0.24, 'sawtooth', e);
   },
+  gongo: () => { for (const e of [0, 0.3, 0.6]) { tom(660, 655, 0.7, 0.4, 'triangle', e); tom(1580, 1570, 0.4, 0.16, 'sine', e); } },
+  tique: () => { tom(1320, 1300, 0.07, 0.34, 'square'); ruido('highpass', 4000, 3000, 0.03, 0.2); },
   sinal: () => {
     // Ding-dong de anuncio de estacao.
     for (const [i, n] of [784, 659, 523].entries()) tom(n, n * 0.995, 0.5, 0.34, 'sine', i * 0.24);
@@ -468,7 +490,14 @@ const SONS = {
 };
 
 export function toca(nome: keyof typeof SONS) {
-  if (ctx?.state === 'running' && !mudo) SONS[nome]();
+  if (ctx?.state !== 'running' || mudo) return;
+  const gravados = efeitos.get(nome);
+  if (!gravados) return SONS[nome]();
+  const n = ctx.createBufferSource();
+  n.buffer = gravados[Math.floor(Math.random() * gravados.length)];
+  n.playbackRate.value = 0.95 + Math.random() * 0.1; // o mesmo soco nunca soa igual
+  n.connect(destino);
+  n.start();
 }
 
 export type Som = keyof typeof SONS;

@@ -3,15 +3,29 @@ import { carregaImagem, chaveDe } from '../cenas/cinema';
 import { CENARIOS, type Cenario, type IdDoCenario } from '../config/cenarios';
 import { Ambiente } from '../som/ambiente';
 import { COMPASSO, toca } from '../som/som';
-import { BOTECO, criaBoteco, criaFregues } from './boteco';
+import { BOTECO } from './boteco';
 
 const PISO = 508; // onde a parede encontra o chao, igual em todos
 const ARCO_IRIS = [0xff4d6d, 0xffb52e, 0xfff066, 0x4fdc8a, 0x4aa8ff, 0xc77dff];
 type Emissor = GameObjects.Particles.ParticleEmitter;
 
+/** Uma casa da folha de 4 por 4. */
+function casa(cena: Scene, folha: string, n: number) {
+  const chave = chaveDe(`pecas/${folha}`);
+  if (!cena.textures.exists(chave)) return null;
+  const t = cena.textures.get(chave);
+  const { width, height } = t.getSourceImage();
+  if (!t.has(`c${n}`)) t.add(`c${n}`, 0, ((n % 4) * width) / 4, (Math.floor(n / 4) * height) / 4, width / 4, height / 4);
+  return cena.add.image(0, 0, chave, `c${n}`).setOrigin(0.5, 1);
+}
+
 export function carregaFundo(cena: Scene, id: IdDoCenario) {
-  if (id === 'bar') return;
-  carregaImagem(cena, `fundos/${id}`);
+  for (const n of ['quebra', 'frente']) carregaImagem(cena, `pecas/${n}`);
+  if ((CENARIOS[id] as Cenario).placa) carregaImagem(cena, `placas/${id}`);
+  if (id === 'bar') for (const n of ['retrato', 'lousa']) carregaImagem(cena, `placas/bar-${n}`);
+  if (id === 'sede') carregaImagem(cena, 'pecas/taxi');
+  if ((CENARIOS[id] as Cenario).passantes) carregaImagem(cena, 'pecas/gente');
+  for (const camada of ['longe', 'meio']) carregaImagem(cena, `mapas/${id}-${camada}`);
   for (let i = 1; i <= 4; i++) carregaImagem(cena, `plateia/${id}${i}`);
 }
 
@@ -22,19 +36,27 @@ export class Fundo {
   private luzes: { img: GameObjects.Image; base: number }[] = [];
   private brasa: Emissor | null = null;
   private chuva: Emissor | null = null;
-  private clarao: GameObjects.Rectangle | null = null;
+  private aoGolpe: () => void = () => {}; // o que muda no lugar a cada golpe forte
+  private taxis: { img: GameObjects.Image; x: number; anda: number }[] = [];
   private graus: { n: number; numero: GameObjects.Text; onde: GameObjects.Text } | null = null;
   private grito: GameObjects.Text | null = null;
   private compasso = -1;
   private susto = 0;
   private antes = 0;
+  private distantes: { o: { x: number }; x: number }[] = []; // andam menos que a camera
+  private frente: { img: GameObjects.Image; x: number }[] = []; // andam mais que ela
+  private quebraveis: { img: GameObjects.Image; x: number; casa: number; grito: string; inteiro: boolean; k: number; pulo: number }[] = [];
+  private lascas!: Emissor;
+  private passantes: { img: GameObjects.Image; x: number; quem: number; anda: number; perto: number; passo: number }[] = [];
+  /** Avisa a luta que algo foi para o chao. */
+  aoQuebrar: (x: number, grito: string) => void = () => {};
   private ambiente: Ambiente;
 
   constructor(private cena: Scene, id: IdDoCenario) {
-    const chave = chaveDe(`fundos/${id}`);
-    const pronto = id !== 'bar' && cena.textures.exists(chave);
-    this.c = pronto ? CENARIOS[id] : CENARIOS.bar;
-    this.ambiente = new Ambiente(pronto ? id : 'bar');
+    const [longe, chave] = ['longe', 'meio'].map((n) => chaveDe(`mapas/${id}-${n}`));
+    const pronto = cena.textures.exists(chave) && cena.textures.exists(longe);
+    this.c = CENARIOS[id];
+    this.ambiente = new Ambiente(id);
     const [afasta, volta] = [() => this.ambiente.longe(true), () => this.ambiente.longe(false)];
     cena.events.on('pause', afasta).on('resume', volta);
     cena.events.once('shutdown', () => {
@@ -42,21 +64,19 @@ export class Fundo {
       this.ambiente.fim();
     });
     this.criaMiudos();
-    if (!pronto) {
-      criaBoteco(cena);
-      criaFregues(cena);
-      cena.add.image(0, BOTECO.topo, 'boteco').setOrigin(0.5, 0);
-    } else {
-      const f = cena.add.image(0, PISO, chave).setOrigin(0.5, this.c.piso!);
+    if (pronto) for (const n of [longe, chave]) {
+      const f = cena.add.image(0, PISO, n).setOrigin(0.5, this.c.piso!);
       f.setScale(BOTECO.largura / f.width);
+      if (n === longe) this.longe(f).setDepth(-2);
     }
+    this.criaPassantes();
+    this.criaObjetos();
     const { y, altura, x } = this.c.plateia;
     x.forEach((px, i) => {
-      const nome = pronto ? chaveDe(`plateia/${id}${i + 1}`) : 'fregues';
+      const nome = chaveDe(`plateia/${id}${i + 1}`);
       if (!cena.textures.exists(nome)) return;
       const img = cena.add.image(px, y, nome).setOrigin(0.5, 1).setDepth(1);
-      if (pronto) img.setScale(altura / img.height).setTint(0xc4bccb);
-      else img.setFlipX(i === 2);
+      img.setScale(altura / img.height).setTint(0xc4bccb);
       const g = { img, pulo: 0 };
       // Cutucou, ela pula.
       img.setInteractive().on('pointerdown', () => {
@@ -66,18 +86,94 @@ export class Fundo {
       this.gente.push(g);
     });
     if (this.c.vivo === 'mata') this.mata();
-    if (this.c.vivo === 'bandejao') this.bandejao();
+    if (this.c.vivo === 'bar') this.bar();
+    if (this.c.vivo === 'ovo') this.ovo();
+    if (this.c.vivo === 'sede') this.sede();
     if (this.c.vivo === 'camarim') this.camarim();
     if (this.c.vivo === 'calcadao') this.calcadao((BOTECO.largura * cena.textures.get(chave).getSourceImage().height) / cena.textures.get(chave).getSourceImage().width);
+  }
+
+  /** Marca como distante: acompanha a camera quase toda, e por isso parece longe. */
+  private longe<T extends { x: number }>(o: T) {
+    this.distantes.push({ o, x: o.x });
+    return o;
+  }
+
+  /** O que quebra, atras delas, e o que passa rente a camera, abaixo dos pes. */
+  private criaObjetos() {
+    const { cena } = this;
+    for (const q of this.c.quebra) {
+      const img = casa(cena, 'quebra', q.casa);
+      if (!img) continue;
+      const k = q.altura / img.height;
+      img.setPosition(q.x, 556).setScale(k).setDepth(5).setInteractive();
+      const e = { img, x: q.x, casa: q.casa, grito: q.grito, inteiro: true, k, pulo: 0 };
+      img.on('pointerdown', () => this.quebra(e));
+      this.quebraveis.push(e);
+    }
+    const tem = this.c.frente.length;
+    this.c.frente.forEach((n, i) => {
+      const img = casa(cena, 'frente', n);
+      if (!img) return;
+      const x = tem > 2 ? (i - (tem - 1) / 2) * 400 : i ? 390 : -390;
+      this.frente.push({ img: img.setPosition(x, 736).setScale(128 / img.height).setDepth(27).setTint(0x8a7a9c), x });
+    });
+    this.lascas = cena.add.particles(0, 0, 'faisca', { emitting: false, gravityY: 1300, lifespan: { min: 450, max: 900 }, speed: { min: 180, max: 620 }, angle: { min: 200, max: 340 }, scale: { start: 1.7, end: 0.6 }, rotate: { min: 0, max: 360 }, tint: ARCO_IRIS, maxAliveParticles: 50 }).setDepth(12);
+  }
+
+  /** Pedestres em tres distancias, entre a rua do fundo e as lojas: quanto mais longe, menor, mais alto e mais devagar. */
+  private criaPassantes() {
+    const n = this.c.passantes ?? 0;
+    for (let i = 0; i < n; i++) {
+      const perto = [0.28, 0.62, 1][i % 3];
+      const quem = (i * 3 + Math.floor(i / 4)) % 4;
+      const img = casa(this.cena, 'gente', quem * 4);
+      if (!img) return;
+      for (let q = 1; q < 4; q++) casa(this.cena, 'gente', quem * 4 + q)!.destroy(); // so para criar os quadros
+      const lado = i % 2 ? -1 : 1;
+      img.setOrigin(0.5, 1).setScale((62 + 88 * perto) / img.height).setDepth(-1.9 + perto * 0.5).setFlipX(lado < 0);
+      img.setTint(perto < 0.5 ? 0xc9d6ea : perto < 0.9 ? 0xe4ebf4 : 0xffffff); // o ar clareia quem esta longe
+      this.passantes.push({ img, x: ((i * 397) % 900) - 450, quem, anda: lado * (0.35 + 0.6 * perto) * (0.85 + (i % 4) * 0.1), perto, passo: i });
+    }
+  }
+
+  private andaGente(k: number, foco: number) {
+    for (const p of this.passantes) {
+      const corre = 1 + this.susto * 2.6; // levou susto com a pancada: aperta o passo
+      p.x += p.anda * corre * k;
+      p.passo += Math.abs(p.anda) * corre * k * (0.075 / (0.45 + 0.55 * p.perto));
+      if (Math.abs(p.x) > 500) p.x = -Math.sign(p.anda) * 490; // some atras das lojas e volta do outro lado
+      p.img.setFrame(`c${p.quem * 4 + (Math.floor(p.passo) % 4)}`, false, false);
+      p.img.setPosition(p.x + foco * (0.62 - 0.4 * p.perto), 452 + 52 * p.perto - Math.abs(Math.sin(p.passo * Math.PI / 2)) * 3);
+    }
+  }
+
+  private quebra(e: Fundo['quebraveis'][number]) {
+    e.pulo = 1;
+    if (!e.inteiro) return void toca('tapinha');
+    e.inteiro = false;
+    const quebrado = casa(this.cena, 'quebra', e.casa + 1)!; // a casa do lado e a mesma coisa, quebrada
+    e.img.setFrame(quebrado.frame.name, false, false);
+    quebrado.destroy();
+    this.lascas.explode(26, e.x, 470);
+    toca('quebra');
+    this.aoQuebrar(e.x, e.grito);
+  }
+
+  /** Alguem bateu forte ou caiu neste ponto: leva junto o que estiver perto. */
+  esbarra(x: number) {
+    for (const e of this.quebraveis) if (e.inteiro && Math.abs(e.x - x) < 175) this.quebra(e);
   }
 
   private criaMiudos() {
     if (this.cena.textures.exists('luzinha')) return;
     const g = this.cena.make.graphics({}, false);
     g.fillStyle(0xffffff, 0.16).fillCircle(24, 24, 24).fillStyle(0xffffff, 0.3).fillCircle(24, 24, 14).fillStyle(0xffffff, 1).fillCircle(24, 24, 6).generateTexture('luzinha', 48, 48);
-    g.clear().fillStyle(0xf6efdc).fillRect(0, 0, 20, 26).fillStyle(0xa79d8c).fillRect(4, 5, 12, 2).fillRect(4, 10, 12, 2).fillRect(4, 15, 8, 2).generateTexture('panfleto', 20, 26);
     g.clear().fillStyle(0xffffff, 0.1).fillCircle(24, 24, 24).fillStyle(0xffffff, 0.12).fillCircle(24, 24, 15).generateTexture('vapor', 48, 48);
     g.clear().fillStyle(0xffffff).fillEllipse(16, 18, 28, 34).fillTriangle(12, 38, 20, 38, 16, 33).fillStyle(0xd8d8e8).fillRect(15, 38, 2, 22).generateTexture('balao', 32, 60);
+    g.clear().fillStyle(0xffffff).fillCircle(11, 11, 10).fillStyle(0x9a90a8).fillCircle(11, 11, 6.5).fillStyle(0xffffff).fillCircle(11, 11, 5).generateTexture('tampinha', 22, 22);
+    g.clear().fillStyle(0xffffff).fillEllipse(17, 13, 32, 22).fillCircle(9, 18, 8).fillStyle(0xffb52e).fillCircle(18, 13, 7).fillStyle(0xffe08a).fillCircle(16, 11, 2.4).generateTexture('ovinho', 36, 28);
+    g.clear().fillStyle(0xffffff).fillPoints(Array.from({ length: 10 }, (_, i) => ({ x: 14 + Math.sin((i * Math.PI) / 5) * (i % 2 ? 6 : 13), y: 14 - Math.cos((i * Math.PI) / 5) * (i % 2 ? 6 : 13) })), true).generateTexture('estrelinha', 28, 28);
     g.destroy();
   }
 
@@ -85,15 +181,8 @@ export class Fundo {
   private mata() {
     const area = { x: { min: -800, max: 800 }, y: { min: 60, max: 470 } };
     this.cena.add.particles(0, 0, 'luzinha', { ...area, tint: [0xd8ff6a, 0xffe27a], lifespan: 4200, frequency: 240, speed: { min: 6, max: 26 }, scale: { min: 0.2, max: 0.45 }, alpha: { onEmit: () => 0, onUpdate: (_p: unknown, _k: string, t: number) => Math.sin(t * Math.PI) }, blendMode: 'ADD', maxAliveParticles: 20 }).setDepth(2);
-    this.brasa = this.cena.add.particles(-200, 412, 'luzinha', { tint: [0xffb52e, 0xff6a2a], lifespan: 900, frequency: 170, speedY: { min: -110, max: -40 }, speedX: { min: -22, max: 22 }, scale: { start: 0.35, end: 0 }, blendMode: 'ADD', maxAliveParticles: 40 });
+    this.brasa = this.longe(this.cena.add.particles(-207, 398, 'luzinha', { tint: [0xffb52e, 0xff6a2a], lifespan: 900, frequency: 170, speedY: { min: -110, max: -40 }, speedX: { min: -22, max: 22 }, scale: { start: 0.35, end: 0 }, blendMode: 'ADD', maxAliveParticles: 40 }));
     this.chuva = this.cena.add.particles(0, -30, 'folha', { x: { min: -800, max: 800 }, emitting: false, gravityY: 70, lifespan: 3200, speedY: { min: 60, max: 170 }, speedX: { min: -60, max: 60 }, rotate: { start: 0, end: 360 }, scale: 1.2, maxAliveParticles: 40 }).setDepth(2);
-  }
-
-  /** Vapor nas cubas e lampada que falha; o golpe forte espalha panfleto e apaga a luz por um instante. */
-  private bandejao() {
-    this.cena.add.particles(0, 372, 'vapor', { x: { min: -270, max: 270 }, lifespan: 2200, frequency: 200, speedY: { min: -60, max: -25 }, scale: { start: 0.5, end: 1.9 }, alpha: { start: 1, end: 0 }, maxAliveParticles: 14 });
-    this.chuva = this.cena.add.particles(0, -30, 'panfleto', { x: { min: -800, max: 800 }, emitting: false, gravityY: 60, lifespan: 3400, speedY: { min: 60, max: 180 }, speedX: { min: -90, max: 90 }, rotate: { start: -90, end: 270 }, maxAliveParticles: 36 }).setDepth(2);
-    this.clarao = this.cena.add.rectangle(0, 360, BOTECO.largura, 860, 0x120a24).setAlpha(0).setDepth(2);
   }
 
   /** Lampadas do espelho piscando em onda e luzes do globo; o golpe forte acende tudo e chove glitter. */
@@ -102,6 +191,7 @@ export class Fundo {
     // Moldura do espelho do meio, na mesma posicao do desenho.
     for (let i = 0; i <= 10; i++) for (const y of [96, 371]) luz(-255 + i * 51, y, 0xffd98a, 1, 0.25);
     for (let i = 1; i <= 5; i++) for (const x of [-255, 255]) luz(x, 96 + i * 46, 0xffd98a, 1, 0.25);
+    for (const l of this.luzes) this.longe(l.img); // as do espelho moram na parede do fundo
     for (let i = 0; i < 8; i++) luz(0, 0, ARCO_IRIS[i % 6], 2.2, 0.22);
     this.chuva = this.cena.add.particles(0, -30, 'faisca', { x: { min: -800, max: 800 }, tint: ARCO_IRIS, emitting: false, gravityY: 90, lifespan: 2800, speedY: { min: 90, max: 240 }, speedX: { min: -30, max: 30 }, scale: { min: 0.5, max: 1.1 }, rotate: { start: 0, end: 360 }, maxAliveParticles: 70 }).setDepth(2);
   }
@@ -115,24 +205,105 @@ export class Fundo {
     this.grito = this.letra(0, y(0.375) + 66, 19, '', '#ffffff').setStroke('#1a0c24', 8).setDepth(2);
   }
 
+  /** O letreiro, pendurado onde da para ler: abaixo das barras de vida. */
+  private placa(id: string, altura: number) {
+    const chave = chaveDe(`placas/${id}`);
+    const { nome, cor, tam } = this.c.placa!;
+    if (!this.cena.textures.exists(chave)) return;
+    const y = 196;
+    const img = this.cena.add.image(0, y, chave);
+    img.setScale(altura / img.height);
+    const cordas = this.cena.add.graphics();
+    for (const s of [-1, 1]) cordas.fillStyle(0x150a1e).fillRect(s * img.displayWidth * 0.36 - 4, -140, 8, y + 140 - altura * 0.34).fillStyle(0xc79a3b).fillRect(s * img.displayWidth * 0.36 - 1.5, -140, 3, y + 140 - altura * 0.34);
+    for (const o of [cordas, img, this.letra(0, y + 2, tam, nome, cor)]) this.longe(o).setDepth(-1.5);
+  }
+
+  /** Lousa do fiado que cresce a cada pancada, fumaca no cinzeiro da dona e chuva de tampinha. */
+  private bar() {
+    this.placa('bar', 98);
+    // O retrato da dona e a lousa ficam ao lado do letreiro: no lugar deles na parede, os moveis tapam.
+    for (const [nome, x, largo] of [['retrato', 262, 112], ['lousa', -264, 146]] as const) {
+      const chave = chaveDe(`placas/bar-${nome}`);
+      if (!this.cena.textures.exists(chave)) continue;
+      const img = this.longe(this.cena.add.image(x, 196, chave)).setDepth(-1.6);
+      img.setScale(largo / img.width);
+    }
+    const lousa = this.longe(this.letra(-264, 198, 12, 'FIADO\nSÓ\nAMANHÃ', '#f4f1de').setAlign('center').setLineSpacing(7)).setDepth(-1.5);
+    let deve = 1987;
+    this.aoGolpe = () => lousa.setText(`ELA DEVE\nR$\n${(deve += 69)}`).setColor('#ff9ec4');
+    this.cena.add.particles(262, 268, 'vapor', { lifespan: 2600, frequency: 340, speedY: { min: -46, max: -22 }, speedX: { min: -8, max: 8 }, scale: { start: 0.25, end: 1.2 }, alpha: { start: 0.9, end: 0 }, maxAliveParticles: 9 });
+    this.chuva = this.cena.add.particles(0, -30, 'tampinha', { x: { min: -800, max: 800 }, tint: [0xffd23f, 0xe8203c, 0x4aa8ff, 0xe8e8f0], emitting: false, gravityY: 420, lifespan: 1900, speedY: { min: 80, max: 260 }, speedX: { min: -60, max: 60 }, rotate: { start: 0, end: 720 }, scale: { min: 0.8, max: 1.2 }, maxAliveParticles: 40 }).setDepth(2);
+  }
+
+  /** Telao ao vivo: a cada golpe forte entra uma manchete e a audiencia sobe. */
+  private ovo() {
+    const manchete = this.longe(this.letra(0, 222, 20, 'OVO MEXIDO TV\nAO VIVO', '#fff6c8').setAlign('center').setLineSpacing(10).setStroke('#2a0838', 9)).setDepth(-1.5);
+    const audiencia = this.longe(this.letra(0, 298, 13, 'AUDIÊNCIA: 1069', '#ffd23f').setStroke('#2a0838', 6)).setDepth(-1.5);
+    let [gente, vez] = [1069, Math.floor(Math.random() * 7)];
+    this.aoGolpe = () => {
+      const { manchetes } = this.c;
+      manchete.setText(manchetes![vez++ % manchetes!.length]).setScale(1.25);
+      this.cena.tweens.add({ targets: manchete, scale: 1, duration: 180, ease: 'Back.Out' });
+      audiencia.setText(`AUDIÊNCIA: ${(gente += 100 + Math.floor(Math.random() * 900))}`);
+    };
+    for (let i = 0; i < 6; i++) this.luzes.push({ img: this.cena.add.image(-700 + i * 280, 40, 'luzinha').setTint(ARCO_IRIS[i]).setScale(8).setBlendMode('ADD'), base: 0.04 });
+    this.chuva = this.cena.add.particles(0, -30, 'ovinho', { x: { min: -800, max: 800 }, emitting: false, gravityY: 90, lifespan: 3000, speedY: { min: 80, max: 210 }, speedX: { min: -50, max: 50 }, rotate: { start: -90, end: 270 }, scale: { min: 0.8, max: 1.3 }, maxAliveParticles: 40 }).setDepth(2);
+  }
+
+  /** Taxi passando na avenida atras do vidro; o golpe forte manda um buzinando e chovem estrelas. */
+  private sede() {
+    this.placa('sede', 142);
+    const chave = chaveDe('pecas/taxi');
+    if (this.cena.textures.exists(chave)) {
+      const t = this.cena.textures.get(chave);
+      const { width, height } = t.getSourceImage();
+      if (!t.has('p0')) t.add('p0', 0, 0, 0, width / 4, height / 3);
+      const janela = this.longe(this.cena.make.graphics({}, false).fillStyle(0xffffff).fillRect(-388, 0, 776, 412)); // so aparece pelo vidro
+      const mascara = janela.createGeometryMask();
+      for (const [i, anda] of [-2.2, 1.5, -1.2].entries()) {
+        const img = this.cena.add.image(0, 404 - i * 13, chave, 'p0').setOrigin(0.5, 0.88).setFlipX(anda > 0).setDepth(-1.7 - i * 0.05).setMask(mascara);
+        img.setScale((92 - i * 16) / img.height);
+        this.taxis.push({ img, x: -400 + i * 330, anda });
+      }
+    }
+    this.aoGolpe = () => toca('buzina');
+    this.chuva = this.cena.add.particles(0, -30, 'estrelinha', { x: { min: -800, max: 800 }, tint: [0xffd23f, 0xfff0a0], emitting: false, gravityY: 100, lifespan: 2900, speedY: { min: 80, max: 220 }, speedX: { min: -30, max: 30 }, rotate: { start: 0, end: 300 }, scale: { min: 0.7, max: 1.2 }, maxAliveParticles: 40 }).setDepth(2);
+  }
+
+  private andaTaxis(k: number) {
+    for (const t of this.taxis) {
+      t.x += t.anda * (1 + this.susto * 7) * k;
+      if (Math.abs(t.x) > 640) t.x = -Math.sign(t.anda) * 640;
+      t.img.x = t.x + this.distantes[0].o.x; // anda junto com a rua do fundo
+    }
+  }
+
   private letra(x: number, y: number, tam: number, s: string, cor: string) {
     return this.cena.add.text(x, y, s, { fontFamily: '"Press Start 2P"', fontSize: tam, color: cor }).setOrigin(0.5);
   }
 
   /** Termometro de rua, pendurado no primeiro arco. */
   private termometro(x: number, y: number) {
-    this.cena.add.rectangle(x, y, 176, 74, 0x0b0713).setStrokeStyle(5, 0xe9edf5);
-    this.graus = { n: 43, numero: this.letra(x, y - 10, 32, '43°', '#ff6a3a'), onde: this.letra(x, y + 22, 11, 'NA SOMBRA', '#ff6a3a') };
+    this.longe(this.cena.add.rectangle(x, y, 176, 74, 0x0b0713).setStrokeStyle(5, 0xe9edf5));
+    this.graus = { n: 43, numero: this.longe(this.letra(x, y - 10, 32, '43°', '#ff6a3a')), onde: this.longe(this.letra(x, y + 22, 11, 'NA SOMBRA', '#ff6a3a')) };
   }
 
-  /** Chamado a cada desenho. animo: 1 logo depois de um golpe forte, caindo ate 0. */
-  passo(animo: number, k: number) {
+  /** Chamado a cada desenho. animo: 1 logo depois de um golpe forte, caindo ate 0. foco: onde a camera olha. */
+  passo(animo: number, k: number, foco = 0) {
+    for (const d of this.distantes) d.o.x = d.x + foco * 0.62;
+    this.andaGente(k, foco);
+    for (const f of this.frente) f.img.x = f.x - foco * 0.9;
+    for (const e of this.quebraveis) {
+      e.pulo *= 0.86 ** k;
+      e.img.setScale(e.k * (1 + e.pulo * 0.16), e.k * (1 - e.pulo * 0.22));
+    }
     this.ambiente.passo();
     if (animo > this.antes + 0.15) { // so sobe quando alguem leva um golpe forte
       this.susto = 1;
       this.ambiente.susto();
       this.brasa?.explode(16);
-      this.chuva?.explode(this.c.vivo === 'camarim' ? 34 : 12);
+      this.chuva?.explode(this.c.vivo === 'camarim' ? 34 : 16);
+      this.aoGolpe();
       if (this.grito) {
         const falas = this.c.locutor!;
         this.grito.setText(falas[Math.floor(Math.random() * falas.length)]).setAlpha(1);
@@ -144,6 +315,7 @@ export class Fundo {
       }
     }
     this.antes = animo;
+    this.andaTaxis(k);
     this.susto *= 0.95 ** k;
     if (this.grito && this.grito.alpha > 0) this.grito.setAlpha(Math.max(0, this.grito.alpha - (this.grito.alpha > 0.5 ? 0.005 : 0.03) * k));
     const t = this.cena.time.now / 1000;
@@ -158,12 +330,11 @@ export class Fundo {
     });
     const n = this.luzes.length;
     this.luzes.forEach((l, i) => {
-      if (i >= n - 8) {
+      if (this.c.vivo === 'camarim' && i >= n - 8) {
         const a = t * 0.35 + (i * Math.PI) / 4;
         l.img.setPosition(Math.cos(a) * 760, 250 + Math.sin(a * 2.3 + i) * 200); // reflexo do globo passeando
       }
       l.img.setAlpha(Math.min(1, l.base + 0.35 * Math.max(0, Math.sin(t * 4 - i * 0.6)) + this.susto * 0.7));
     });
-    if (this.clarao) this.clarao.setAlpha(this.susto > 0.25 && Math.sin(t * 46) > 0 ? 0.34 : Math.sin(t * 1.7) > 0.985 ? 0.14 : 0);
   }
 }
