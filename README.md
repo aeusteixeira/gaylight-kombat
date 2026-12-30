@@ -31,7 +31,7 @@ Shift ou espaço defende. Baixo (S ou seta) agacha: o soco passa por cima. Baixo
 3 ou o botão que aparece com a barra cheia: modo supremo, uma vez por luta. Matilda: Ser de Luz; Velha: Velha Fumaça (corridinha para a frente reaparece atrás da outra); Papareli: A Peça, em três atos; Léo: Dona do Morro. Regras em `forma` (personagens.ts), desenho em volta delas em `src/arte/formas.ts`, cenas em `src/config/cenas/supremos.ts`. Corpo próprio da forma: `forma.corpo` é a letra das folhas (`velha/gparada.png`, `matilda/ssoco.png`: parada, soco, chute, defesa, apanha, magia) e `forma.golpes` é o que muda nos golpes.
 Pode subir para o repositório: gravação nossa, voz de quem autorizou, som gerado e música ou efeito baixado com licença de uso (domínio público, Creative Commons, banco livre), em `assets/sons/`; se a licença pedir crédito, ele entra neste README.
 
-Gravação de outra pessoa sem licença vai em `assets/sons/so-aqui/` (`rape-voz.mp3`, `luz.mp3`): toca neste computador e fica fora do git e do site.
+Gravação de outra pessoa sem licença vai em `assets/sons/so-aqui/`: toca neste computador e fica fora do git e do site.
 
 No treino, os botões do alto trocam de personagem, mudam o que a outra faz (parada, defende, pula, bate)
 e tiram a espera dos especiais. Parada, ela recupera a vida sozinha.
@@ -58,3 +58,12 @@ e tiram a espera dos especiais. Parada, ela recupera a vida sozinha.
 - `ferramentas/gera-sons.mjs`: gera músicas, ambientes e efeitos no ElevenLabs (chave `ELEVENLABS_API_KEY` no `.env`, fora do git); sem nada, só lista o que falta e quanto gasta. `assets/sons/musica-<menu ou cenario>.mp3` é a música; `assets/sons/efeitos/<nome>.wav` (ou `<nome>-1`, `-2`, sorteia) ganha do som sintetizado de mesmo nome em `src/som/som.ts`
 - `assets/sons/<cenario>.mp3` (`mata`, `calcadao`, `bar`, `camarim`, `ovo`, `sede`) ou `assets/sons/rape.mp3`: gravação nossa no lugar do som sintetizado
 - `src/config/ajustes.ts`: tremor, câmera lenta, gritos na tela
+
+## Créditos das músicas
+
+Trechos usados com crédito aos autores, que continuam donos das obras:
+
+- **Força do Rapé** (`assets/sons/rape-voz.mp3`): Astral Flowers, hino de txai Gustavo Soslaio Mello, do canal Dany Matos. Toca na Força do Rapé, da Matilda.
+- **Fonte de Juramidam** (`assets/sons/luz.mp3`): João Ricardo Wollmann. Toca quando a Matilda vira ser de luz.
+
+As outras músicas, os ambientes e parte dos efeitos foram gerados no ElevenLabs.
