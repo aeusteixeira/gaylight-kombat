@@ -47,7 +47,10 @@ void fonte.catch(() => null).then(() => {
     scene: direto ? [Selecao, Menu, Luta, Placar, Cinema] : [Abertura, Menu, Selecao, Luta, Placar, Cinema],
   });
   jogo.events.once('ready', () => {
-    jogo.scene.getScene(direto ? 'selecao' : 'abertura').events.once('create', () => document.getElementById('carregando')!.remove());
+    const primeira = direto ? 'selecao' : 'abertura';
+    const abriu = () => document.getElementById('carregando')?.remove();
+    if (jogo.scene.isActive(primeira)) abriu(); // sem nada para baixar, ela ja esta de pe
+    else jogo.scene.getScene(primeira).events.once('create', abriu);
   });
   addEventListener('resize', () => {
     const w = largura();

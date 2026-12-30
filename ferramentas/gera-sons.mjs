@@ -30,6 +30,16 @@ const SONS = {
     [5, 'wordless choir pads growing', 'driving percussion building fast', 'rising strings and brass', 'constant crescendo', 'fastest and most urgent part', 'epic'],
     [4.7, 'overwhelming warm climax', 'full orchestra and wordless choir on a glorious sustained major chord', 'hand drums thundering', 'loudest part', 'held until the end, no fade out'],
   ] },
+  // No tempo da abertura (src/config/cenas/abertura.ts).
+  'musica-abertura': { tipo: 'musica', s: 48, partes: [
+    [7, 'warm cheerful Brazilian acoustic groove', 'nylon guitar', 'soft pandeiro', 'friends reunion', 'cosy and funny', 'instrumental'],
+    [8.5, 'mysterious tropical forest at night', 'soft hand drums', 'low breathy bamboo flute', 'warm low strings', 'curious and slightly comic', 'instrumental'],
+    [10, 'comic suspense', 'sneaky pizzicato strings', 'bass clarinet', 'low marimba', 'soft hand drums', 'building tension', 'instrumental'],
+    [9.5, 'sudden huge epic adventure', 'big orchestral boom', 'thundering drums', 'wordless choir', 'swirling low brass', 'loudest part', 'instrumental'],
+    [7.5, 'quiet sly villain groove', 'walking upright bass', 'finger snaps', 'muted trumpet low register', 'elegant and vain', 'instrumental'],
+    [5.5, 'grand glamorous show entrance', 'big band brass', 'disco strings', 'timpani roll and big final hit', 'theatrical ending', 'instrumental'],
+  ] },
+  fogueira: { ...lugar('Close campfire at night: warm wood crackling and popping, soft low roar of flames, no crickets, no wind.'), s: 14 },
   bar: lugar('Busy small Brazilian bar at night: chatter, glasses clinking, pool balls, laughter.'),
   mata: lugar('Tropical forest at night: crickets, frogs, an owl, a crackling campfire.'),
   camarim: lugar('Backstage dressing room: excited chatter, hairspray, high heels walking, hand fans snapping.'),

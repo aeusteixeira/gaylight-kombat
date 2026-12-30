@@ -88,9 +88,12 @@ export class Palco3d {
       const p = projeta(e.x + passo * copia, e.y, e.z);
       // Quem chega na lente some aos poucos, em vez de estourar na tela.
       const some = Math.min(1, Math.max(0, (p.d - PERTO) / 0.16));
-      const alfa = e.alfa * some;
+      // Fogo nao tem ritmo: tres ondas que nunca se encontram.
+      const chama = ator.luz === undefined ? 1 : 0.8 + 0.09 * Math.sin(t * 0.013) + 0.07 * Math.sin(t * 0.031 + 1) + 0.04 * Math.sin(t * 0.071);
+      const alfa = e.alfa * some * chama;
       img.setVisible(a >= de && (a < ate || ate >= 1) && alfa > 0.01);
       if (!img.visible) continue;
+      if (ator.anima) img.setFrame(`p${ator.anima.casas[Math.floor(t / ator.anima.ms) % ator.anima.casas.length]}`, false, false);
       const s = (e.alto * h * p.k) / (ator.pose ? 340 : img.height);
       img.setPosition(p.x, p.y).setAlpha(alfa).setRotation(e.giro - cam.giro).setDepth(-e.z);
       img.setScale(s * (ator.vira ? -1 : 1) * (larga && copia % 2 ? -1 : 1), s);

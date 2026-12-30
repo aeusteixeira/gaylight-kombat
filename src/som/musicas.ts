@@ -47,6 +47,7 @@ const MUSICAS = {
   },
   /** A viagem do cha so existe gravada (assets/sons/musica-cha.mp3). */
   'musica-cha': () => {},
+  'musica-abertura': () => {},
   /** Ser de luz: coro sem palavra em re maior, harpa subindo e sinos. Treze segundos, da cena ao fim da forma. */
   luz: () => {
     const D = 146.83;
@@ -202,6 +203,21 @@ export function preparaCanto(nome: string) {
   cantos.set(nome, null);
   void pedido.then((b) => cantos.set(nome, b)).catch(() => cantos.delete(nome));
 }
+/** Fala de narrador numa cena: a musica da cena abaixa em volta. */
+let daCena: GainNode | null = null;
+const VOLUME_CENA = 0.62; // embaixo do sopro e do rugido
+export function fala(nome: string) {
+  canta(nome);
+  const som = contexto();
+  const [n, bus] = [cantando, daCena];
+  if (!som || !n || !bus) return;
+  bus.gain.setTargetAtTime(VOLUME_CENA * 0.28, som.ctx.currentTime, 0.06);
+  n.onended = () => {
+    if (cantando && cantando !== n) return;
+    cantando = null;
+    if (daCena === bus) bus.gain.setTargetAtTime(VOLUME_CENA, som.ctx.currentTime, 0.25);
+  };
+}
 export function canta(nome: string) {
   const som = contexto();
   const b = cantos.get(nome);
@@ -223,10 +239,36 @@ export function canta(nome: string) {
     if (!abafos) fundo.setTargetAtTime(VOLUME, ctx.currentTime, 0.25);
   };
 }
-function calaCanto() {
+export function calaCanto() {
   const n = cantando;
   cantando = null;
   n?.stop();
+}
+
+/** Som sem fim por baixo de uma cena (a fogueira). Devolve como parar. */
+export function repete(nome: string, volume = 0.7): () => void {
+  const som = contexto();
+  if (!som) return () => {};
+  const { ctx, saida } = som;
+  const bus = ctx.createGain();
+  bus.gain.value = 0;
+  bus.gain.setTargetAtTime(volume, ctx.currentTime, 0.25);
+  bus.connect(saida);
+  let parou = false;
+  let n: AudioBufferSourceNode | undefined;
+  void carregaTrilha(nome)?.then((b) => {
+    if (parou) return;
+    n = ctx.createBufferSource();
+    n.buffer = b;
+    n.loop = true;
+    n.connect(bus);
+    n.start();
+  }).catch(() => null);
+  return () => {
+    parou = true;
+    bus.gain.setTargetAtTime(0, ctx.currentTime, 0.2);
+    setTimeout(() => { n?.stop(); bus.disconnect(); }, 1200);
+  };
 }
 
 /** Toca do comeco e devolve como parar. Gravacao nossa em assets/sons/<nome>.mp3 ganha da sintetizada. */
@@ -235,7 +277,8 @@ export function tocaMusica(nome: Musica): (segundos?: number) => void {
   if (!som) return () => {};
   const { ctx, saida } = som;
   const bus = ctx.createGain();
-  bus.gain.value = 0.62; // embaixo do sopro e do rugido
+  bus.gain.value = VOLUME_CENA;
+  daCena = bus;
   bus.connect(saida);
   calaCanto(); // a cena tem o dela
   abafa(1);
@@ -266,6 +309,7 @@ export function tocaMusica(nome: Musica): (segundos?: number) => void {
   return (segundos = 0.25) => {
     if (parou) return;
     parou = true;
+    if (daCena === bus) daCena = null;
     abafa(-1);
     bus.gain.setTargetAtTime(0, ctx.currentTime, segundos / 4);
     setTimeout(() => bus.disconnect(), segundos * 1000 + 300);

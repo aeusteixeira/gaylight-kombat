@@ -1,3 +1,4 @@
+import { setPriority } from 'node:os';
 // Abre o jogo num celular simulado, joga com toque de verdade e grava capturas em capturas/.
 // Uso: npm run build && npm run testa [toque|golpes|especiais|maximo|cha|fatality|entrada|fluidez|velha|manavelha|manapepe|manasoriri|menu|mapas [cenario]|vitimas [quem]|finais|luz|formas|supremo-velha|supremo-papareli|supremo-leo|supremo-pepe|supremo-soriri|abertura|telas|fps]   (sem nada: roda tudo, em paralelo)
 import puppeteer from 'puppeteer-core';
@@ -10,10 +11,10 @@ mkdirSync('capturas', { recursive: true });
 const parte = process.argv[2];
 if (!parte) {
   const roda = (p) => new Promise((r) => spawn(process.execPath, [process.argv[1], p], { stdio: 'inherit' }).on('exit', r));
-  // Seis por vez: mais que isso disputa a placa de video e atrasa todo mundo.
+  // Uma por vez e em prioridade baixa: seis navegadores juntos travavam o computador de quem esta jogando.
   const fila = ['toque', 'golpes', 'especiais', 'maximo', 'cha', 'fatality', 'entrada', 'fluidez', 'velha', 'papareli', 'leo', 'pepe', 'soriri', 'manaleo', 'manapepe', 'manasoriri', 'menu', 'mapas', 'placar', 'sons', 'vitimas', 'fundos', 'manavelha', 'finais', 'luz', 'formas', 'supremo-velha', 'supremo-papareli', 'supremo-leo', 'supremo-pepe', 'supremo-soriri', 'telas'];
   const saidas = [];
-  await Promise.all(Array.from({ length: 6 }, async () => { while (fila.length) saidas.push(await roda(fila.shift())); }));
+  while (fila.length) saidas.push(await roda(fila.shift()));
   saidas.push(await roda('abertura')); // anda sozinha pelo relogio: nao pode disputar a maquina
   saidas.push(await roda('fps')); // sozinho, para a medida nao sofrer com os outros
   process.exit(saidas.some(Boolean) ? 1 : 0);
@@ -21,6 +22,7 @@ if (!parte) {
 
 const servidor = await preview({ preview: { port: 4199, strictPort: false }, logLevel: 'silent' });
 const url = servidor.resolvedUrls.local[0] + '?teste';
+setPriority(process.pid, 10); // o navegador herda: quem usa o computador vem primeiro
 const nav = await puppeteer.launch({
   executablePath: process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe',
   headless: true,
@@ -1231,30 +1233,35 @@ if (parte === 'abertura') {
   a.on('pageerror', (e) => erros.push(String(e)));
   a.on('console', (m) => ['error', 'warn'].includes(m.type()) && erros.push(m.text()));
   await a.setViewport({ width: 844, height: 390, deviceScaleFactor: 1.5, hasTouch: true, isMobile: true });
-  const pagina = () => a.evaluate(() => jogo.scene.getScene('abertura').pagina);
   const ativa = (cena) => a.evaluate((c) => jogo.scene.isActive(c), cena);
-  await a.goto(url + '=abertura');
-  await a.waitForFunction('window.jogo?.scene.isActive("abertura")', { timeout: 15000 });
-  await espera(1200);
-  for (let i = 0; i < 5; i++) {
-    if ((await pagina()) !== i) erros.push(`esperava a pagina ${i}, veio ${await pagina()}`);
-    await a.touchscreen.tap(300, 150); // completa o texto
-    await espera(i === 2 ? 1500 : 500);
-    const cabe = await a.evaluate(() => { const { texto } = jogo.scene.getScene('abertura'); return texto.y + texto.height <= jogo.scale.height - 4 && texto.x + texto.width <= jogo.scale.width; });
-    if (!cabe) erros.push(`texto da pagina ${i} nao cabe`);
-    await foto(a, `40-abertura-${i + 1}`);
-    // Maquina ocupada: a foto pode demorar mais que a leitura. Volta o relogio para a pagina nao virar sozinha antes do toque.
-    await a.evaluate((i) => { const c = jogo.scene.getScene('abertura'); if (c.pagina === i) c.t = c.tamanho * 24; }, i);
-    await a.touchscreen.tap(300, 150); // vira
-    await espera(350);
+  const entra = async () => {
+    await a.goto(url + '=abertura');
+    await a.waitForFunction('window.jogo?.scene.isActive("abertura")', { timeout: 15000 });
+    await espera(600);
+    await a.touchscreen.tap(300, 150); // o primeiro toque libera o som e comeca
+    await a.waitForFunction('jogo.scene.isActive("cinema")', { timeout: 15000 }).catch(() => erros.push('o toque nao comecou a abertura'));
+  };
+  await entra();
+  const planos = await a.evaluate(() => jogo.scene.getScene('cinema').roteiro.planos.length);
+  const faltou = await a.evaluate(() => jogo.scene.getScene('cinema').roteiro.planos.flatMap((p) => p.camadas).flatMap((c) => [c.imagem, ...(c.mundo?.atores ?? []).map((o) => o.imagem ?? (o.peca && `pecas/${o.peca[0]}`))]).filter((n) => n && !jogo.textures.exists(`cena-${n.replace('/', '-')}`)));
+  if (faltou.length) erros.push('sem imagem: ' + [...new Set(faltou)].join(', '));
+  for (let i = 0; i < planos; i++) {
+    // Cada toque adianta um plano; o relogio vai para o meio dele, para o texto ja estar inteiro.
+    const r = await a.evaluate((i) => { const c = jogo.scene.getScene('cinema'); if (c.plano === i) c.t = c.roteiro.planos[i].dura * 0.4; const { texto } = c; return { plano: c.plano, cabe: texto.x - texto.width / 2 >= 0 && texto.x + texto.width / 2 <= jogo.scale.width && texto.y + texto.height / 2 <= jogo.scale.height }; }, i);
+    if (r.plano !== i) erros.push(`esperava o plano ${i}, veio ${r.plano}`);
+    await espera(120);
+    if (!r.cabe) erros.push(`texto do plano ${i} nao cabe`);
+    if (i % 3 === 0) await foto(a, `40-abertura-${i + 1}`);
+    await a.evaluate((i) => { const c = jogo.scene.getScene('cinema'); if (c.plano === i) c.t = 500; }, i);
+    await a.touchscreen.tap(300, 150);
+    await espera(120);
   }
   await a.waitForFunction('jogo.scene.isActive("menu")', { timeout: 5000 }).catch(() => erros.push('a historia nao terminou no menu'));
-  await a.reload();
-  await a.waitForFunction('window.jogo?.scene.isActive("abertura")', { timeout: 15000 });
-  await espera(500);
-  await a.touchscreen.tap(780, 30);
+  await entra();
+  await espera(300);
+  await a.touchscreen.tap(790, 18);
   await espera(900);
-  if (!(await ativa('menu'))) erros.push('PULAR nao foi para o menu');
+  if (!(await ativa('menu')) || (await ativa('cinema'))) erros.push('PULAR nao foi para o menu');
   if (await ativa('luta')) erros.push('PULAR ja escolheu personagem');
   await a.close();
 }

@@ -18,21 +18,36 @@ Um belo dia, os amigos Dead by Gaylight se reuniram, depois de muito esforço, e
 
 Das raízes das ervas e do cachimbo, um portal interdimensional espiritual se abriu e transportou os viados para um mundo de lutas, onde terão que enfrentar uns aos outros e suas variantes se quiserem retornar às suas vidas comuns.
 
-Aparece na abertura do jogo (`src/config/historia.ts`).
+Aparece na abertura do jogo (`src/config/cenas/abertura.ts`).
 
-### Modo história: O DIA QUE NÃO ACABA (aprovado pelo dono do jogo; ainda não construído)
-- O loop é o centro: quem perde acorda de novo na fogueira, de xícara na mão. "Peraí. Eu já vivi isso."
-- Todo mundo culpa o chá da Matilda ("Foi teu chá, anta!" / "O chá não fez isso."). O chá NUNCA deu errado: a cerimônia estava certa, alguém mexeu na noite.
-- VIRADA: o vilão é o NARRADOR, o THALUXO. Na cerimônia ele fez um pedido escondido, um namorado, se agarrou no portal e montou o torneio para achar um. Não deu certo, ele volta a noite e tenta de novo: o loop é ele tentando.
-- Pistas: o narrador perde a pose a cada fase ("Segundo round... Alguém aí é solteiro?") e ele aparece escondido no fundo dos cenários.
-- Revelação: cai O Visualizado, o narrador falha no "FATALI...", a Matilda olha para cima: "Desce daí, Thaluxo." / "...Que Thaluxo?". A cena rebobina e mostra ele atrás de cada luta, de microfone. O letreiro do jogo racha e ele sai: "Eu sou perfeito! POR QUE NINGUÉM RESPONDE?!"
-- Luta final: ele narra a própria luta e rouba; grita FATALITY sem acertar e volta o tempo quando apanha. O chá da Matilda trava o truque. Ela sabia desde o começo.
-- Final: o grupo senta com ele na fogueira; o celular apita, e é a operadora. "Vamos marcar de novo?" / "Tenho uma quarta, daqui a dois meses." Depois dos créditos: Thaluxo janta à luz de velas com a sombra, que está "digitando...".
-- Sete lutas por personagem: fogueira, três mundos das amigas, a rival, a própria variante, O Visualizado e então o Thaluxo. Começa só pela história da Matilda. Rival dela: a Velha (sugestão minha, ele ainda não confirmou). Testadas e descartadas por ele: rolê cancelado, casamento, ilha, sétima amiga e a do jogo online.
+### Modo história: A VOZ DO PORTAL (aprovado pelo dono do jogo: "adorei")
+Regra de tom: nada é levado a sério. O chá só abre a porta, os poderes ninguém explica, e a história é alívio cômico do começo ao fim. Abertura feita (`src/config/cenas/abertura.ts`), com roupa normal tirada das fotos: a Velha de roupa normal é MAGRA e a Matilda é parda. Quem narra a abertura inteira é o próprio Thaluxo, e só se percebe quando ele chega: "E aí foi quando EU cheguei. O melhor de todos! Eu sou fabuloso. Eu sou incrível!". A voz é inventada (`ferramentas/gera-voz.mjs`), a opção 1, escolhida pelo Matheus.
+1. RITUAL: fogueira, todo mundo de ROUPA NORMAL. A Matilda serve e bebem TUDO: acaba o chá.
+2. PORTAL: abre e as seis caem, cada uma num canto (a Velha no bar, a Léo no calçadão, a Matilda na mata). A roupa de luta aparece no ar, durante a queda.
+3. O THALUXO CHEGA ATRASADO: duas horas se arrumando. Acha a fogueira vazia e o portal aberto, ajeita o cabelo e entra. Na abertura só aparece a SOMBRA dele, sem nome.
+4. A VOZ DO ALÉM: com microfone e eco ("EU SOU A VOZ DO PORTAL..."), ele promete um prêmio diferente para cada uma, corta a fala das outras pela metade para fazer fofoca, e manda lutar. Só a Matilda desconfia: "Meu chá não fala assim, não." / "...Dez litros." / "Pode falar, espírito."
+5. LUTAS: a voz vai se entregando. Elogia a si mesma, erra o eco, esquece o microfone ligado.
+6. VIRADA: as seis comparam os prêmios e nada bate. A cortina abre, e lá está ele, embaixo da faixa "SEIS BRIGANDO POR MIM". Estava filmando e postando tudo para fazer ciúme no menino que não quer ele (sem nome e sem rosto, nunca baseado em alguém de verdade). "Por você? Eu vim pelos dez litros." / "Vocês estão disfarçando. Eu entendo. É muita beleza."
+7. LUTA FINAL: ele narra a favor dele, muda o placar e se dá nota 10.
+8. VOLTA: a saída ficou aberta o tempo todo, atrás da faixa. Na fogueira só passaram cinco minutos. Ele posta o vídeo assim mesmo, e chega uma única resposta, justamente do menino: "kkk".
+9. FIM: tudo aconteceu na CABEÇA DO THALUXO, mas as seis viveram aquilo de verdade, juntas, e lembram de tudo. O jogo NUNCA explica como. Última fala, da Velha: "Que lombra foi essa, Matilda?"
+
+| Quem | O que a voz promete | O que era de verdade |
+|---|---|---|
+| Matilda | Dez litros de ayahuasca | Dez litros de camomila de saquinho, já fria |
+| Velha | Bar liberado para sempre | Liberado, desde que beba ouvindo ele falar dele |
+| Léo | Um ar-condicionado que nunca quebra | Ele abanando um leque por cinco minutos |
+| Papareli | Um teatro lotado só para ela | A plateia é só ele, e ele interrompe |
+| Pepe | A carta mais rara do mundo | A foto dele, brilhante e autografada |
+| Sori | Um pedido de desculpas por escrito, de todo mundo | "Desculpa se VOCÊ se ofendeu" |
+
+- NINGUÉM ali está a fim do Thaluxo nem atrás de homem, muito menos a Matilda. Só ele acha que está. O jogo não fala do estado civil de ninguém.
+- "Dez litros" é o bordão da Matilda na história: alguém explica tudo, e ela só quer saber dos dez litros.
+- Começa pela história da Matilda. Descartadas por ele: o loop ("O dia que não acaba"), rolê cancelado, casamento, ilha, sétima amiga e a do jogo online.
 
 > EM ABERTO: o "Quer ser admin para" de cada uma e o "ADMINISTRADORA..." do narrador ainda são da história antiga e esperam decisão. Não mudar nem usar sem perguntar.
 
-## O VISUALIZADO (capanga do Thaluxo)
+## O VISUALIZADO (capanga do Thaluxo; é da história antiga, decidir se entra na nova)
 Sombra enorme com dois risquinhos azuis no lugar dos olhos. Nasceu de todas as mensagens que o Thaluxo mandou e que leram e não responderam. Não fala, só visualiza.
 - Golpes: "digitando..." (prepara um ataque que às vezes não vem), "áudio de 9 minutos" (atordoa) e "saiu do grupo" (desaparece e volta por trás).
 - Derrota: finalmente responde, com um "kkk".

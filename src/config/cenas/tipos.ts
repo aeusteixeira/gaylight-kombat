@@ -31,6 +31,8 @@ export interface Ator {
   sacode?: number;
   vira?: boolean;
   tinta?: number;
+  anima?: { casas: number[]; ms: number }; // peca que se mexe: troca de casa a cada `ms`
+  luz?: number; // em vez de desenho: clarao redondo desta cor, tremendo como fogo
   esfuma?: 'esquerda' | 'direita' | 'beiras'; // na tela, este lado vai se desmanchando ate ficar transparente (e o pe tambem, um pouco); beiras: so as bordas
 }
 
@@ -139,11 +141,13 @@ export interface Plano {
   silencio?: [number, number]; // cala tudo a partir deste ms, por tantos ms, para a pancada seguinte pesar
   musica?: Musica; // comeca neste plano e cala no proximo que tiver `musica` ou `calaMusica`
   calaMusica?: boolean;
+  ambiente?: string; // som sem fim (assets/sons/<nome>.mp3); segue pelos planos seguidos que pedem o mesmo
   borrao?: boolean; // entra com a camera virando depressa, em vez de corte seco
   luta?: number; // 0 a 1: quanto da luta parada aparece atras
   veu?: { cor: number; alfa: DeAte }; // cor por cima de tudo. Sem branco e sem pisca-pisca.
   palpebras?: boolean; // a tela se abre do meio, como um olho
   sons?: { em: number; som: Som; nota?: number }[]; // em = ms desde o comeco do plano
+  fala?: string; // narracao gravada: assets/sons/fala-<nome>.mp3, 150 ms depois de entrar o plano (ferramentas/gera-voz.mjs)
   texto?: string;
   deNovo?: string; // no lugar de `texto` quando esta cena ja passou nesta luta
   textoEm?: { x?: number; y?: number; tam?: number }; // em fracao da tela; sem isto, embaixo no meio
@@ -155,6 +159,8 @@ export interface Cena {
   id: string;
   musica?: Musica; // comeca com a cena e se apaga aos poucos depois dela (src/som/musicas.ts)
   faixa?: number; // altura das faixas pretas; sem isto, 84
+  rodape?: number; // faixa de baixo mais alta que a de cima, com o texto dentro dela
+  livre?: boolean; // fora da luta: PULAR desde a primeira vez, e o toque adianta para o proximo plano
   texto?: { cor: string; contorno: string };
   planos: Plano[];
   /** Tres planos sorteados destas opcoes, sem repetir, encaixados depois de um dos fixos. horas: a do relogio em cada um. */

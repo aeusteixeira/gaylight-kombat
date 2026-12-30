@@ -6,7 +6,7 @@ import type { Personagem } from '../config/personagens';
 import { medoDe } from '../config/medos';
 import { type Peca, Palco3d } from './palco3d';
 import { pintaOlho } from '../arte/olhos';
-import { tocaMusica } from '../som/musicas';
+import { calaCanto, fala, preparaCanto, repete, tocaMusica } from '../som/musicas';
 import { silencia, toca, tocaDe } from '../som/som';
 
 const FONTE = '"Press Start 2P"';
@@ -189,7 +189,7 @@ const COFRES = [11, 10, 11, 10, 9].flatMap((n, f) => Array.from({ length: n }, (
   const x = 0.5 + ((i - (n - 1) / 2) / n) * 1.08 + (((i * 7 + f * 3) % 5) - 2) * 0.008;
   return { x, y: 0.7 + f * 0.065 + ((i * 5 + f) % 3) * 0.008, tam: 0.72 + f * 0.1, vez: Math.min(1, Math.abs(x - 0.5) * 1.1 + ((i * 11 + f * 17) % 23) / 50), sorte: ((i * 37 + f * 53) % 89) / 89 };
 }));
-const PECAS: Record<string, readonly [number, number]> = { orbita: [4, 3], poses: [3, 3], taxi: [4, 3], cofre: [4, 3], nuvem: [3, 3], explosao: [3, 2], ursa: [4, 2], ursao: [2, 1], esmagadas: [2, 1], cha: [4, 1], xama: [3, 1], eras1: [4, 3], eras2: [4, 3], seres: [4, 3], vidas: [4, 2] }; // colunas e linhas de cada folha de pecas
+const PECAS: Record<string, readonly [number, number]> = { orbita: [4, 3], poses: [3, 3], taxi: [4, 3], cofre: [4, 3], nuvem: [3, 3], explosao: [3, 2], ursa: [4, 2], ursao: [2, 1], esmagadas: [2, 1], cha: [4, 1], xama: [3, 1], eras1: [4, 3], eras2: [4, 3], seres: [4, 3], vidas: [4, 2], bebem: [3, 2], queda: [3, 2], fantasia: [3, 2], sombra: [4, 1], clareira: [4, 2], fogo: [4, 2] }; // colunas e linhas de cada folha de pecas
 /** Frota: o lugar de cada taxi atras do primeiro (em larguras) e a faixa da rua (-1 no fundo, 1 na frente). Ja na ordem de pintar, menos o primeiro. */
 const BANDO = [[0, 0], [-0.55, -1], [-1.75, -1], [-2.95, -1], [-1.2, 0], [-2.35, 0], [-0.62, 1], [-1.85, 1], [-3, 1]];
 /** Explosao: casa da folha, para onde vai (em telas), quanto sobe, tamanho e giro. */
@@ -243,7 +243,9 @@ export class Cinema extends Scene {
   private frente!: GameObjects.Graphics;
   private atras!: GameObjects.Graphics;
   private tocados = 0;
+  private falou = false;
   private calaMusica: ((segundos?: number) => void) | null = null;
+  private ambiente: { nome: string; cala: () => void } | null = null;
   private palco!: GameObjects.Container;
   private vivas: { c: Camada; pecas: GameObjects.Image[]; sorte: number[]; matiz?: FX.ColorMatrix; tinta?: GameObjects.Graphics; caixa?: GameObjects.Container; mundo?: Palco3d; placa?: GameObjects.Text; topo?: GameObjects.Text }[] = [];
   private veu!: GameObjects.Rectangle;
@@ -279,14 +281,20 @@ export class Cinema extends Scene {
     this.veu = this.add.rectangle(w / 2, h / 2, w * 1.2, h * 1.2, 0x000000).setAlpha(0);
     this.frente = this.add.graphics();
     this.faixas = [0, 1].map(() => this.add.rectangle(w / 2, 0, w * 1.2, h, 0x000000));
-    this.texto = this.add.text(w / 2, h - this.faixa - 58, '', { fontFamily: FONTE, fontSize: '46px', color: this.roteiro.texto?.cor ?? '#d8ff9a', stroke: this.roteiro.texto?.contorno ?? '#0b2413', strokeThickness: 14 }).setOrigin(0.5);
+    this.texto = this.add.text(w / 2, h - this.faixa - 58, '', { fontFamily: FONTE, fontSize: '46px', color: this.roteiro.texto?.cor ?? '#d8ff9a', stroke: this.roteiro.texto?.contorno ?? '#0b2413', strokeThickness: 14, align: 'center', lineSpacing: 12 }).setOrigin(0.5);
     this.titulo = this.add.text(w / 2, h * 0.36, '', { fontFamily: FONTE, fontSize: '104px', color: '#ff3b3b', stroke: '#1a0408', strokeThickness: 26 }).setOrigin(0.5);
     const { id } = this.pedido;
-    if (jaViu(id)) {
-      const pula = this.add.text(w - 24, h - 42, 'PULAR >', { fontFamily: FONTE, fontSize: '20px', color: '#ffffff', stroke: '#000000', strokeThickness: 6, padding: { x: 26, y: 24 } }).setOrigin(1, 0.5).setInteractive();
+    if (this.roteiro.livre || jaViu(id)) {
+      const pula = this.add.text(w - 24, this.roteiro.livre ? 34 : h - 42, 'PULAR >', { fontFamily: FONTE, fontSize: '20px', color: '#ffffff', stroke: '#000000', strokeThickness: 6, padding: { x: 26, y: 24 } }).setOrigin(1, 0.5).setInteractive();
       pula.on('pointerup', () => this.acaba());
-      this.input.keyboard?.on('keydown', (e: KeyboardEvent) => ['Enter', 'Space', 'Escape'].includes(e.code) && this.acaba());
+      const adianta = () => { if (this.t > 350) { calaCanto(); this.proximo(); } };
+      if (this.roteiro.livre) this.input.on('pointerup', (_: unknown, embaixo: unknown[]) => !embaixo.includes(pula) && adianta());
+      this.input.keyboard?.on('keydown', (e: KeyboardEvent) => {
+        if (this.roteiro.livre && !e.repeat && ['Enter', 'Space', 'ArrowRight'].includes(e.code)) adianta();
+        else if (['Enter', 'Space', 'Escape'].includes(e.code)) this.acaba();
+      });
     }
+    for (const p of this.roteiro.planos) if (p.fala) preparaCanto(`fala-${p.fala}`);
     this.calaMusica = this.roteiro.musica ? tocaMusica(this.roteiro.musica) : null;
     this.proximo();
     this.update(0, 0);
@@ -295,10 +303,13 @@ export class Cinema extends Scene {
   private proximo() {
     this.plano++;
     this.t = this.tocados = this.gelo = 0;
+    this.falou = false;
     this.palco.removeAll(true);
     this.vivas = [];
     const p = this.roteiro.planos[this.plano];
+    if (this.ambiente && this.ambiente.nome !== p?.ambiente) { this.ambiente.cala(); this.ambiente = null; }
     if (!p) return this.acaba();
+    if (p.ambiente && !this.ambiente) this.ambiente = { nome: p.ambiente, cala: repete(p.ambiente) };
     if (p.calaMusica || p.musica) this.calaMusica?.(0.15);
     if (p.calaMusica) this.calaMusica = null;
     if (p.musica) this.calaMusica = tocaMusica(p.musica);
@@ -607,7 +618,8 @@ export class Cinema extends Scene {
         const folha = ator.peca ? ator.peca[0] : ator.cara !== undefined ? `cha/${this.pedido.ela.id}` : ator.vida !== undefined ? `vidas/${this.pedido.ela.id}` : ator.esmagada !== undefined ? `esmagadas/${this.pedido.ela.id}` : ator.vitima !== undefined ? `poses/${this.pedido.ela.id}` : '';
         const chave = chaveDe(ator.imagem ?? (folha.includes('/') ? folha : `pecas/${folha}`));
         let img: GameObjects.Image;
-        if (ator.pose) img = this.recorte(ator.pose, undefined, ator.quadro);
+        if (ator.luz !== undefined) img = this.clarao().setTint(ator.luz);
+        else if (ator.pose) img = this.recorte(ator.pose, undefined, ator.quadro);
         else if (!this.textures.exists(chave)) {
           if (ator.vitima === undefined && ator.esmagada === undefined && ator.cara === undefined) continue;
           img = this.recorte('apanha'); // sem a folha de derrotas, usa o corpo da luta
@@ -623,6 +635,19 @@ export class Cinema extends Scene {
       }
     }
     return new Palco3d(this, m, pecas);
+  }
+
+  /** Bola de luz que se apaga nas beiras, somada ao que esta embaixo. */
+  private clarao() {
+    if (!this.textures.exists('clarao')) {
+      const tela = this.textures.createCanvas('clarao', 256, 256)!;
+      const g = tela.context.createRadialGradient(128, 128, 0, 128, 128, 128);
+      for (const [em, a] of [[0, 0.75], [0.35, 0.34], [0.7, 0.08], [1, 0]]) g.addColorStop(em, `rgba(255,255,255,${a})`);
+      tela.context.fillStyle = g;
+      tela.context.fillRect(0, 0, 256, 256);
+      tela.refresh();
+    }
+    return this.add.image(0, 0, 'clarao').setBlendMode('ADD');
   }
 
   /** Troca o desenho por uma copia que se desmancha de um lado e no pe. A copia fica pronta para a proxima vez. */
@@ -1032,6 +1057,9 @@ export class Cinema extends Scene {
   private acaba() {
     if (this.saindo) return;
     this.saindo = 1;
+    this.ambiente?.cala();
+    this.ambiente = null;
+    if (this.roteiro.planos[this.plano] && this.roteiro.livre) calaCanto();
     this.calaMusica?.(this.roteiro.planos[this.plano] ? 0.3 : 3.2); // pulou: cala logo
     try {
       localStorage.setItem(`gk-viu-${this.pedido.id}`, '1');
@@ -1056,6 +1084,10 @@ export class Cinema extends Scene {
       if (s.em > this.t) break;
       this.tocados++;
       tocaDe(this.pedido.eu.id, s.som, s.nota);
+    }
+    if (p.fala && !this.falou && this.t >= 150) {
+      this.falou = true;
+      fala(`fala-${p.fala}`);
     }
     if (p.silencio && !this.calou && this.t >= p.silencio[0]) {
       this.calou = true;
@@ -1305,7 +1337,7 @@ export class Cinema extends Scene {
     // O titulo cai de cima, bate e fica.
     const cai = Math.min(1, this.t / 170);
     this.titulo.setPosition(w / 2, h * 0.36).setAlpha(cai).setScale(1.7 - 0.7 * cai + Math.max(0, 1 - Math.abs(this.t - 230) / 60) * 0.06);
-    this.texto.setPosition((p.textoEm?.x ?? 0.5) * w, p.textoEm?.y ? p.textoEm.y * h : h - this.faixa - 58).setAlpha(Math.min(1, Math.max(0, (this.t - 180) / 160))).setScale(1 + 0.05 * a);
+    this.texto.setPosition((p.textoEm?.x ?? 0.5) * w, p.textoEm?.y ? p.textoEm.y * h : this.roteiro.rodape ? h - this.roteiro.rodape / 2 : h - this.faixa - 58).setAlpha(Math.min(1, Math.max(0, (this.t - 180) / 160))).setScale(this.roteiro.rodape ? 1 : 1 + 0.05 * a);
 
     // As faixas entram com a cena; no plano do olho, elas se abrem a partir do meio.
     let borda = this.faixa * Math.min(1, this.total / 220);
@@ -1314,6 +1346,6 @@ export class Cinema extends Scene {
       borda = h / 2 - (h / 2 - this.faixa) * (1 - (1 - abre) ** 3);
     }
     this.faixas[0].setPosition(w / 2, borda - h / 2);
-    this.faixas[1].setPosition(w / 2, h - borda + h / 2);
+    this.faixas[1].setPosition(w / 2, h - borda * ((this.roteiro.rodape ?? this.faixa) / this.faixa) + h / 2);
   }
 }

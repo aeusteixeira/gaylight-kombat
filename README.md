@@ -45,7 +45,7 @@ e tiram a espera dos especiais. Parada, ela recupera a vida sozinha.
 - `assets/cenas/planta/`, `assets/cenas/bichos/`: desenhos soltos em fundo magenta, separados sozinhos no build
 - Rolês da Papareli: `src/config/cenas/o-role.ts`, um nome e uma frase por linha, com a imagem em `assets/cenas/papareli/role-<nome>.png`
 - O que fica no lugar da outra depois da fatality: `assets/cenas/objetos/<nome>-<adversaria>.png`
-- `src/config/historia.ts`: páginas da abertura (imagem, texto, movimento e som)
+- `src/config/cenas/abertura.ts`: a abertura em cenas de profundidade (câmera, desenhos, texto e som)
 - `src/config/medos.ts`: o medo de cada personagem na cena do Chá (imagem e texto da placa); sem cadastro, espelho
 - `assets/cenas/cartas/<personagem>.png`: arte da tela de seleção, em pé (3:4)
 - `assets/cenas/mapas/<cenario>-longe.png` e `-meio.png` (camadas da luta; a do meio com fundo transparente), `fundos/<cenario>.png` (só a miniatura), `pecas/quebra.png` e `pecas/frente.png` (objetos, 4 por 4) e `plateia/<cenario>.png` (4 desenhos em fundo magenta): cenários da luta, configurados em `src/config/cenarios.ts`
