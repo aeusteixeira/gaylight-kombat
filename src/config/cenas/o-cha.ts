@@ -34,10 +34,10 @@ const MARCOS: Marco[] = [
   { peca: h(11), x: -1.9, z: 67.5, alto: 2.4 }, { peca: h(11), x: 1.9, z: 68.5, alto: 2.4, vira: true }, { peca: h(11), x: -2.6, z: 71.5, alto: 2.5, vira: true }, { peca: h(11), x: 2.7, z: 72.5, alto: 2.5 },
 ];
 
-/** Quem as duas ja foram: [ser, distancia, altura, no ar?]. Uma de cada lado do caminho: Matilda na esquerda, a outra na direita. */
-const VIDAS: [ser: number, z: number, alto: number, y?: number][] = [
-  [4, 22, 0.55, -0.1], [4, 23.2, 0.55, 0.05], [0, 36.6, 0.8, -0.2], [1, 37.4, 0.7], [3, 39.2, 0.85], [2, 40.6, 0.85], [6, 43.2, 0.85], [6, 45, 0.85],
-  [7, 47.6, 0.88], [8, 49.4, 0.88], [9, 51.8, 0.88], [10, 53.2, 0.88], [5, 56, 0.7, -0.15], [11, 59, 0.88], [11, 65, 0.88], [5, 66.4, 0.7, -0.2],
+/** Quem as duas ja foram, na ordem das eras: [distancia, altura, no ar?]. Matilda na esquerda, a outra na direita, cada uma com a propria cara. */
+const VIDAS: [z: number, alto: number, y?: number][] = [
+  [22, 0.55, -0.1], [23.2, 0.55, 0.05], [36.6, 0.8, -0.2], [37.4, 0.7], [39.2, 0.85], [40.6, 0.85], [43.2, 0.85], [45, 0.85],
+  [47.6, 0.88], [49.4, 0.88], [51.8, 0.88], [53.2, 0.88], [56, 0.7, -0.15], [59, 0.88], [65, 0.88], [66.4, 0.7, -0.2],
 ];
 
 /** Ceu e chao de cada era: um vai sumindo dentro do outro. [imagem, onde comeca] */
@@ -79,7 +79,7 @@ const LINHA: Ator[] = [
       ],
     };
   }),
-  ...VIDAS.flatMap(([ser, z, baixo, y], i): Ator[] => {
+  ...VIDAS.flatMap(([z, baixo, y], i): Ator[] => {
     const alto = baixo * 1.6;
     const l = i % 2 ? 1 : -1;
     const [surge, some] = [(z - 7) / FIM, (z - 0.1) / FIM];
@@ -88,13 +88,18 @@ const LINHA: Ator[] = [
       { em: surge, x, y: (y ?? CHAO) + dy, z, alto, alfa: 0 }, { em: surge + 1.8 / FIM, alfa: forte, curva: 'reta' }, { em: some, x: x + l * 0.1, curva: 'reta' },
     ];
     // O rosto de quem ela e hoje, transparente, atras do ser que ela ja foi.
-    const alma: Ator = { ...(l < 0 ? { peca: ['xama', 1] } : { cara: 3 }), tinta: l < 0 ? 0xb8ffa0 : 0xffc0ec, quando: [surge, some], chaves: vai(0.8, y === undefined ? -alto * 0.62 : -0.25).map((c) => ({ ...c, z: z + 0.06, ...(c.alto ? { alto: 1.15, x: l * 1.6 } : {}) })) };
-    return [alma, { peca: ['seres', ser], pe: y === undefined, vira: l > 0, quando: [surge, some], balanca: { quanto: 0.012, ritmo: 0.005 }, chaves: vai(1, 0) }];
+    const alma: Ator = { ...(l < 0 ? { peca: ['xama', 1] } : { cara: 3 }), tinta: l < 0 ? 0xb8ffa0 : 0xffc0ec, quando: [surge, some], chaves: vai(0.45, y === undefined ? -alto * 0.62 : -0.25).map((c) => ({ ...c, z: z + 0.06, ...(c.alto ? { alto: 1.15, x: l * 1.6 } : {}) })) };
+    return [alma, { ...(l < 0 ? { peca: ['vidas/matilda', i >> 1] as [string, number] } : { vida: i >> 1 }), pe: y === undefined, vira: l > 0, quando: [surge, some], balanca: { quanto: 0.012, ritmo: 0.005 }, chaves: vai(1, 0) }];
   }),
-  // No fim do caminho, as duas, com a xicara na mao.
-  ...[-1, 1].map((l): Ator => ({ ...(l < 0 ? { peca: ['xama', 1] } : { cara: 1 }), pe: true, quando: [(FIM - 7) / FIM, 1], chaves: [{ em: (FIM - 7) / FIM, x: l * 0.42, y: 0.56, z: FIM + 1, alto: l < 0 ? 0.86 : 0.8, alfa: 0 }, { em: (FIM - 4) / FIM, alfa: 1, curva: 'reta' }] })),
-  // O meteoro cruza o ceu dos dinossauros.
-  { peca: e(9), quando: [26.5 / FIM, 35 / FIM], chaves: [{ em: 26.5 / FIM, x: 3.4, y: -2.6, z: 36, alto: 1.6 }, { em: 35 / FIM, x: -0.6, y: 0.2, z: 37, alto: 2.4, curva: 'reta' }] },
+  // No fim do caminho, as duas com a xicara na mao: um pontinho la longe, que cresce ate a camera entrar nelas.
+  ...[-1, 1].map((l): Ator => {
+    const k = (d: number) => Math.min(1, 9.3 / d); // longe demais o ceu taparia: fica logo na frente dele, no tamanho certo
+    const passos = [36, 42, 47, 51.5, 55, 58, 61, 63, FIM + 1 - 9.3, FIM];
+    return { ...(l < 0 ? { peca: ['xama', 1] } : { cara: 1 }), pe: true, quando: [36 / FIM, 1], chaves: passos.map((c, i) => {
+      const d = FIM + 1 - c;
+      return { em: c / FIM, x: l * 0.42 * k(d), y: 0.56 * k(d), z: c + Math.min(d, 9.3), alto: (l < 0 ? 0.86 : 0.8) * k(d), alfa: i ? 1 : 0, curva: 'reta' };
+    }) };
+  }),
 ];
 
 const POEIRA = { quantos: 90, cor: 0xffe9b0, tam: 0.006, z: [0.6, 5] as [number, number], alfa: 0.7 };
@@ -107,6 +112,18 @@ const CLAREIRA: Ator[] = [
 ];
 const eu = (n: number, chaves: Partial<Chave>[] = [{}], quando?: [number, number]): Ator => ({ peca: ['xama', n], pe: true, quando, balanca: { quanto: 0.004, ritmo: 0.002 }, chaves: chaves.map((c, i) => ({ em: 0, ...(i ? {} : { x: -0.42, y: 0.56, z: 1, alto: 0.86 }), ...c })) });
 const ela = (n: Ator['cara'], chaves: Partial<Chave>[] = [{}], quando?: [number, number]): Ator => ({ cara: n, pe: true, quando, balanca: { quanto: 0.004, ritmo: 0.0023 }, chaves: chaves.map((c, i) => ({ em: 0, ...(i ? {} : { x: 0.42, y: 0.56, z: 1, alto: 0.8 }), ...c })) });
+
+/** As oito vidas dela em leque, da esquerda para a direita. dentro: escondida atras dela; fora: aberta. */
+interface NoLeque { i: number; dentro: { x: number; y: number; z: number; alto: number }; fora: { x: number; y: number; z: number; alto: number } }
+const leque = (chaves: (l: NoLeque) => Chave[]): Ator[] => [0, 1, 2, 3, 4, 5, 6, 7].map((i): Ator => {
+  const ang = Math.PI * (1.04 + (i / 7) * 0.92);
+  const z = 1.3 + (i % 2) * 0.02;
+  return {
+    vida: i, balanca: { quanto: 0.012, ritmo: 0.0025 + i * 0.0002, giro: 0.03 },
+    chaves: chaves({ i, dentro: { x: 0.5, y: 0.2, z, alto: 0.12 }, fora: { x: 0.5 + Math.cos(ang) * 0.8, y: 0.26 + Math.sin(ang) * 0.68, z, alto: 0.4 } }),
+  };
+});
+const VIDA_NOTAS = [-12, -10, -8, -5, -3, 0, 2, 4]; // uma nota por vida que aparece, grave e subindo
 
 /** A xicara sendo oferecida. Passa duas vezes, igualzinha: so a cara da outra muda. */
 const oferece = (cara: Ator['cara']): Cena['planos'][number]['camadas'] => [
@@ -180,35 +197,66 @@ export const O_CHA: Cena = {
         campos: [POEIRA],
       } }],
       tremor: [0, 3],
-      sons: [{ em: 0, som: 'vento' }, { em: ms(20.5), som: 'agua' }, { em: ms(29.6), som: 'urso' }, { em: ms(35), som: 'grave' }, { em: ms(35.6), som: 'vento' }, { em: ms(42), som: 'fogo' }, { em: ms(47), som: 'vento' }, { em: ms(54), som: 'sinal' }, { em: ms(60), som: 'buzina' }],
+      sons: [{ em: 0, som: 'vento' }, { em: ms(20.5), som: 'agua' }, { em: ms(29.6), som: 'urso' }, { em: ms(34), som: 'vento' }, { em: ms(42), som: 'fogo' }, { em: ms(47), som: 'vento' }, { em: ms(54), som: 'sinal' }, { em: ms(60), som: 'buzina' }],
     },
     {
-      // O agora. Silencio, e ela vira para a Matilda.
-      dura: 2700,
+      // O agora. Silencio, e tudo que ela ja foi se abre em leque atras dela.
+      dura: 2900,
       calaMusica: true,
       fundo: 0x05080f,
       camadas: [{ tipo: 'mundo', mundo: {
-        camera: [{ em: 0 }, { em: 1, x: 0.08, z: 0.14 }],
-        atores: [...CLAREIRA, eu(1), ela(1, [{}, { em: 0.4 }, { em: 0.5, giro: -0.06, curva: 'bate' }])],
+        camera: [{ em: 0 }, { em: 1, x: 0.05, z: 0.06 }],
+        atores: [...CLAREIRA, ...leque((l) => [{ em: 0.16 + l.i * 0.05, ...l.dentro, alfa: 0 }, { em: 0.34 + l.i * 0.05, ...l.fora, alfa: 0.8, curva: 'bate' }]), eu(1), ela(3, [{}, { em: 0.08 }, { em: 0.16, giro: -0.05, curva: 'bate' }])],
+        campos: [BRASAS],
+      } }],
+      sons: [{ em: 0, som: 'fogo' }, ...VIDA_NOTAS.map((nota, i) => ({ em: 470 + i * 145, som: 'estrela' as const, nota }))],
+      texto: 'NOSSA... EU SOU TUDO ISSO?',
+    },
+    {
+      // Cada uma reage do seu jeito.
+      dura: 2700,
+      fundo: 0x05080f,
+      camadas: [{ tipo: 'mundo', mundo: {
+        camera: [{ em: 0, x: 0.05, z: 0.06 }, { em: 1, x: 0.12, z: 0.12 }],
+        atores: [...CLAREIRA, ...leque((l) => [{ em: 0, ...l.fora, alfa: 0.8 }]), eu(1), ela(1)],
         campos: [BRASAS],
       } }],
       sons: [{ em: 0, som: 'fogo' }],
-      texto: 'NOSSA... EU NÃO ENTENDI.',
+      textoDela: {
+        velha: 'EU JÁ FUI RAINHA\nE MORRI DEVENDO?',
+        papareli: 'EU FUI UM LEÃO.\nEU SABIA.',
+        leo: 'MILHÕES DE ANOS E EU\nSEM AR-CONDICIONADO.',
+        pepe: 'TARTARUGA, MACACO, LEÃO...\nEU EVOLUÍ TRÊS VEZES!',
+        soriri: 'GENTE, DESCULPA\nPOR TODAS ELAS.',
+      },
     },
     {
-      dura: 900,
+      // A Matilda chega perto, sorrindo. Parece que vem abraco.
+      dura: 1500,
       fundo: 0x05080f,
       camadas: [{ tipo: 'mundo', mundo: {
-        camera: [{ em: 0, z: 0.1 }, { em: 0.2, x: 0.02, z: 0.16 }, { em: 1, x: 0.3, z: 0.1, giro: -0.12, curva: 'bate' }],
+        camera: [{ em: 0, x: 0.12, z: 0.12 }, { em: 0.7, x: 0.03, z: 0.2, curva: 'suave' }],
+        atores: [...CLAREIRA, ...leque((l) => [{ em: 0, ...l.fora, alfa: 0.8 }]), eu(1, [{}, { em: 0.15 }, { em: 0.7, x: -0.27, giro: 0.05, curva: 'suave' }]), ela(3)],
+        campos: [BRASAS],
+      } }],
+      silencio: [300, 1150],
+    },
+    {
+      // Nao era abraco. As vidas todas vao junto.
+      dura: 1000,
+      fundo: 0x05080f,
+      camadas: [{ tipo: 'mundo', mundo: {
+        camera: [{ em: 0, x: 0.03, z: 0.2 }, { em: 0.2, x: 0.02, z: 0.16 }, { em: 1, x: 0.3, z: 0.1, giro: -0.12, curva: 'bate' }],
         atores: [
-          ...CLAREIRA, ela(1, [{}], [0, 0.2]), ela(2, [{ em: 0.2 }, { em: 0.45, x: 0.62, giro: 0.35, curva: 'bate' }, { em: 1, x: 2.4, y: 0.2, giro: 2.2, curva: 'acelera' }], [0.2, 1]),
-          eu(1, [{}], [0, 0.1]), eu(2, [{ em: 0.1, x: -0.5 }, { em: 0.2, x: -0.2, curva: 'acelera' }, { em: 1, x: -0.14 }], [0.1, 1]),
+          ...CLAREIRA, ...leque((l) => [{ em: 0, ...l.fora, alfa: 0.8 }, { em: 0.22 + l.i * 0.015 }, { em: 0.8 + l.i * 0.025, x: l.fora.x + 2.6, y: l.fora.y + (l.i % 2 ? -0.7 : 0.35), giro: 4 + l.i * 0.6, alfa: 1, curva: 'acelera' }]),
+          ela(3, [{}], [0, 0.2]), ela(2, [{ em: 0.2 }, { em: 0.45, x: 0.62, giro: 0.35, curva: 'bate' }, { em: 1, x: 2.4, y: 0.2, giro: 2.2, curva: 'acelera' }], [0.2, 1]),
+          eu(1, [{ x: -0.27, giro: 0.05 }], [0, 0.1]), eu(2, [{ em: 0.1, x: -0.5 }, { em: 0.2, x: -0.2, curva: 'acelera' }, { em: 1, x: -0.14 }], [0.1, 1]),
         ],
         campos: [BRASAS],
       } }],
-      congela: { em: 190, dura: 260 },
+      congela: { em: 210, dura: 260 },
       tremor: [18, 4],
-      sons: [{ em: 60, som: 'vento' }, { em: 185, som: 'pancada' }],
+      sons: [{ em: 60, som: 'vento' }, { em: 205, som: 'pancada' }],
     },
     {
       // Tudo de tras para a frente, ate o nada.

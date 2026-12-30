@@ -39,10 +39,17 @@ export class Palco3d {
   private antes: Estado | null = null;
   private liga: GameObjects.Graphics | null = null;
   private trilho: GameObjects.Graphics | null = null;
+  private miolo: GameObjects.Graphics | null = null;
+  private riscosDeLuz: GameObjects.Graphics | null = null;
+  private pressa = 0; // quanto a camera anda por quadro, amaciado
 
   constructor(private cena: Scene, private mundo: Mundo, private pecas: Peca[]) {
     this.caixa = cena.add.container(0, 0, pecas.map((p) => p.img));
-    if (mundo.trilho) this.caixa.add((this.trilho = cena.add.graphics().setBlendMode('ADD')));
+    if (mundo.trilho) {
+      this.caixa.add((this.trilho = cena.add.graphics()));
+      this.caixa.add((this.miolo = cena.add.graphics().setBlendMode('ADD')));
+      this.caixa.add((this.riscosDeLuz = cena.add.graphics().setBlendMode('ADD')));
+    }
     if (mundo.constelacao) this.caixa.add((this.liga = cena.add.graphics().setBlendMode('ADD')));
     // Mesmo sorteio toda vez: a cena sai sempre igual.
     let n = 7;
@@ -52,6 +59,72 @@ export class Palco3d {
       this.riscos.push(g);
       this.caixa.add(g);
       this.pontos.push(Array.from({ length: f.quantos }, () => ({ x: sorte(), y: sorte(), z: sorte() })));
+    }
+  }
+
+  /** A linha do tempo: um raio de luz ate o horizonte, e a camera viajando dentro dele com os riscos passando em volta. */
+  private pintaRaio(f: NonNullable<Mundo['trilho']>, cam: Estado, t: number, w: number, h: number, projeta: (x: number, y: number, z: number) => { d: number; k: number; x: number; y: number }) {
+    const anda = Math.min(0.9, Math.abs(cam.z - (this.antes?.z ?? cam.z)));
+    this.pressa += (anda - this.pressa) * 0.12;
+    const forma = (g: GameObjects.Graphics, p: { x: number; y: number }[]) => g.fillPoints(p as unknown as Phaser.Math.Vector2[], true);
+    // Fica logo a frente do fundo: tudo que esta no caminho passa por cima dele.
+    const g = this.trilho!.clear().setDepth(-(cam.z + 9.4));
+    const [perto, longe] = [cam.z + 0.45, cam.z + 60];
+    const pulsa = 1 + Math.sin(t * 0.004) * 0.05;
+    // Da beira para o miolo: violeta, azul, ciano, verde, a cor do plano e branco. Muitas camadas finas, para nao aparecer degrau.
+    const CORES = [0x7a3dff, 0x2f6dff, 0x2fd8ff, 0x6affc0, f.cor, 0xff9ad0, 0xfff0c8, 0xffffff];
+    const mistura = (u: number) => {
+      const n = Math.min(CORES.length - 2, Math.floor(u * (CORES.length - 1)));
+      const k = u * (CORES.length - 1) - n;
+      const canal = (b: number) => Math.round(((CORES[n] >> b) & 255) * (1 - k) + ((CORES[n + 1] >> b) & 255) * k) << b;
+      return canal(16) | canal(8) | canal(0);
+    };
+    const CAMADAS = 30;
+    for (let i = 0; i < CAMADAS; i++) {
+      const u = i / (CAMADAS - 1);
+      const m = f.meia * (2.9 - 2.6 * u) * pulsa;
+      // Cada camada desliza um pouco para um lado: a luz ondula por dentro.
+      const o = Math.sin(t * 0.003 + i * 0.7) * f.meia * 0.05;
+      g.fillStyle(mistura(u), 0.03 + 0.13 * u);
+      forma(g, [projeta(o - m, f.y, perto), projeta(o + m, f.y, perto), projeta(m, f.y, longe), projeta(-m, f.y, longe)]);
+    }
+    // O brilho por cima, somado, e o clarao de onde o raio vem.
+    const b = this.miolo!.clear().setDepth(-(cam.z + 9.39));
+    for (let i = 0; i < 12; i++) {
+      const m = f.meia * (1.1 - i * 0.075) * pulsa;
+      b.fillStyle(0xfff0d0, 0.045);
+      forma(b, [projeta(-m, f.y, perto), projeta(m, f.y, perto), projeta(m, f.y, longe), projeta(-m, f.y, longe)]);
+    }
+    const fuga = projeta(cam.x, cam.y + (f.y - cam.y) * 0.4, cam.z + 60);
+    for (let i = 0; i < 18; i++) {
+      const u = i / 17;
+      b.fillStyle(mistura(0.2 + u * 0.8), 0.02 + u * u * 0.2).fillCircle(fuga.x, fuga.y, h * (0.3 * (1 - u) ** 1.5 + 0.018) * pulsa);
+    }
+
+    const r = this.riscosDeLuz!.clear().setDepth(-(cam.z + 0.2));
+    // Risco: fino nas pontas, claro no meio, sempre apontando para o fim do caminho.
+    const risco = (x: number, y: number, z: number, longo: number, grosso: number, cor: number, alfa: number) => {
+      const [a, m, b] = [projeta(x, y, z), projeta(x, y, z + longo * 0.3), projeta(x, y, z + longo)];
+      if (a.d < 0.12 || Math.min(a.x, b.x) > w || Math.max(a.x, b.x) < 0 || Math.min(a.y, b.y) > h || Math.max(a.y, b.y) < 0) return;
+      const compr = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      const [nx, ny] = [(-(a.y - b.y) / compr) * grosso * h * m.k, ((a.x - b.x) / compr) * grosso * h * m.k];
+      for (const [k, c, v] of [[3.2, cor, 0.16], [1.8, cor, 0.3], [0.7, 0xffffff, 0.8]]) {
+        r.fillStyle(c, alfa * v);
+        forma(r, [a, { x: m.x + nx * k, y: m.y + ny * k }, b, { x: m.x - nx * k, y: m.y - ny * k }]);
+      }
+    };
+    const VOLTA = 8;
+    const longo = 0.9 + this.pressa * 9;
+    const forte = Math.min(1, 0.4 + this.pressa * 2.2);
+    const cores = [0x9fe8ff, 0x4f9cff, 0xffe08a, 0xa06aff, 0xff9ad8, 0x7affc8];
+    for (let i = 0; i < 72; i++) {
+      const [a, b, c] = [(i * 0.618034) % 1, (i * 0.754878) % 1, (i * 0.569840) % 1];
+      const d = (((c * VOLTA - cam.z) % VOLTA) + VOLTA) % VOLTA + 0.15;
+      const some = Math.min(1, (VOLTA - d) / 2.5) * Math.min(1, d / 0.4);
+      const [ang, raio] = [a * Math.PI * 2, 1.05 + b * 0.9];
+      risco(Math.cos(ang) * raio * 1.35, Math.sin(ang) * raio * 0.9, cam.z + d, longo, 0.005 + ((i * 0.37) % 1) ** 3 * 0.022, cores[i % 6], some * forte * 0.75);
+      // E os que correm dentro do raio.
+      if (i % 4 === 0) risco((a - 0.5) * f.meia * 2, f.y, cam.z + d, longo * 1.2, 0.004, 0xffffff, some * 0.6);
     }
   }
 
@@ -95,8 +168,10 @@ export class Palco3d {
       if (!img.visible) continue;
       if (ator.anima) img.setFrame(`p${ator.anima.casas[Math.floor(t / ator.anima.ms) % ator.anima.casas.length]}`, false, false);
       const s = (e.alto * h * p.k) / (ator.pose ? 340 : img.height);
+      const q = Math.min(1, Math.max(0, (a - de) / (ate - de)));
+      const roda = ator.rodopia ? Math.cos((ator.rodopia.freia ? 1 - q : q) ** 2 * ator.rodopia.voltas * Math.PI * 2) : 1;
       img.setPosition(p.x, p.y).setAlpha(alfa).setRotation(e.giro - cam.giro).setDepth(-e.z);
-      img.setScale(s * (ator.vira ? -1 : 1) * (larga && copia % 2 ? -1 : 1), s);
+      img.setScale(s * roda * (ator.vira ? -1 : 1) * (larga && copia % 2 ? -1 : 1), s);
     }
 
     (this.mundo.campos ?? []).forEach((f, i) => {
@@ -120,18 +195,7 @@ export class Palco3d {
     });
     const f = this.mundo.trilho;
     if (f && this.trilho) {
-      // Fica logo a frente do fundo: tudo que esta no caminho passa por cima dela.
-      const g = this.trilho.clear().setDepth(-(cam.z + 9.4));
-      const [perto, longe] = [cam.z + 0.45, cam.z + 40];
-      for (const [k, alfa] of [[1, 0.16], [0.45, 0.28], [0.1, 0.95]]) {
-        const [a1, a2, b1, b2] = [projeta(-f.meia * k, f.y, perto), projeta(f.meia * k, f.y, perto), projeta(f.meia * k, f.y, longe), projeta(-f.meia * k, f.y, longe)];
-        g.fillStyle(f.cor, alfa).fillPoints([a1, a2, b1, b2] as unknown as Phaser.Math.Vector2[], true);
-      }
-      // As marcas passando dao a velocidade.
-      for (let z = Math.ceil(perto); z < cam.z + 14; z++) {
-        const [e, d] = [projeta(-f.meia * 1.25, f.y, z), projeta(f.meia * 1.25, f.y, z)];
-        g.lineStyle(Math.min(14, 9 * e.k), f.cor, Math.min(0.9, e.k * 1.6)).lineBetween(e.x, e.y, d.x, d.y);
-      }
+      this.pintaRaio(f, cam, t, w, h, projeta);
     }
     const c = this.mundo.constelacao;
     if (c && this.liga) {

@@ -3,24 +3,32 @@ import { BOTECO } from '../arte/boteco';
 import { Fundo, carregaFundo } from '../arte/fundo';
 import type { IdDoCenario } from '../config/cenarios';
 import { criaMiudezas } from '../arte/miudezas';
-import { imagemDoEfeito } from '../arte/folhas';
-import { BARRA, BEBADA, CHEGADA, PAREDE, TORRADA, SURDA, CARIMBADA, CHAO, ENTRADA, FLUIDEZ, GRITOS, IMPACTO, SANGUE, TELA, TONTA, VIAGEM, ZONZA, TEMPO } from '../config/ajustes';
+import { carregaFolha, imagemDoEfeito } from '../arte/folhas';
+import { BARRA, BEBADA, CHEGADA, PAREDE, TORRADA, SURDA, CARIMBADA, CHAO, ENTRADA, FLUIDEZ, GRITOS, IMPACTO, SANGUE, TELA, TONTA, VIAGEM, ZONZA, ROUNDS, TEMPO } from '../config/ajustes';
 import { type Golpe, PERSONAGENS, type Personagem } from '../config/personagens';
 import type { IdDaCena } from '../config/cenas';
+import { conversaFinal } from '../config/cenas/conversa-final';
+import { HISTORIAS, type Linha, VOZ_DE_SEMPRE, progresso } from '../config/historias';
 import { carregaCena, carregaImagem, carregaSobra, chaveDe, montaSobra, ALTO_DA_CAIXINHA, criaCaixinha, criaCaraDaPlanta, poePlanta } from './cinema';
+import { NARRADOR, ROUND_FINAL } from '../config/narrador';
+import { APRESENTA } from './apresentacao';
+import { CHAPEUS, CHEFE, SUSTOS, VIAGENS } from '../config/thaluxo';
+import { Viagens } from '../luta/viagens';
 import { Boneco } from '../luta/boneco';
+import { Chegada, pedeChegada } from '../luta/chegada';
 import { Controles } from '../luta/controles';
 import { Lutadora, separa } from '../luta/lutadora';
 import { Magias } from '../luta/magias';
+import { Narrador, narra } from '../luta/narrador';
 import { type Modo, Treino } from '../luta/treino';
 import { type Enfeite, criaEnfeite } from '../arte/formas';
-import { canta, poeMusica, preparaCanto, tocaMusica } from '../som/musicas';
-import { acordaSom, carregaVozes, toca, tocaDe } from '../som/som';
+import { canta, esquenta, poeMusica, preparaCanto, tocaMusica } from '../som/musicas';
+import { acordaSom, carregaVozes, silencia, toca, tocaDe } from '../som/som';
 
 const PASSO = 1000 / 60;
 
 /** Altura do que fica no lugar da outra, e se escorre sangue. */
-const LEMBRANCAS = { lixeira: { alto: 210, sangra: true }, formada: { alto: 330, sangra: false }, garrafa: { alto: 300, sangra: false } };
+const LEMBRANCAS = { lixeira: { alto: 210, sangra: true }, formada: { alto: 330, sangra: false }, garrafa: { alto: 300, sangra: false }, buraco: { alto: 110, sangra: false } };
 
 export class Luta extends Scene {
   lutadoras!: [Lutadora, Lutadora];
@@ -30,6 +38,11 @@ export class Luta extends Scene {
   /** Quadros que faltam no versus. Para sozinho nas cenas e na entrada. */
   relogio = 0;
   private bonecos!: [Boneco, Boneco];
+  private viagens: Viagens | null = null;
+  private fase = -1; // em qual das VIAGENS a luta esta
+  private trocou = false; // a roupa dela mudou junto com o lugar
+  private viajando = 0; // quadros desde que ele sacou o celular
+  private cortina: (GameObjects.Image | GameObjects.Text)[] = [];
   treino!: Treino;
   semRecarga = false;
   private magias!: Magias;
@@ -44,10 +57,26 @@ export class Luta extends Scene {
   private tremor = 0;
   private zoom = 0;
   private olhar = 0;
+  private torto = 0; // a camera inclinada, em radianos
+  private tranco = 0;
+  private derrotada: Lutadora | null = null; // em quem a camera fecha no golpe final
+  private mergulho: { l: Lutadora; ms: number; abre: () => void } | null = null; // a camera entrando em quem solta o especial
+  private narrador!: Narrador;
+  private inicioDaMusica = 0;
+  private semBater = 0; // quadros sem ninguem acertar ninguem
   private perto = 0; // a camera chega mais quando as duas se encostam
   private baloes: { g: GameObjects.Container; fundo: GameObjects.Graphics; texto: GameObjects.Text; meia: number; ate: number; vira: -1 | 0 | 1 }[] = [];
+  private chegada: Chegada | null = null; // quem joga caindo do portal, no modo historia
   private entrada = 0; // quadros da entrada; 0 = ja comecou
+  private apresenta = false; // versus: a camera passeia e o Thaluxo apresenta as duas
   private revanche = false;
+  rounds: [number, number] = [0, 0]; // quantos cada uma ja levou
+  /** O que passa de um round para o outro: placar, mana e o modo supremo ja usado. */
+  private guardado: { rounds: [number, number]; barra: number[]; usouForma: boolean[] } | null = null;
+  private depois = false; // modo historia: a conversa de quando a luta acabou
+  private conversa: { quem: 0 | 1 | -1; t: number } | null = null; // com quem a camera esta; -1 = a voz
+  private ditas = new Set<string>(); // o que a voz ja falou nesta luta
+  private inicio = 0; // quadros de luta
   private lixeira: GameObjects.Image | GameObjects.Container | null = null; // o que ficou no lugar dela, quando nao e o vaso
   private enfeite: Enfeite | null = null;
   private ato = 0; // o ultimo anunciado
@@ -68,21 +97,50 @@ export class Luta extends Scene {
     super('luta');
   }
 
-  init(d: { revanche?: boolean }) {
+  /** `segue`: outro round da mesma luta. Sem ele, a luta comeca do zero. */
+  init(d: { revanche?: boolean; depois?: boolean; segue?: Luta['guardado'] }) {
     this.revanche = !!d.revanche;
+    this.guardado = d.segue ?? null;
+    this.rounds = d.segue?.rounds ?? [0, 0];
+    this.depois = !!d.depois;
   }
 
   /** Luta valendo, contra a maquina; sem isto e treino. */
   get versus() {
-    return this.registry.get('jogo') === 'versus';
+    return this.registry.get('jogo') === 'versus' || !!this.historia;
+  }
+
+  /** Contra o Thaluxo: uma luta so, sem rounds nem relogio, e o lugar muda conforme ele apanha. */
+  get chefe() {
+    return this.historia?.cap?.ela === 'thaluxo';
+  }
+
+  /** O modo historia: o roteiro de quem joga e em que parte esta. n 0 e a chegada, sem luta; n 1 e a primeira rival. */
+  get historia() {
+    if (this.registry.get('jogo') !== 'historia') return null;
+    const id = this.registry.get('eu') as keyof typeof PERSONAGENS;
+    const h = HISTORIAS[id]!;
+    const n = (this.registry.get('parte') as number | undefined) ?? 0;
+    return { id, h, n, cap: n ? h.capitulos[n - 1] : null };
   }
 
   private onde() {
+    const { historia } = this;
+    if (historia) return historia.cap?.onde ?? historia.h.onde;
     return (this.registry.get('fundo') as IdDoCenario | undefined) ?? 'bar';
   }
 
   preload() {
     carregaFundo(this, this.onde());
+    if (this.historia) carregaImagem(this, 'abertura/micro');
+    if (this.chefe) {
+      for (const id of ['thaluxo', ...VIAGENS.map((v) => v.roupa), ...VIAGENS.map((v) => `${v.id}${this.parceria()[0].id}`)]) carregaFolha(this, id);
+      Viagens.carrega(this);
+      carregaCena(this, 'entrada-do-thaluxo', 'thaluxo');
+      for (const id of [...Object.keys(PERSONAGENS), 'thaluxo']) carregaImagem(this, `caretas/${id}`);
+      carregaImagem(this, 'pecas/sonhos');
+    }
+    if (this.historia?.n === 0) pedeChegada(this, this.historia.id);
     if (this.parceria().some((p) => p.id === 'matilda')) for (const n of ['abraco', 'puxa']) carregaImagem(this, `pecas/${n}`);
   }
 
@@ -90,16 +148,29 @@ export class Luta extends Scene {
   private parceria(): [Personagem, Personagem] {
     const eu: Personagem = PERSONAGENS[(this.registry.get('eu') as keyof typeof PERSONAGENS | undefined) ?? 'matilda'];
     const ela = this.registry.get('ela') as keyof typeof PERSONAGENS | undefined;
+    const rival = this.historia?.cap?.ela;
+    if (rival === 'thaluxo') return [{ ...eu }, { ...CHEFE }]; // copias: a roupa e os golpes mudam a cada viagem
+    if (rival) return [eu, PERSONAGENS[rival]];
     if (this.versus && ela) return [eu, PERSONAGENS[ela]];
     return [eu, eu.id === 'matilda' ? PERSONAGENS.velha : PERSONAGENS.matilda];
   }
 
   create() {
     if (!this.textures.exists('estouro')) criaMiudezas(this);
-    this.sobra = this.pausa = this.lento = this.tremor = this.zoom = this.combo = 0;
-    poeMusica(this.onde());
+    this.sobra = this.pausa = this.lento = this.tremor = this.zoom = this.combo = this.torto = this.tranco = this.semBater = 0;
+    this.derrotada = this.mergulho = null;
+    this.narrador = new Narrador((o) => this.events.emit('narra', o), this.versus || this.historia ? NARRADOR.folga : NARRADOR.folgaNoTreino);
+    poeMusica(this.chefe && !this.depois ? 'chefe' : this.onde());
+    this.viagens = null;
+    this.fase = -1;
+    this.viajando = 0;
+    this.cortina = [];
     this.acabou = false;
     this.relogio = TEMPO.luta * 60;
+    this.conversa = null;
+    this.chegada = null;
+    if (!this.guardado) this.ditas.clear();
+    this.inicio = 0;
     this.planta = this.lixeira = null;
     this.bichos = [];
     this.show = null;
@@ -110,6 +181,18 @@ export class Luta extends Scene {
     this.proximaTirada = 0;
 
     this.fundo = new Fundo(this, this.onde());
+    this.inicioDaMusica = 0;
+    if (this.chefe) {
+      this.fundo.esvazia();
+      this.viagens = new Viagens(this, this.historia!.id);
+      if (this.depois) carregaCena(this, 'final', this.historia!.id);
+      else for (const v of VIAGENS) preparaCanto(`fala-h-${v.diz.fala}`);
+    }
+    if (this.roundFinal && !this.depois) {
+      this.fundo.anoitece();
+      this.narrador.cala(this.time.now, 6000);
+      this.time.delayedCall(1500, () => narra() && this.events.emit('narra', ROUND_FINAL));
+    }
     this.fundo.aoQuebrar = (x, grito) => {
       this.tremor = Math.max(this.tremor, 9);
       this.particulas.poeira.explode(12, x, 540);
@@ -120,10 +203,10 @@ export class Luta extends Scene {
 
     const [minha, dela] = this.parceria();
     this.lutadoras = [new Lutadora(minha, -270, 1), new Lutadora(dela, 270, -1)];
-    this.passadas.clear();
+    if (!this.guardado) this.passadas.clear();
     this.bonecos = [new Boneco(this, this.lutadoras[0]), new Boneco(this, this.lutadoras[1])];
     for (const [i, b] of this.bonecos.entries()) b.aoCair = () => this.caiu(this.lutadoras[i]);
-    this.treino = new Treino(this.versus ? 'versus' : ((this.registry.get('modo') as Modo | undefined) ?? 'parada'));
+    this.treino = new Treino(this.versus ? 'versus' : ((this.registry.get('modo') as Modo | undefined) ?? 'parada'), this.historia ? Math.max(1, 2.1 - this.historia.n * 0.22) : 1);
     this.magias = new Magias(this, {
       acerta: (de, em, g, x, y, lado) => this.bate(de, em, g, { x, y, lado }),
       rastro: (x, y) => this.fumaca.explode(1, x, y),
@@ -211,12 +294,18 @@ export class Luta extends Scene {
     this.input.keyboard?.on('keydown', acordaSom);
     this.input.on('pointerup', acordaSom);
     this.events.once('shutdown', () => {
+      esquenta(null);
       this.controles.fim();
       this.calaForma?.(0.3);
     });
     this.preparaEntrada();
     // Treino: ja comeca com a barra cheia, para testar os golpes de cinema de cara.
     this.lutadoras[0].barra = this.versus ? 0 : 100;
+    if (this.guardado) for (const [i, l] of this.lutadoras.entries()) {
+      l.barra = this.guardado.barra[i];
+      l.usouForma = this.guardado.usouForma[i];
+    }
+    if (this.guardado) this.cameras.main.fadeIn(260, 11, 6, 18);
     if (this.versus) for (const m of this.lutadoras[1].p.mana ?? []) carregaCena(this, m.cena, this.lutadoras[0].p.id);
     const { mana, fatality, forma } = this.lutadoras[0].p;
     if (forma) {
@@ -239,12 +328,20 @@ export class Luta extends Scene {
   /** Tela vazia, folhas caindo, e quem tem entrada desce flutuando ou ja esta la jogando. Toque ou tecla pula. */
   private preparaEntrada() {
     this.entrada = 0;
+    if (this.depois || this.historia?.n === 0) return this.abreConversa();
+    if (this.chefe && this.historia?.cap && !this.revanche) { // a batalha final ja abre em cena de cinema
+      this.emPosicao();
+      return this.abreConversa();
+    }
     const alguem = this.lutadoras.some((l) => l.p.entrada);
     if (!alguem || this.revanche || this.registry.get('semEntrada')) {
-      this.scene.launch('placar');
+      this.abreRound();
       return;
     }
     this.entrada = 1;
+    this.apresenta = this.registry.get('jogo') === 'versus';
+    if (this.apresenta) this.dentro = { v: 1, x: 330, y: 372, z: 1.34 };
+    if (this.apresenta) this.scene.launch('apresentacao', { eu: this.lutadoras[0].p, ela: this.lutadoras[1].p, quadro: () => this.entrada });
     for (const l of this.lutadoras) {
       if (l.p.entrada) {
         l.muda('entrada');
@@ -260,6 +357,16 @@ export class Luta extends Scene {
   private passoEntrada() {
     const t = ++this.entrada;
     const duas = this.lutadoras.every((l) => l.p.entrada); // as duas tem fala: uma de cada vez
+    if (this.apresenta && t > APRESENTA.encara) { // as duas prontas, e o close nos olhos por cima
+      if (t === APRESENTA.encara + 1) this.emPosicao();
+      for (const l of this.lutadoras) {
+        l.t++;
+        l.yAntes = l.y;
+      }
+      this.bonecos.forEach((b) => b.passo(false));
+      if (t >= APRESENTA.fim) this.fimDaEntrada();
+      return;
+    }
     const fala = (l: Lutadora) => t === ENTRADA.fala + (duas && l === this.lutadoras[1] ? ENTRADA.vez : 0) && this.fala(l, l.p.entrada!, duas ? 1150 : 1650);
     if (t < ENTRADA.fala && t % 3 === 0 && this.lutadoras.some((l) => l.p.entrada && !l.p.chega)) this.particulas.folha.explode(1, (Math.random() - 0.5) * 1200, CHAO - 260 - Math.random() * 330);
     for (const l of this.lutadoras) {
@@ -320,35 +427,334 @@ export class Luta extends Scene {
       l.x += l.vx;
     }
     this.bonecos.forEach((b) => b.passo(false));
-    if (t >= ENTRADA.fim + (duas ? ENTRADA.vez : 0)) this.fimDaEntrada();
+    if (!this.apresenta && t >= ENTRADA.fim + (duas ? ENTRADA.vez : 0)) this.fimDaEntrada();
   }
 
   private fimDaEntrada() {
     if (!this.entrada) return;
     this.entrada = 0;
+    if (this.apresenta) this.scene.stop('apresentacao');
+    this.apresenta = false;
+    this.emPosicao();
+    this.abreRound();
+  }
+
+  private emPosicao() {
     for (const l of this.lutadoras) {
       l.x = -l.lado * 270;
       l.vx = l.y = l.yAntes = l.andando = 0;
       l.muda('livre');
     }
-    this.scene.launch('placar');
+  }
+
+  /** Para onde a camera olha na apresentacao: -2 passeia pelo lugar, 0 e 1 sao as duas, -1 abre. */
+  private focoDaEntrada() {
+    if (this.viajando) return { quem: this.viajando < 77 || (this.viajando > 134 && this.viajando < 205) ? 1 : -1 };
+    if (!this.apresenta || !this.entrada) return null;
+    const t = this.entrada;
+    return { quem: t < APRESENTA.eu ? -2 : t < APRESENTA.ela ? 0 : t < APRESENTA.encara ? 1 : -1 };
+  }
+
+  // ---------- modo historia
+
+  private abreRound() {
+    if (this.historia?.cap && !this.revanche) this.abreConversa();
+    else this.scene.launch('placar');
+  }
+
+  /** A chegada no mundo de cima, a provocacao antes da luta ou o que se diz depois dela. */
+  private abreConversa() {
+    const { h, n, cap } = this.historia!;
+    const [a, b] = this.lutadoras;
+    this.conversa = { quem: 0, t: 0 };
+    if (!cap) {
+      // Caiu do portal, sozinha.
+      a.x = -270;
+      a.y = a.yAntes = 760;
+      b.x = 4000;
+      const portal = this.add.graphics().setPosition(-270, 96).setDepth(9);
+      for (const [i, cor] of [0x1c7a5a, 0x3affc0, 0x7a4dff, 0xd8fff0].entries()) portal.fillStyle(cor, 0.85).fillEllipse(0, 0, 330 - i * 74, 92 - i * 21);
+      const fecha = (delay: number) => this.tweens.add({ targets: portal, scaleX: 0, scaleY: 0, delay, duration: 420, ease: 'Back.In', onComplete: () => portal.destroy() });
+      toca('tunel');
+      if (Chegada.temDesenho(this, a.p.id)) {
+        a.y = a.yAntes = 0;
+        this.bonecos[0].some();
+        this.conversa.quem = -1; // camera aberta: ve o portal e o mergulho inteiro
+        this.chegada = new Chegada(this, a.p.id, a.x, a.p.altura, () => {
+          fecha(0);
+          this.caiu(a);
+          this.conversa!.quem = 0;
+          this.particulas.folha.explode(16, a.x, CHAO - 60);
+        });
+      } else fecha(900);
+    } else if (this.depois) {
+      b.vida = 1;
+      b.cansada = true;
+      b.muda('viagem'); // ofegante, pingando suor
+      if (this.chefe) this.bonecos[1].posa = ['caida', 2]; // sentado no chao, conferindo o cabelo no celular
+    }
+    const ultima = !!cap && this.depois && n === h.capitulos.length;
+    if (this.chefe && !this.depois) this.montaPalco();
+    const linhas = cap ? (this.depois ? cap.depois : cap.antes) : h.chegada;
+    const fim = () => {
+      this.controles.comandos.forEach((c) => (c.apertos.length = 0));
+      if (ultima) return this.encerra(a.p, b.p);
+      if (!cap || this.depois) return this.vaiPara(n + 1);
+      this.conversa = null;
+      this.scene.launch('placar');
+    };
+    // Um respiro minimo: a cena so pode parar a luta depois que ela terminou de nascer.
+    if (this.chefe) {
+      if (!this.depois) this.scene.setVisible(false);
+      this.time.delayedCall(this.depois ? 1500 : 1, () => this.abreConversaFinal(linhas, fim));
+      return;
+    }
+    this.time.delayedCall(cap ? 250 : this.chegada ? 2700 : 1900, () => this.scene.launch('conversa', { linhas, eu: a.p, ela: b.p, olha: (l: Linha) => this.olhaPara(l), fim }));
+  }
+
+  /** Acabou a historia: a cena final e o menu. */
+  private encerra(eu: Personagem, ela: Personagem) {
+    this.scene.pause();
+    this.scene.launch('cinema', { id: 'final', eu, ela, fim: () => {
+      this.scene.stop('cinema');
+      this.scene.start('menu');
+    } });
+    this.scene.bringToTop('cinema');
+  }
+
+  /** O palco do Thaluxo na arena: a cortina aberta e a faixa dele, ate a primeira viagem. */
+  private montaPalco() {
+    if (this.cortina.length) return;
+    const { x } = this.lutadoras[1];
+    for (const n of [0, 1]) {
+      const chave = chaveDe(`pecas/pano${n + 1}`);
+      if (this.textures.exists(chave)) this.cortina.push(this.add.image(x + (n ? 262 : -262), CHAO - 16, chave).setOrigin(0.5, 1).setDepth(7).setDisplaySize(84, 430));
+    }
+    this.cortina.push(this.add.text(x, CHAO - 452, 'SEIS BRIGANDO POR MIM', { fontFamily: '"Press Start 2P"', fontSize: '19px', color: '#d81e5b', stroke: '#ffffff', strokeThickness: 5, backgroundColor: '#fff6df', padding: { x: 18, y: 14 } }).setOrigin(0.5).setDepth(8).setRotation(-0.03));
+  }
+
+  /** O ultimo capitulo conversa em cena de cinema (config/cenas/conversa-final.ts), com a arena escondida. */
+  private abreConversaFinal(linhas: Linha[], fim: () => void) {
+    const [a, b] = this.lutadoras;
+    const roteiro = conversaFinal(linhas, (l) => {
+      if (l.quem === 'voz') return { id: b.p.id, nome: 'A VOZ DO PORTAL', cor: 0xffd23f };
+      return l.quem === 'eu' ? a.p : l.de ? PERSONAGENS[l.de] : b.p;
+    });
+    this.scene.setVisible(false);
+    this.scene.pause();
+    this.scene.launch('cinema', { id: 'entrada-do-thaluxo', roteiro, eu: a.p, ela: b.p, fim: (inteira: boolean) => {
+      this.scene.resume();
+      this.scene.setVisible(true);
+      if (!inteira || this.depois || !this.caiOCasaco()) this.cameras.main.fadeIn(260, 11, 6, 18);
+      fim();
+    } });
+    this.scene.bringToTop('cinema');
+  }
+
+  /** A cena acabou com o casaco dele tapando a lente: ele escorrega para fora, e atras ja e a arena. */
+  private caiOCasaco() {
+    const chave = chaveDe('pecas/sonhos');
+    if (!this.textures.exists(chave) || !this.textures.get(chave).has('p6')) return false;
+    const { width: w, height: h } = this.scale;
+    const pano = this.add.image(w / 2, h / 2, chave, 'p6').setScrollFactor(0).setDepth(9000);
+    const cheio = (h * 7) / pano.height;
+    pano.setScale(cheio);
+    this.tweens.add({ targets: pano, y: h * 2.1, x: w * 0.38, rotation: 0.7, scale: cheio * 0.22, duration: 520, ease: 'Quad.In', onComplete: () => pano.destroy() });
+    return true;
+  }
+
+  /** Perdeu mais um quarto da vida e esta de pe: hora de viajar. */
+  private querViajar(a: Lutadora, b: Lutadora) {
+    const n = this.fase + 1;
+    if (n >= VIAGENS.length) return false;
+    const cada = b.p.vida / VIAGENS.length;
+    const limite = b.p.vida - cada * n;
+    if (b.vida > limite) return false;
+    b.vida = Math.max(b.vida, limite - cada * 0.5); // nenhum golpe pula uma viagem
+    const quieta = (l: Lutadora) => ['livre', 'defesa'].includes(l.estado) && l.y <= 0;
+    return quieta(b) && (quieta(a) || a.estado === 'golpe' || a.estado === 'corre') && !this.mergulho;
+  }
+
+  /** Saca o celular, tira a selfie, e no clarao o mundo ja e outro. */
+  private passoViajando(a: Lutadora, b: Lutadora) {
+    const t = ++this.viajando;
+    const v = VIAGENS[this.fase + (t < 78 ? 1 : 0)];
+    const eu = this.bonecos[1];
+    if (t === 1) {
+      this.magias.dissolve();
+      this.controles.comandos.forEach((c) => (c.apertos.length = 0));
+      for (const l of [a, b]) {
+        l.golpe = l.especial = l.cura = l.mana = null;
+        l.vx = l.andando = 0;
+        l.muda('livre');
+      }
+      eu.posa = this.fase === 0 ? ['bronze', 1] : ['selfie', 0]; // da praia ele sai torrado
+    }
+    if (t === 14) this.events.emit('voz', v.diz); // o placar ja esta de pe para mostrar a legenda
+    if (t === 48) eu.posa = ['selfie', 1];
+    if (t === 74) eu.posa = ['selfie', 2];
+    if (t === 77) {
+      this.fase++;
+      toca('flash');
+      this.cameras.main.flash(520, 255, 250, 235);
+      this.fundo.esvazia(true);
+      this.viagens!.vai(this.fase);
+      this.cortina.forEach((o) => o.destroy());
+      this.cortina = [];
+      a.x = -270;
+      b.x = 270;
+      a.lado = 1;
+      b.lado = -1;
+      if (this.fase) a.vida = Math.min(a.p.vida, a.vida + 15); // respira entre uma viagem e outra
+      this.tremor = 8;
+      eu.veste(VIAGENS[this.fase].roupa, VIAGENS[this.fase].tamanho);
+      eu.posa = ['selfie', 3]; // de bracos abertos
+      const roupa = `${VIAGENS[this.fase].id}${a.p.id}`;
+      this.trocou = !!this.bonecos[0].veste(roupa, CHAPEUS[roupa]);
+      if (this.trocou) this.bonecos[0].posa = ['entrada', 0]; // olha para a propria roupa
+      this.show = b; // o holofote e dele ate o fim da luta
+      const escuro = this.add.rectangle(0, 360, 2600, 1100, 0x0b0418, 0).setDepth(5);
+      this.tweens.add({ targets: escuro, fillAlpha: 0.55, duration: 260, hold: 1250, yoyo: true, onComplete: () => escuro.destroy() });
+    }
+    if (t >= 77 && t <= 138) { // desce do ceu, sem pressa, para dar tempo de olhar
+      b.yAntes = b.y;
+      b.y = 700 * (1 - Math.min(1, (t - 77) / 61)) ** 1.7;
+      if (t % 4 === 0) this.particulas.glitter.explode(2, b.x + (Math.random() - 0.5) * 220, CHAO - b.y - 60);
+    }
+    if (t === 138) {
+      b.y = 0;
+      this.tremor = 16;
+      this.animo = 1;
+      this.particulas.glitter.explode(46, b.x, CHAO - 260);
+      this.particulas.poeira.explode(14, b.x, CHAO - 6);
+      toca('plateia');
+      this.cartao(VIAGENS[this.fase]);
+    }
+    for (const l of [a, b]) {
+      l.t++;
+      if (l === a || t < 77 || t > 138) l.yAntes = l.y;
+    }
+    this.magias.passo();
+    this.bonecos.forEach((x) => x.passo(false));
+    if (t === 168 && this.trocou) {
+      this.bonecos[0].pula();
+      const susto = SUSTOS[VIAGENS[this.fase].id]?.[a.p.id];
+      if (susto) this.fala(a, susto, 1300);
+    }
+    if (t < 240) return;
+    eu.posa = this.bonecos[0].posa = null;
+    b.p.especiais = v.golpes;
+    b.recargas = [60, 170, 260];
+    b.salva = 20;
+    this.viajando = 0;
+  }
+
+  /** O post dele, por cima do lugar novo. */
+  private cartao(v: (typeof VIAGENS)[number]) {
+    const letra = (y: number, s: string, tam: number, cor: string) => this.add.text(0, y, s, { fontFamily: '"Press Start 2P"', fontSize: `${tam}px`, color: cor }).setOrigin(0.5);
+    const linhas = [letra(-46, 'THALUXO ESTÁ EM', 14, '#8a7a9c'), letra(-8, v.nome, 38, '#d81e5b'), letra(34, `"${v.post}"`, 14, '#150a1e'), letra(62, '1 CURTIDA (FOI ELE)', 12, '#8a7a9c')];
+    const w = Math.max(...linhas.map((l) => l.width)) + 56;
+    const fundo = this.add.graphics().fillStyle(0x150a1e).fillRect(-w / 2 - 6, -78, w + 12, 168).fillStyle(0xfff6df).fillRect(-w / 2, -72, w, 156);
+    const g = this.add.container(-150, 268, [fundo, ...linhas]).setDepth(43).setRotation(-0.05).setScale(0.2);
+    this.tweens.add({ targets: g, scale: 0.86, duration: 260, delay: 120, ease: 'Back.Out' });
+    this.tweens.add({ targets: g, alpha: 0, y: 230, delay: 1750, duration: 220, onComplete: () => g.destroy() });
+  }
+
+  private olhaPara(l: Linha) {
+    if (l.de) this.viagens?.pula(l.de);
+    const quem: -1 | 0 | 1 = l.quem === 'voz' || l.de ? -1 : l.quem === 'eu' ? 0 : 1;
+    this.conversa = { quem, t: this.conversa?.t ?? 0 };
+    if (l.faz === 'volta') this.chegaDeVez();
+    else if (l.faz) this.chegada?.faz(l.faz);
+    if (!l.susto || quem === -1) return;
+    this.tremor = 10;
+    this.bonecos[quem].pula();
+    toca('pancada');
+  }
+
+  /** Passou o susto: o corpo da luta toma o lugar do desenho da queda. */
+  private chegaDeVez() {
+    if (!this.chegada) return;
+    this.chegada.fim();
+    this.chegada = null;
+    this.bonecos[0].aparece();
+    this.bonecos[0].pula();
+    this.particulas.folha.explode(14, this.lutadoras[0].x, CHAO - 170);
+    toca('broto');
+  }
+
+  private vaiPara(n: number) {
+    progresso.grava(this.historia!.id, n);
+    this.registry.set('parte', n);
+    this.scene.restart({});
+  }
+
+  /** Volta para a queda do portal, do zero. */
+  recomeca() {
+    this.vaiPara(0);
+  }
+
+  /** O placar chama quando quem joga ganhou e apertou SEGUIR. */
+  segueHistoria() {
+    const { id, h, n } = this.historia!;
+    progresso.grava(id, n >= h.capitulos.length ? 0 : n + 1); // zerou: da proxima comeca de novo
+    this.scene.restart({ depois: true });
+  }
+
+  private passoConversa() {
+    const c = this.conversa!;
+    c.t++;
+    for (const l of this.lutadoras) {
+      l.t++;
+      l.yAntes = l.y;
+    }
+    const [a] = this.lutadoras;
+    this.chegada?.passo();
+    if (a.y > 0 && c.t > 24) {
+      a.y = Math.max(0, a.y - (c.t - 24) * 1.1);
+      if (a.y === 0) {
+        a.muda('caida');
+        this.caiu(a);
+      }
+    }
+    if (a.estado === 'caida' && a.t > 62) a.muda('livre');
+    this.bonecos.forEach((x) => x.passo(false));
+  }
+
+  /** A voz se mete na luta. Cada frase uma vez. */
+  private passoVoz(a: Lutadora, b: Lutadora) {
+    const cap = this.historia?.cap;
+    if (!cap) return;
+    this.inicio++;
+    const diz = (qual: string, l: Linha) => {
+      if (this.ditas.has(qual) || this.narrador.ocupado(this.time.now)) return;
+      this.narrador.cala(this.time.now, 7000);
+      this.ditas.add(qual);
+      this.events.emit('voz', l);
+    };
+    if (this.inicio > 180) diz('comeco', cap.voz.comeco);
+    if (this.inicio > 480 && b.vida <= b.p.vida / 2) diz('metade', cap.voz.metade);
+    if (this.inicio > 480 && a.vida <= a.p.vida * 0.35) diz('apanhando', VOZ_DE_SEMPRE.apanhando);
   }
 
   /** Congela a luta, toca a cena por cima e chama `volta` com tudo ainda parado. */
   private passadas = new Set<string>(); // cenas que ja passaram nesta luta
 
   private abreCinema(id: IdDaCena, quem: Lutadora, em: Lutadora, volta: () => void) {
+    if (this.mergulho) return;
     this.combo = 0;
-    this.scene.pause();
     this.scene.pause('placar');
     this.scene.setVisible(false, 'placar');
     const passou = `${this.lutadoras.indexOf(quem)}-${id}`;
     const deNovo = this.passadas.has(passou);
     this.passadas.add(passou);
-    this.scene.launch('cinema', {
+    toca('vento');
+    this.mergulho = { l: quem, ms: 0, abre: () => { this.scene.pause(); this.scene.launch('cinema', {
       id, eu: quem.p, ela: em.p, deNovo,
       fim: () => {
         volta();
+        // A camera volta de dentro de quem soltou, e abre.
+        this.dentro = { v: 1, x: quem.x, y: CHAO - quem.p.altura * 0.6, z: 1.45 };
         this.controles.comandos.forEach((c) => (c.apertos.length = 0));
         this.sobra = 0;
         this.scene.setVisible(true, 'placar');
@@ -356,7 +762,7 @@ export class Luta extends Scene {
         this.scene.resume();
       },
     });
-    this.scene.bringToTop('cinema');
+    this.scene.bringToTop('cinema'); } };
   }
 
   /** Vira outra coisa: a cena, o clarao que empurra a outra e a musica ate a forma acabar. */
@@ -407,9 +813,19 @@ export class Luta extends Scene {
     toca('baforada');
   }
 
+  /** Este round pode ser o ultimo, se `quem` levar? No treino, sempre. */
+  private valeALuta(quem: Lutadora) {
+    return !this.versus || this.chefe || this.rounds[this.lutadoras.indexOf(quem)] >= ROUNDS.vence - 1;
+  }
+
   /** A outra esta zonza e sem vida: da para finalizar? */
+  /** Um a um: quem levar este leva a luta. */
+  private get roundFinal() {
+    return this.versus && this.rounds[0] + this.rounds[1] >= ROUNDS.vence * 2 - 2;
+  }
+
   get podeFinalizar() {
-    return !this.acabou && this.lutadoras[1].estado === 'zonza' && !!this.lutadoras[0].p.fatality;
+    return !this.acabou && !this.mergulho && this.lutadoras[1].estado === 'zonza' && !!this.lutadoras[0].p.fatality;
   }
 
   fatality() {
@@ -437,7 +853,7 @@ export class Luta extends Scene {
           this.lixeira = this.add.image(em.x, CHAO + 8, nome).setOrigin(0.5, 1).setDepth(10);
           this.lixeira.setScale(alto / this.lixeira.height);
           // Ainda se mexe la dentro.
-          this.tweens.add({ targets: this.lixeira, angle: { from: -4, to: 4 }, duration: 90, yoyo: true, repeat: 5, repeatDelay: 60 });
+          if (lembranca !== 'buraco') this.tweens.add({ targets: this.lixeira, angle: { from: -4, to: 4 }, duration: 90, yoyo: true, repeat: 5, repeatDelay: 60 });
           if (sangra) this.derrama(em.x);
         }
       }
@@ -475,7 +891,11 @@ export class Luta extends Scene {
   }
 
   private vence(quem: Lutadora) {
+    const decide = this.valeALuta(quem);
+    if (this.chefe && quem === this.lutadoras[0]) this.show = null; // apagaram a luz dele
     quem.muda('vitoria');
+    if (this.versus) this.rounds[this.lutadoras.indexOf(quem)]++;
+    if (!decide) return this.fechaRound(quem);
     const { vitoria } = quem.p;
     if (vitoria) {
       this.fala(quem, vitoria.fala, 2300);
@@ -495,6 +915,18 @@ export class Luta extends Scene {
       }
     }
     this.time.delayedCall(vitoria ? 2300 : 300, () => this.events.emit('fim', quem.p.nome));
+  }
+
+  /** Levou o round, mas a luta continua. */
+  private fechaRound(quem: Lutadora) {
+    this.events.emit('round', quem.p.nome);
+    toca('gongo');
+    const segue = { rounds: this.rounds, barra: this.lutadoras.map((l) => l.barra), usouForma: this.lutadoras.map((l) => l.usouForma) };
+    this.time.delayedCall(ROUNDS.respiro - 260, () => this.cameras.main.fadeOut(240, 11, 6, 18));
+    this.time.delayedCall(ROUNDS.respiro, () => {
+      this.scene.stop('placar');
+      this.scene.restart({ revanche: true, segue });
+    });
   }
 
   /** Acertou o golpe de cinema: congela a luta, roda a cena e volta com as duas afastadas. */
@@ -717,12 +1149,23 @@ export class Luta extends Scene {
 
   update(_: number, dt: number) {
     const ms = Math.min(dt, 60);
+    if (this.mergulho) { // tudo parado, so a camera anda
+      const m = this.mergulho;
+      m.ms += ms;
+      this.camera(ms);
+      if (m.ms >= IMPACTO.mergulho) {
+        this.mergulho = null;
+        m.abre();
+      }
+      return;
+    }
+    if (!this.entrada && !this.conversa && !this.chefe) this.narrador.passo(this.time.now);
     if (this.lento > 0) this.lento -= ms;
     const ritmo = this.lento > 0 ? IMPACTO.lentidaoFinal : 1;
     this.tweens.timeScale = this.lento > 0 ? 0.4 : 1;
     for (const p of Object.values(this.particulas)) p.timeScale = this.lento > 0 ? 0.3 : 1;
     this.sobra += ms * ritmo;
-    while (this.sobra >= PASSO) {
+    while (this.sobra >= PASSO && !this.mergulho) {
       this.sobra -= PASSO;
       this.umPasso();
     }
@@ -762,7 +1205,9 @@ export class Luta extends Scene {
 
   private umPasso() {
     if (this.entrada) return this.passoEntrada();
+    if (this.conversa) return this.passoConversa();
     const [a, b] = this.lutadoras;
+    if (this.chefe && !this.acabou && !this.pausa && (this.viajando || this.querViajar(a, b))) return this.passoViajando(a, b);
     this.controles.le();
     const [ca, cb] = this.controles.comandos;
     if (this.semRecarga) {
@@ -783,7 +1228,14 @@ export class Luta extends Scene {
       separa(a, b);
       if (a.estado === 'livre' || b.estado === 'livre') this.confereCombo();
     }
-    if (this.versus && !this.acabou) this.passoRelogio(a, b);
+    if (this.versus && !this.chefe && !this.acabou) this.passoRelogio(a, b);
+    // A musica esquenta com quem esta pior de vida; no round final ja comeca quente.
+    if (this.versus && !this.acabou && this.inicioDaMusica++ % 20 === 0) esquenta(Math.max(this.roundFinal ? 0.75 : 0.1, Math.min(1, (1 - Math.min(a.vida / a.p.vida, b.vida / b.p.vida)) * 1.2)));
+    if ((this.versus || this.historia) && !this.acabou && a.estado !== 'zonza' && b.estado !== 'zonza' && ++this.semBater > NARRADOR.parado * 60) {
+      this.semBater = 0;
+      this.narrador.viu('parado', this.time.now);
+    }
+    if (!this.acabou) this.passoVoz(a, b);
     this.bonecos.forEach((x) => x.passo(parado));
     if (parado) return;
     for (const [l, outra] of [[a, b], [b, a]] as const) {
@@ -893,6 +1345,8 @@ export class Luta extends Scene {
 
   /** `voando`: o golpe chegou sozinho (urso), nao pela mao de quem bate. */
   private bate(quem: Lutadora, em: Lutadora, g: Golpe, voando?: { x: number; y: number; lado: 1 | -1 }) {
+    const estava = em.estado;
+    this.semBater = 0;
     if (em.revida && g !== quem.p.forma?.clarao) {
       // Bateram nela bem na hora do mal-entendido: a cena vem do mesmo jeito, e mais forte.
       em.mana = { ...em.mana!, dano: em.mana!.revida! };
@@ -918,7 +1372,7 @@ export class Luta extends Scene {
       return;
     }
     const forte = g.empurrao >= FLUIDEZ.forte;
-    const poupa = quem === this.lutadoras[0] && !!quem.p.fatality && em.estado !== 'zonza';
+    const poupa = quem === this.lutadoras[0] && !!quem.p.fatality && em.estado !== 'zonza' && this.valeALuta(quem);
     if (em.divina > 0 && Math.random() < (em.p.forma!.passa ?? 0)) {
       if (!voando) quem.acertou = true;
       this.fumaca.explode(6, em.x, CHAO - 200);
@@ -961,12 +1415,25 @@ export class Luta extends Scene {
     const final = r === 'final';
     if (g.cega && !final && em.vida > 0) {
       em.invertida = Math.max(em.invertida, g.cega);
-      this.time.delayedCall(380, () => !this.acabou && !em.fora && this.fala(em, 'NÃO TÔ VENDO NADA!', 1100));
+      this.time.delayedCall(380, () => !this.acabou && !em.fora && this.fala(em, this.chefe && quem === this.lutadoras[1] ? this.sorteia(['QUE VERGONHA ALHEIA!', 'TONTEEI. DE VERGONHA.', 'GUARDA ISSO, MENINO!']) : 'NÃO TÔ VENDO NADA!', 1100));
     }
     alvo.leva(forte || final, false);
     this.pausa = final ? 14 : g.pausa;
     this.tremor = Math.max(this.tremor, final ? 26 : forte ? IMPACTO.tremorForte : IMPACTO.tremorFraco);
     if (forte || final) this.zoom = final ? 0.12 : IMPACTO.zoomForte;
+    if (forte || final) {
+      this.torto = IMPACTO.torto * (voando?.lado ?? quem.lado);
+      this.tranco = IMPACTO.tranco * (voando?.lado ?? quem.lado);
+    }
+    if (!final) {
+      const agora = this.time.now;
+      if (em.estado === 'zonza') {
+        if (estava !== 'zonza') this.narrador.viu('zonza', agora, { sempre: true, atraso: 700 });
+      } else if (em.quebrou) this.narrador.viu('quebra', agora);
+      else if (em === this.lutadoras[1] && this.combo >= 4) this.narrador.viu('combo', agora);
+      else if (g.derruba) this.narrador.viu('rasteira', agora);
+      else if (forte) this.narrador.viu('forte', agora);
+    }
     this.animo = forte ? 1 : Math.max(this.animo, 0.35);
     // No ultimo golpe a estrela vai para tras das duas: a camera lenta e para ver a cara dela.
     this.estoura(x, y, final ? 2.3 : forte ? 1.2 : 0.8, final ? 9 : 11);
@@ -985,6 +1452,7 @@ export class Luta extends Scene {
       this.particulas.poeira.explode(8, em.x, CHAO - 6);
       if (Math.random() < 0.6) this.time.delayedCall(320, () => !this.acabou && this.fala(quem, quem.p.falaDaRasteira, 1100));
     }
+    if (this.chefe && quem === this.lutadoras[1] && forte) this.particulas.glitter.explode(18, quem.x, CHAO - 330); // cada golpe dele e um numero
     if (forte || final) this.fundo.esbarra(em.x);
     if (final) this.termina(quem);
     else if (forte) this.tirada(quem, em);
@@ -1019,8 +1487,14 @@ export class Luta extends Scene {
 
   private termina(quem: Lutadora) {
     this.acabou = true;
-    this.lento = IMPACTO.duracaoFinal;
-    this.time.delayedCall(IMPACTO.duracaoFinal + 700, () => this.vence(quem));
+    // O ultimo golpe: o som some, a camera fecha em quem perdeu, e tudo volta de uma vez.
+    const dura = this.valeALuta(quem) ? IMPACTO.duracaoDecide : IMPACTO.duracaoFinal;
+    this.lento = dura;
+    this.derrotada = this.lutadoras.find((l) => l !== quem)!;
+    this.time.delayedCall(170, () => silencia((dura - 350) / 1000));
+    this.time.delayedCall(dura - 160, () => toca('grave'));
+    this.narrador.viu('fim', this.time.now, { sempre: true, atraso: dura + 150 });
+    this.time.delayedCall(dura + 700, () => this.vence(quem));
   }
 
   /** Mancha em degraus que se espalha debaixo de quem perdeu. */
@@ -1078,16 +1552,58 @@ export class Luta extends Scene {
     const base = alta ? Math.max(0.92, w / (BOTECO.largura - 30)) : 1;
     // Encostadas na parede, a camera acompanha um pouco, sem mostrar o fim do cenario.
     const longe = Math.abs(this.lutadoras[0].x - this.lutadoras[1].x);
-    const quer = this.entrada || this.acabou ? 0 : (alta ? 0.03 : 0.08) * Math.min(1, Math.max(0, (640 - longe) / 380));
+    const quer = this.entrada || this.acabou ? 0 : (alta ? 0.04 : IMPACTO.chegaPerto) * Math.min(1, Math.max(0, (640 - longe) / 380));
     this.perto += (quer - this.perto) * (1 - 0.965 ** k);
-    const z = this.zoom + this.perto;
+    // Golpe forte entorta um pouco e volta; combo grande segura a inclinacao.
+    const segura = this.combo >= 4 && !this.acabou ? IMPACTO.torto * this.lutadoras[0].lado : 0;
+    this.torto += (segura - this.torto) * (1 - 0.9 ** k);
+    this.tranco *= 0.84 ** k;
+    const z = this.zoom + this.perto + Math.abs(this.torto) * 2.4; // o zoom a mais esconde os cantos da tela torta
     const folga = Math.max(0, (BOTECO.largura - w / (base * (1 + z))) / 2 - (alta ? 10 : 30));
     const alvo = Math.max(-folga, Math.min(folga, meio * 0.36));
     this.olhar += (alvo - this.olhar) * (1 - 0.86 ** k);
     const foco = Math.max(-folga, Math.min(folga, this.olhar));
     cam.setZoom(base * (1 + z));
-    cam.setScroll(-w / 2 + foco + s(), Math.min(18, Math.max(-18, s())) + z * 300 - (alta ? 26 : 0));
+    cam.setRotation(this.torto);
+    cam.setScroll(-w / 2 + foco + this.tranco + s(), Math.min(18, Math.max(-18, s())) + z * 300 - (alta ? 26 : 0));
     this.fundo.passo(this.animo, k, foco);
+    this.viagens?.passo(this.animo, k, foco);
+    this.close(ms, w, s);
+  }
+
+  /** Na conversa a camera chega em quem fala, sem perder a outra de vista; a voz abre o quadro. Na volta, desliza ate a da luta. */
+  private dentro = { v: 0, x: 0, y: 360, z: 1 };
+  private close(ms: number, w: number, s: () => number) {
+    const d = this.dentro;
+    const c: { quem: number } | null = this.conversa ?? this.focoDaEntrada();
+    const cai = this.lento > 0 ? this.derrotada : null;
+    const fecha = this.mergulho?.l ?? cai;
+    const puxa = 1 - (this.mergulho ? 0.82 : cai ? 0.93 : 0.9) ** (ms / PASSO);
+    d.v += ((c || fecha ? 1 : 0) - d.v) * puxa;
+    if (!c && !fecha && d.v < 0.01) return;
+    if (fecha) {
+      const z = this.mergulho ? 2 : IMPACTO.closeFinal;
+      const folga = Math.max(0, (BOTECO.largura - w / z) / 2 - 30);
+      const y = CHAO - fecha.p.flutua - fecha.y - fecha.p.altura * (this.mergulho ? 0.72 : 0.5);
+      d.x += (Math.max(-folga, Math.min(folga, fecha.x)) - d.x) * puxa;
+      d.y += (Math.max(364 / z, Math.min(724 - 360 / z, y)) - d.y) * puxa;
+      d.z += (z - d.z) * puxa;
+    } else if (c) {
+      const l = this.lutadoras[Math.max(0, c.quem)];
+      const so = this.lutadoras[1].x > 2000;
+      const z = c.quem === -2 ? 1.34 : c.quem < 0 ? 1.06 : so ? 1.55 : 1.34;
+      const rosto = CHAO - l.p.flutua - l.p.altura * 0.84;
+      const folga = Math.max(0, (BOTECO.largura - w / z) / 2 - 30);
+      const x = c.quem === -2 ? 330 - (this.entrada / APRESENTA.eu) * 420 : c.quem < 0 ? 0 : so ? l.x + 70 : l.x * 0.5;
+      const y = c.quem < 0 ? 372 : Math.max(364 / z, rosto + 118 / z);
+      d.x += (Math.max(-folga, Math.min(folga, x)) - d.x) * puxa;
+      d.y += (y - d.y) * puxa;
+      d.z += (z - d.z) * puxa;
+    }
+    const cam = this.cameras.main;
+    cam.setZoom(cam.zoom + (d.z - cam.zoom) * d.v);
+    const [sx, sy] = [cam.scrollX, cam.scrollY];
+    cam.setScroll(sx + (d.x - w / 2 + s() - sx) * d.v, sy + (d.y - 360 - sy) * d.v);
   }
 }
 

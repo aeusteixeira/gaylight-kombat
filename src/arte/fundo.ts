@@ -37,6 +37,7 @@ export class Fundo {
   private brasa: Emissor | null = null;
   private chuva: Emissor | null = null;
   private aoGolpe: () => void = () => {}; // o que muda no lugar a cada golpe forte
+  private telas: GameObjects.Image[] = []; // as duas camadas do lugar
   private taxis: { img: GameObjects.Image; x: number; anda: number }[] = [];
   private graus: { n: number; numero: GameObjects.Text; onde: GameObjects.Text } | null = null;
   private grito: GameObjects.Text | null = null;
@@ -67,6 +68,7 @@ export class Fundo {
     if (pronto) for (const n of [longe, chave]) {
       const f = cena.add.image(0, PISO, n).setOrigin(0.5, this.c.piso!);
       f.setScale(BOTECO.largura / f.width);
+      this.telas.push(f);
       if (n === longe) this.longe(f).setDepth(-2);
     }
     this.criaPassantes();
@@ -91,6 +93,36 @@ export class Fundo {
     if (this.c.vivo === 'sede') this.sede();
     if (this.c.vivo === 'camarim') this.camarim();
     if (this.c.vivo === 'calcadao') this.calcadao((BOTECO.largura * cena.textures.get(chave).getSourceImage().height) / cena.textures.get(chave).getSourceImage().width);
+  }
+
+  /** Round final: a luz do lugar muda, a plateia chega mais perto e o tempo vira. */
+  anoitece() {
+    const { cena } = this;
+    // [camada de longe, camada de perto]
+    const [la, ca] = ({ mata: [0x7f96cc, 0x93a6cc], bar: [0x8a6ab0, 0xb48cc0], camarim: [0xa07ad8, 0xcaa0e8], calcadao: [0xff9a5e, 0xe8a48c], ovo: [0xff8f8f, 0xf0b0b4], sede: [0x7a80c8, 0xb0b4e0] } as const)[this.c.vivo ?? 'bar'];
+    const mistura = (a: number, b: number, v: number) => [16, 8, 0].reduce((cor, d) => cor | (Math.round(((a >> d) & 255) + (((b >> d) & 255) - ((a >> d) & 255)) * v) << d), 0);
+    const plateia = this.gente.map((g) => g.img.scale);
+    const luz = { v: 0 };
+    cena.tweens.add({ targets: luz, v: 1, duration: 2600, ease: 'Sine.InOut', onUpdate: () => {
+      this.telas.forEach((f, i) => f.setTint(mistura(0xffffff, i ? ca : la, luz.v)));
+      for (const p of this.passantes) p.img.setTint(mistura(0xffffff, ca, luz.v));
+      this.gente.forEach((g, i) => g.img.setTint(mistura(0xc4bccb, 0xffffff, luz.v)).setScale(plateia[i] * (1 + 0.14 * luz.v)));
+    } });
+    if (this.c.vivo === 'mata') {
+      if (!cena.textures.exists('pingo')) cena.make.graphics({}, false).fillStyle(0xbfd8ff).fillRect(0, 0, 3, 30).generateTexture('pingo', 3, 30).destroy();
+      cena.add.particles(0, -40, 'pingo', { x: { min: -780, max: 920 }, speedY: { min: 1000, max: 1300 }, speedX: -150, rotate: 7, lifespan: 720, frequency: 16, quantity: 2, alpha: { min: 0.2, max: 0.5 }, scaleY: { min: 0.7, max: 1.3 } }).setDepth(24);
+    } else if (this.chuva) cena.time.addEvent({ delay: 700, loop: true, callback: () => this.chuva!.explode(1) });
+  }
+
+  /** A luta foi para outro lugar: some a plateia e, com `tudo`, o que quebra e o que passa na frente. */
+  esvazia(tudo = false) {
+    for (const g of this.gente) g.img.setVisible(false);
+    if (!tudo) return;
+    for (const f of this.frente) f.img.setVisible(false);
+    for (const e of this.quebraveis) {
+      e.img.setVisible(false).disableInteractive();
+      e.inteiro = false;
+    }
   }
 
   /** Marca como distante: acompanha a camera quase toda, e por isso parece longe. */
@@ -250,7 +282,7 @@ export class Fundo {
     this.chuva = this.cena.add.particles(0, -30, 'ovinho', { x: { min: -800, max: 800 }, emitting: false, gravityY: 90, lifespan: 3000, speedY: { min: 80, max: 210 }, speedX: { min: -50, max: 50 }, rotate: { start: -90, end: 270 }, scale: { min: 0.8, max: 1.3 }, maxAliveParticles: 40 }).setDepth(2);
   }
 
-  /** Taxi passando na avenida atras do vidro; o golpe forte manda um buzinando e chovem estrelas. */
+  /** Taxi passando na avenida atras do vidro; o golpe forte manda mais um e chovem estrelas (sem buzina: a cada pancada, irritava). */
   private sede() {
     this.placa('sede', 142);
     const chave = chaveDe('pecas/taxi');
@@ -266,7 +298,6 @@ export class Fundo {
         this.taxis.push({ img, x: -400 + i * 330, anda });
       }
     }
-    this.aoGolpe = () => toca('buzina');
     this.chuva = this.cena.add.particles(0, -30, 'estrelinha', { x: { min: -800, max: 800 }, tint: [0xffd23f, 0xfff0a0], emitting: false, gravityY: 100, lifespan: 2900, speedY: { min: 80, max: 220 }, speedX: { min: -30, max: 30 }, rotate: { start: 0, end: 300 }, scale: { min: 0.7, max: 1.2 }, maxAliveParticles: 40 }).setDepth(2);
   }
 

@@ -1,10 +1,11 @@
 import { type FX, type GameObjects, Scene } from 'phaser';
-import { type Pose, imagemDoEfeito, preparaFolha, quadrosDaPose } from '../arte/folhas';
-import { CENAS, type IdDaCena } from '../config/cenas';
+import { type Pose, corpoDe, imagemDoEfeito, preparaFolha, quadrosDaPose } from '../arte/folhas';
+import { CENAS, REPLAY, type IdDaCena } from '../config/cenas';
 import type { Camada, Cena, Curva, DeAte, Mundo, Plano } from '../config/cenas/tipos';
 import type { Personagem } from '../config/personagens';
 import { medoDe } from '../config/medos';
 import { type Peca, Palco3d } from './palco3d';
+import { Novela } from './novela';
 import { pintaOlho } from '../arte/olhos';
 import { calaCanto, fala, preparaCanto, repete, tocaMusica } from '../som/musicas';
 import { silencia, toca, tocaDe } from '../som/som';
@@ -23,7 +24,7 @@ export function carregaImagem(cena: Scene, nome: string) {
 /** Pede o que sobra dela numa fatality; quem nao tem o desenho proprio usa a pose daquela morte. */
 export function carregaSobra(cena: Scene, qual: string, ela: string) {
   if (imagens[`../gerado/cenas/objetos-${qual}-${ela}.webp`]) return carregaImagem(cena, `objetos/${qual}-${ela}`);
-  if (qual !== 'garrafa' && qual !== 'formada') return;
+  if (qual !== 'garrafa' && qual !== 'formada' && qual !== 'buraco') return;
   carregaImagem(cena, `poses/${ela}`);
   if (qual === 'garrafa') carregaImagem(cena, 'objetos/garrafa-matilda');
 }
@@ -38,6 +39,21 @@ export function montaSobra(cena: Scene, qual: string, ela: string) {
   if (qual === 'formada') {
     const t = cena.textures.createCanvas(chave, 520, 400)!;
     pose(t.getContext(), 7, 0, -120, 520);
+    return void t.refresh();
+  }
+  if (qual === 'buraco') { // o formato dela afundado no chao: a beirada de terra e o escuro por dentro
+    const t = cena.textures.createCanvas(chave, 560, 170)!;
+    const k = t.getContext();
+    const forma = document.createElement('canvas');
+    forma.width = forma.height = 520;
+    const f = forma.getContext('2d')!;
+    pose(f, 4, 0, 0, 520); // de pernas abertas e punhos no alto: o formato se le bem
+    f.globalCompositeOperation = 'source-in';
+    for (const [cor, y, cresce] of [['#7a4a26', 0, 24], ['#c98a4e', 5, 12], ['#120a08', 9, 0]] as const) {
+      f.fillStyle = cor;
+      f.fillRect(0, 0, 520, 520);
+      k.drawImage(forma, 20 - cresce / 2, 8 + y - cresce / 4, 520 + cresce, 140 + cresce / 2);
+    }
     return void t.refresh();
   }
   if (qual !== 'garrafa' || !cena.textures.exists(vidro)) return;
@@ -80,9 +96,17 @@ function imagemDa(c: Camada, ela: string): string | undefined {
   return c.imagem?.replace('{ela}', ela);
 }
 
-/** Cena com sorteio: escolhe os planos da vez e acerta o relogio de cada um. */
-function monta(cena: Cena): Cena {
-  if (!cena.sorteia) return cena;
+/** O fatality acaba com o melhor pedaco de novo, em camera lenta, filmado do outro lado pelo Thaluxo. */
+function comReplay(cena: Cena): Cena {
+  const qual = REPLAY[cena.id];
+  if (qual === undefined) return cena;
+  const { texto: _a, textoDela: _b, deNovo: _c, titulo: _d, musica: _e, calaMusica: _f, silencio: _g, borrao: _h, ...p } = cena.planos[qual];
+  return { ...cena, planos: [...cena.planos, { ...p, replay: true, fala: 'n-denovo', lenta: { de: 0, ate: p.dura, vel: 0.6 } }] };
+}
+
+/** Cena com sorteio: escolhe os planos da vez e acerta o relogio de cada um. Contra o Thaluxo nao ha replay: e ele quem filma. */
+function monta(cena: Cena, ela: string): Cena {
+  if (!cena.sorteia) return ela === 'thaluxo' ? cena : comReplay(cena);
   const { depoisDo, opcoes, horas } = cena.sorteia;
   const baralho = [...opcoes];
   const escolhidos = horas.map((h) => {
@@ -107,7 +131,7 @@ export function criaCaraDaPlanta(cena: Scene, ela: Personagem) {
   const pes = q.h / 2 - q.oy; // da borda de cima ate a base do corpo, no recorte
   const [topo, queixo] = [Math.max(0, pes - folha.altura), Math.min(q.h, pes - ela.nariz.y + 46)];
   const meio = q.w / 2 - q.ox + ela.nariz.x * 0.5;
-  const img = cena.add.image(0, 0, ela.id, nome).setCrop(meio - 75, topo, 150, queixo - topo);
+  const img = cena.add.image(0, 0, corpoDe(ela), nome).setCrop(meio - 75, topo, 150, queixo - topo);
   return img.setOrigin(meio / q.w, (topo + queixo) / 2 / q.h).setData('altura', queixo - topo).setFlipX(false);
 }
 
@@ -142,7 +166,7 @@ export function criaCaixinha(cena: Scene, ela: Personagem) {
   const nome = quadrosDaPose(folha, 'parada')[0];
   const q = folha.quadros[nome];
   const k = Math.min((alt * 0.94) / q.h, (l * 0.94) / q.w);
-  const boneca = cena.add.image(0, y + alt - 4, ela.id, nome).setOrigin(0.5, 1).setScale(-k, k);
+  const boneca = cena.add.image(0, y + alt - 4, corpoDe(ela), nome).setOrigin(0.5, 1).setScale(-k, k);
   const brilho = cena.add.graphics();
   for (const [em, larg] of [[0.16, 0.13], [0.36, 0.05]]) brilho.fillStyle(0xffffff, 0.2).fillPoints([[em + larg, 0], [em, 0], [em - 0.16, 1], [em - 0.16 + larg, 1]].map(([px, py]) => ({ x: x + Math.max(0, px) * l, y: y + py * alt })), true);
   const etiqueta = cena.add.text(0, (JANELA.etiqueta - 1) * A, 'NUNCA TIRAR\nDA EMBALAGEM', { fontFamily: FONTE, fontSize: '32px', color: '#5a1030', align: 'center', lineSpacing: 6 }).setOrigin(0.5);
@@ -189,7 +213,7 @@ const COFRES = [11, 10, 11, 10, 9].flatMap((n, f) => Array.from({ length: n }, (
   const x = 0.5 + ((i - (n - 1) / 2) / n) * 1.08 + (((i * 7 + f * 3) % 5) - 2) * 0.008;
   return { x, y: 0.7 + f * 0.065 + ((i * 5 + f) % 3) * 0.008, tam: 0.72 + f * 0.1, vez: Math.min(1, Math.abs(x - 0.5) * 1.1 + ((i * 11 + f * 17) % 23) / 50), sorte: ((i * 37 + f * 53) % 89) / 89 };
 }));
-const PECAS: Record<string, readonly [number, number]> = { orbita: [4, 3], poses: [3, 3], taxi: [4, 3], cofre: [4, 3], nuvem: [3, 3], explosao: [3, 2], ursa: [4, 2], ursao: [2, 1], esmagadas: [2, 1], cha: [4, 1], xama: [3, 1], eras1: [4, 3], eras2: [4, 3], seres: [4, 3], vidas: [4, 2], bebem: [3, 2], queda: [3, 2], fantasia: [3, 2], sombra: [4, 1], clareira: [4, 2], fogo: [4, 2] }; // colunas e linhas de cada folha de pecas
+const PECAS: Record<string, readonly [number, number]> = { orbita: [4, 3], poses: [3, 3], taxi: [4, 3], cofre: [4, 3], nuvem: [3, 3], explosao: [3, 2], ursa: [4, 2], ursao: [2, 1], esmagadas: [2, 1], cha: [4, 1], xama: [3, 1], eras1: [4, 3], eras2: [4, 3], seres: [4, 3], vidas: [4, 2], bebem: [3, 2], queda: [3, 2], fantasia: [3, 2], sombra: [4, 1], clareira: [4, 2], fogo: [4, 2], ancestrais: [4, 2], velhinha: [4, 1], punho: [2, 1], chama: [3, 1], rio: [1, 1], final: [3, 2], giro: [4, 1], caretas: [4, 1], sonhos: [4, 2] }; // colunas e linhas de cada folha de pecas
 /** Frota: o lugar de cada taxi atras do primeiro (em larguras) e a faixa da rua (-1 no fundo, 1 na frente). Ja na ordem de pintar, menos o primeiro. */
 const BANDO = [[0, 0], [-0.55, -1], [-1.75, -1], [-2.95, -1], [-1.2, 0], [-2.35, 0], [-0.62, 1], [-1.85, 1], [-3, 1]];
 /** Explosao: casa da folha, para onde vai (em telas), quanto sobe, tamanho e giro. */
@@ -197,8 +221,8 @@ const DESTROCOS = [[5, -0.42, 0.85, 1.05, -2.2], [7, 0.4, 0.95, 1.05, 2.6], [6, 
 const BATE = 0.3; // carimbo: parte do plano em que ele encosta
 
 /** Pede as imagens de uma cena. A luta chama antes, para a cena entrar sem espera. */
-export function carregaCena(cena: Scene, id: IdDaCena, ela: string) {
-  const roteiro: Cena = CENAS[id];
+export function carregaCena(cena: Scene, qual: IdDaCena | Cena, ela: string) {
+  const roteiro: Cena = typeof qual === 'string' ? CENAS[qual] : qual;
   for (const p of [...roteiro.planos, ...(roteiro.sorteia?.opcoes ?? [])]) for (const c of p.camadas) {
     const nome = imagemDa(c, ela);
     if (c.imagem?.endsWith('-{ela}')) carregaSobra(cena, c.imagem.slice(8, -6), ela);
@@ -228,7 +252,9 @@ const jaViu = (id: string) => {
   }
 };
 
-export interface PedidoDeCena { id: IdDaCena; eu: Personagem; ela: Personagem; deNovo?: boolean; fim: () => void }
+/** fim: `inteira` = chegou ao fim sem apertar PULAR. */
+export interface PedidoDeCena { id: IdDaCena; roteiro?: Cena; // roteiro: cena montada na hora, no lugar da de `id`
+  eu: Personagem; ela: Personagem; deNovo?: boolean; fim: (inteira: boolean) => void }
 
 /** Toca qualquer cena de config/cenas por cima da luta congelada. */
 export class Cinema extends Scene {
@@ -261,12 +287,13 @@ export class Cinema extends Scene {
 
   init(pedido: PedidoDeCena) {
     this.pedido = pedido;
-    this.roteiro = monta(CENAS[pedido.id]);
+    this.roteiro = pedido.roteiro ?? monta(CENAS[pedido.id], pedido.ela.id);
     this.faixa = this.roteiro.faixa ?? FAIXA;
   }
 
   preload() {
-    carregaCena(this, this.pedido.id, this.pedido.ela.id);
+    carregaCena(this, this.roteiro, this.pedido.ela.id);
+    if (this.roteiro.planos.some((p) => p.novela)) carregaImagem(this, 'pecas/novela');
   }
 
   create() {
@@ -283,40 +310,97 @@ export class Cinema extends Scene {
     this.faixas = [0, 1].map(() => this.add.rectangle(w / 2, 0, w * 1.2, h, 0x000000));
     this.texto = this.add.text(w / 2, h - this.faixa - 58, '', { fontFamily: FONTE, fontSize: '46px', color: this.roteiro.texto?.cor ?? '#d8ff9a', stroke: this.roteiro.texto?.contorno ?? '#0b2413', strokeThickness: 14, align: 'center', lineSpacing: 12 }).setOrigin(0.5);
     this.titulo = this.add.text(w / 2, h * 0.36, '', { fontFamily: FONTE, fontSize: '104px', color: '#ff3b3b', stroke: '#1a0408', strokeThickness: 26 }).setOrigin(0.5);
+    this.placa = this.add.graphics();
+    this.nome = this.add.text(0, 0, '', { fontFamily: FONTE, fontSize: '20px', color: '#ffffff', stroke: '#150a1e', strokeThickness: 6 }).setOrigin(0, 0.5);
+    this.children.bringToTop(this.texto);
+    this.novela = null;
+    this.puxou = this.surdaAte = 0;
+    this.criaCelular();
     const { id } = this.pedido;
     if (this.roteiro.livre || jaViu(id)) {
       const pula = this.add.text(w - 24, this.roteiro.livre ? 34 : h - 42, 'PULAR >', { fontFamily: FONTE, fontSize: '20px', color: '#ffffff', stroke: '#000000', strokeThickness: 6, padding: { x: 26, y: 24 } }).setOrigin(1, 0.5).setInteractive();
       pula.on('pointerup', () => this.acaba());
-      const adianta = () => { if (this.t > 350) { calaCanto(); this.proximo(); } };
+      const adianta = () => { if (this.puxa() || this.total < this.surdaAte) return; if (this.novela) this.novela.fim(); else if (this.t > 350) { calaCanto(); this.proximo(); } };
       if (this.roteiro.livre) this.input.on('pointerup', (_: unknown, embaixo: unknown[]) => !embaixo.includes(pula) && adianta());
       this.input.keyboard?.on('keydown', (e: KeyboardEvent) => {
+        if (e.code !== 'Escape' && !e.repeat && this.puxa()) return;
         if (this.roteiro.livre && !e.repeat && ['Enter', 'Space', 'ArrowRight'].includes(e.code)) adianta();
         else if (['Enter', 'Space', 'Escape'].includes(e.code)) this.acaba();
       });
     }
-    for (const p of this.roteiro.planos) if (p.fala) preparaCanto(`fala-${p.fala}`);
+    for (const p of this.roteiro.planos) {
+      if (p.fala) preparaCanto(`fala-${p.fala}`);
+      if (p.musica) preparaCanto(p.musica);
+    }
+    if (!this.roteiro.livre) this.tweens.add({ targets: this.cameras.main.setZoom(1.16), zoom: 1, duration: 260, ease: 'Cubic.Out' }); // continua o mergulho da luta
     this.calaMusica = this.roteiro.musica ? tocaMusica(this.roteiro.musica) : null;
     this.proximo();
     this.update(0, 0);
   }
 
-  private proximo() {
+  private placa!: GameObjects.Graphics;
+  private nome!: GameObjects.Text;
+  private novela: Novela | null = null;
+  private pulso = 0; // o aviso cresce a cada aperto
+  private puxou = 0; // plano com `aperta`: 0 a 1
+  private surdaAte = 0; // quem estava apertando sem parar nao pula o plano seguinte
+  private puxa() {
+    const vezes = this.roteiro.planos[this.plano]?.aperta;
+    if (!vezes) return false;
+    this.puxou += 1 / vezes;
+    toca('tambor');
+    toca('vento');
+    this.pulso = 1;
+    return true;
+  }
+  private celular!: GameObjects.Container;
+  private gravando!: GameObjects.Text;
+  /** A tela do celular dele por cima do replay: cantos do visor, REC e a audiencia. */
+  private criaCelular() {
+    const { width: w, height: h } = this.scale;
+    const m = this.faixa + 18;
+    const g = this.add.graphics().lineStyle(6, 0xffffff, 0.9);
+    for (const [x, y, sx, sy] of [[30, m, 1, 1], [w - 30, m, -1, 1], [30, h - m, 1, -1], [w - 30, h - m, -1, -1]]) g.beginPath().moveTo(x + sx * 64, y).lineTo(x, y).lineTo(x, y + sy * 64).strokePath();
+    const letra = (x: number, y: number, s: string, tam: number, cor = '#ffffff') => this.add.text(x, y, s, { fontFamily: FONTE, fontSize: `${tam}px`, color: cor, stroke: '#150a1e', strokeThickness: 8 });
+    this.gravando = letra(60, m + 26, '', 22, '#ff4d4d');
+    this.celular = this.add.container(0, 0, [g, this.gravando, letra(60, h - m - 70, '1 VISUALIZAÇÃO', 22), letra(60, h - m - 38, '(FOI ELE)', 14, '#ffd23f')]).setVisible(false);
+  }
+
+  private proximo(): void {
     this.plano++;
     this.t = this.tocados = this.gelo = 0;
     this.falou = false;
+    this.puxou = 0;
     this.palco.removeAll(true);
     this.vivas = [];
     const p = this.roteiro.planos[this.plano];
     if (this.ambiente && this.ambiente.nome !== p?.ambiente) { this.ambiente.cala(); this.ambiente = null; }
     if (!p) return this.acaba();
+    if (p.precisa && !this.textures.exists(chaveDe(p.precisa))) return this.proximo();
+    if (p.novela) {
+      if (!Novela.tem(this)) return this.proximo();
+      this.novela = new Novela(this, () => { this.novela = null; this.proximo(); });
+    }
     if (p.ambiente && !this.ambiente) this.ambiente = { nome: p.ambiente, cala: repete(p.ambiente) };
     if (p.calaMusica || p.musica) this.calaMusica?.(0.15);
     if (p.calaMusica) this.calaMusica = null;
     if (p.musica) this.calaMusica = tocaMusica(p.musica);
     this.fundo.setFillStyle(p.fundo ?? 0x000000).setAlpha(1 - (p.luta ?? 0));
     this.calou = false;
-    this.texto.setText((this.pedido.deNovo && p.deNovo) || (p.texto ?? '')).setFontSize(p.textoEm?.tam ?? ((p.texto?.length ?? 0) > 20 ? 34 : 46));
+    const texto = (this.pedido.deNovo && p.deNovo) || (p.textoDela?.[this.pedido.ela.id] ?? p.texto ?? '');
+    this.texto.setColor(this.roteiro.texto?.cor ?? '#d8ff9a').setText(texto).setFontSize(p.textoEm?.tam ?? (texto.length > 20 ? 34 : 46));
+    this.texto.setWordWrapWidth(p.nome ? this.scale.width - 170 : null).setAlign(p.nome ? 'left' : 'center').setOrigin(p.nome ? 0 : 0.5, p.nome ? 0 : 0.5).setLineSpacing(p.nome ? 16 : 12);
+    this.nome.setText(p.nome?.texto ?? '');
+    this.placa.clear();
+    if (p.nome) {
+      // O mesmo balao da conversa da luta (src/cenas/conversa.ts), com o nome na esquerda.
+      const [x0, x1, y0, y1, placa] = [34, this.scale.width - 34, 540, 704, this.nome.width + 44];
+      this.nome.setPosition(74, y0 - 8);
+      this.placa.fillStyle(0x150a1e, 0.94).fillRect(x0 - 6, y0 - 6, x1 - x0 + 12, y1 - y0 + 12).fillStyle(p.nome.cor).fillRect(x0, y0, x1 - x0, y1 - y0).fillStyle(0x21102e).fillRect(x0 + 5, y0 + 5, x1 - x0 - 10, y1 - y0 - 10);
+      this.placa.fillStyle(0x150a1e).fillRect(x0 + 8, y0 - 32, placa + 12, 48).fillStyle(p.nome.cor).fillRect(x0 + 14, y0 - 26, placa, 36).fillStyle(0x150a1e, 0.45).fillRect(x0 + 18, y0 - 22, placa - 8, 28);
+    }
     this.titulo.setText(p.titulo ?? '');
+    this.celular.setVisible(!!p.replay);
     for (const c of p.camadas) {
       const quantas = c.tipo === 'tunel' ? 26 : c.tipo === 'folhas' ? 16 : c.tipo === 'mandala' || c.tipo === 'medo' || c.tipo === 'desaba' ? 2 : c.tipo === 'planta' ? 4 : c.tipo === 'copos' ? COPOS.length : c.tipo === 'chuva' ? PILHA.length : c.tipo === 'frota' ? BANDO.length + 3 : c.tipo === 'saraivada' ? COFRES.length : c.tipo === 'dinheiro' ? 76 : c.tipo === 'ceu' ? 1 + CEU.length * 2 : c.tipo === 'explosao' ? DESTROCOS.length + 1 : ['olhos', 'broto', 'textao', 'pauta', 'relogio', 'menu', 'barra', 'app', 'clima', 'caixinha', 'mundo'].includes(c.tipo) ? 0 : 1;
       const pecas: GameObjects.Image[] = [];
@@ -412,7 +496,7 @@ export class Cinema extends Scene {
     const lista = quadrosDaPose(folha, pose);
     const nome = lista[n % lista.length];
     const q = folha.quadros[nome];
-    return this.add.image(0, 0, ela.id, nome).setOrigin(0.5 - q.ox / q.w, 0.5 - q.oy / q.h);
+    return this.add.image(0, 0, corpoDe(ela), nome).setOrigin(0.5 - q.ox / q.w, 0.5 - q.oy / q.h);
   }
 
   /** A semente cai na cabeca dela, some, e nasce um caule com duas folhinhas. */
@@ -421,7 +505,7 @@ export class Cinema extends Scene {
     const { ela } = this.pedido;
     if (!dela) return;
     const topo = ela.rosto?.topo;
-    const temCara = topo && dela.texture.key !== ela.id;
+    const temCara = topo && dela.texture.key !== corpoDe(ela);
     const x = temCara ? dela.x + (topo.x - 0.5) * dela.displayWidth : dela.x;
     const y = temCara ? dela.y + (topo.y - 0.5) * dela.displayHeight : dela.y - 335 * dela.scaleY;
     const u = 11;
@@ -619,7 +703,7 @@ export class Cinema extends Scene {
         const chave = chaveDe(ator.imagem ?? (folha.includes('/') ? folha : `pecas/${folha}`));
         let img: GameObjects.Image;
         if (ator.luz !== undefined) img = this.clarao().setTint(ator.luz);
-        else if (ator.pose) img = this.recorte(ator.pose, undefined, ator.quadro);
+        else if (ator.pose) img = this.recorte(ator.pose, ator.minha ? this.pedido.eu : undefined, ator.quadro);
         else if (!this.textures.exists(chave)) {
           if (ator.vitima === undefined && ator.esmagada === undefined && ator.cara === undefined) continue;
           img = this.recorte('apanha'); // sem a folha de derrotas, usa o corpo da luta
@@ -963,6 +1047,15 @@ export class Cinema extends Scene {
     const [fx, fy] = [(cam?.em?.[0] ?? 0.5) * w, (cam?.em?.[1] ?? 0.5) * h];
     this.palco.setScale(z).setRotation(giro).setPosition(fx - (fx * Math.cos(giro) - fy * Math.sin(giro)) * z + sx, fy - (fx * Math.sin(giro) + fy * Math.cos(giro)) * z + sy);
 
+    if (p.replay) { // o outro lado da rua, na mao de quem filma
+      const [E, torto] = [1.14, -0.035 + Math.sin(this.total * 0.0013) * 0.012];
+      const [px, py] = [(w - this.palco.x - w / 2) * E + Math.sin(this.total * 0.0021) * 7, (this.palco.y - h / 2) * E + Math.sin(this.total * 0.0017) * 5];
+      const [c, s] = [Math.cos(torto), Math.sin(torto)];
+      this.palco.setScale(-z * E, z * E).setRotation(torto - giro).setPosition(w / 2 + px * c - py * s, h / 2 + px * s + py * c);
+      const seg = Math.floor(this.t / 600);
+      this.gravando.setText(`${this.total % 1200 < 800 ? '●' : ' '} REC 02:0${Math.min(9, seg)}`);
+    }
+
     const parado = !!p.congela && this.gelo > 0 && this.gelo < p.congela.dura;
     this.atras.clear();
     if (parado) {
@@ -1057,6 +1150,7 @@ export class Cinema extends Scene {
   private acaba() {
     if (this.saindo) return;
     this.saindo = 1;
+    this.novela?.fecha();
     this.ambiente?.cala();
     this.ambiente = null;
     if (this.roteiro.planos[this.plano] && this.roteiro.livre) calaCanto();
@@ -1065,16 +1159,21 @@ export class Cinema extends Scene {
       localStorage.setItem(`gk-viu-${this.pedido.id}`, '1');
     } catch { /* sem armazenamento: o botao de pular nao aparece, so isso */ }
     this.scene.stop();
-    this.pedido.fim();
+    this.pedido.fim(!this.roteiro.planos[this.plano]);
   }
 
   update(_: number, dt: number) {
     if (this.saindo) return;
+    if (this.novela) return this.novela.passo(dt);
     const ms = Math.min(dt, 60);
     this.total += ms;
     let p = this.roteiro.planos[this.plano] as Plano;
     if (p.congela && this.t >= p.congela.em && this.gelo < p.congela.dura) this.gelo += ms;
-    else this.t += p.lenta && this.t >= p.lenta.de && this.t < p.lenta.ate ? ms * p.lenta.vel : ms;
+    else if (p.aperta) {
+      this.puxou += ms * 0.00006;
+      this.t += (Math.min(1.03, this.puxou) * p.dura * 1.02 - this.t) * Math.min(1, ms / 110);
+      if (this.t >= p.dura) this.surdaAte = this.total + 2400;
+    } else this.t += p.lenta && this.t >= p.lenta.de && this.t < p.lenta.ate ? ms * p.lenta.vel : ms;
     if (this.t >= p.dura) {
       this.proximo();
       if (this.saindo) return;
@@ -1194,7 +1293,7 @@ export class Cinema extends Scene {
         const y = v(c.y, 0.5, c.anda ? quando * quando * (3 - 2 * quando) : suave) * h;
         img.setAlpha(v(c.alfa, 1)).setRotation(v(c.giro, 0));
         if (c.tinta !== undefined) img.setTint(c.tinta);
-        const temCara = !!c.rosto && img.texture.key !== this.pedido.ela.id;
+        const temCara = !!c.rosto && img.texture.key !== corpoDe(this.pedido.ela);
         const cobre = Math.max((w + 60) / img.width, (h + 60) / img.height) * v(c.zoom, 1, anda(a, c.curva));
         if (c.tipo === 'imagem') {
           img.setScale(cobre);
@@ -1225,7 +1324,7 @@ export class Cinema extends Scene {
           if (i === 0) viva.matiz?.hue(v(c.matiz, 0, a));
         } else if (c.tipo === 'olhar') {
           const { olhar, nariz } = this.pedido.ela;
-          if (img.texture.key === this.pedido.ela.id) {
+          if (img.texture.key === corpoDe(this.pedido.ela)) {
             // Sem a arte dos olhos: o rosto da folha bem de perto.
             const k = ((3.4 * h) / 340) * v(c.zoom, 1);
             img.setScale(-k, k).setPosition(w / 2 + nariz.x * 0.5 * k, h / 2 + nariz.y * k);
@@ -1337,7 +1436,15 @@ export class Cinema extends Scene {
     // O titulo cai de cima, bate e fica.
     const cai = Math.min(1, this.t / 170);
     this.titulo.setPosition(w / 2, h * 0.36).setAlpha(cai).setScale(1.7 - 0.7 * cai + Math.max(0, 1 - Math.abs(this.t - 230) / 60) * 0.06);
-    this.texto.setPosition((p.textoEm?.x ?? 0.5) * w, p.textoEm?.y ? p.textoEm.y * h : this.roteiro.rodape ? h - this.roteiro.rodape / 2 : h - this.faixa - 58).setAlpha(Math.min(1, Math.max(0, (this.t - 180) / 160))).setScale(this.roteiro.rodape ? 1 : 1 + 0.05 * a);
+    if (p.nome) this.texto.setPosition(74, 584).setAlpha(Math.min(1, Math.max(0, (this.t - 120) / 120))).setScale(1);
+    else this.texto.setPosition((p.textoEm?.x ?? 0.5) * w, p.textoEm?.y ? p.textoEm.y * h : this.roteiro.rodape ? h - this.roteiro.rodape / 2 : h - this.faixa - 58).setAlpha(Math.min(1, Math.max(0, (this.t - 180) / 160))).setScale(this.roteiro.rodape ? 1 : 1 + 0.05 * a);
+
+    if (p.aperta) { // o aviso pula a cada aperto, e a barra enche
+      this.pulso = Math.max(0, this.pulso - ms / 160);
+      this.texto.setScale(1 + 0.05 * Math.sin(this.total * 0.012) + 0.2 * this.pulso).setColor(this.pulso > 0.4 ? '#ffd23f' : '#ffffff');
+      const [x, y, larga] = [w / 2 - 230, h * 0.82 + 34, 460];
+      this.placa.clear().fillStyle(0x150a1e).fillRect(x - 6, y - 6, larga + 12, 30).fillStyle(0x4a1a3a).fillRect(x, y, larga, 18).fillStyle(0xffd23f).fillRect(x, y, larga * Math.min(1, this.puxou), 18);
+    }
 
     // As faixas entram com a cena; no plano do olho, elas se abrem a partir do meio.
     let borda = this.faixa * Math.min(1, this.total / 220);

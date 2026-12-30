@@ -1,6 +1,6 @@
 import type { GameObjects, Scene } from 'phaser';
 import { CARIMBADA, CHAO, CHEGADA, ENTRADA, TONTA, VIAGEM } from '../config/ajustes';
-import { type Folha, type Pose, type PoseDaForma, preparaFolha, quadroDoEfeito, quadrosDaPose, temArte } from '../arte/folhas';
+import { type Folha, type Pose, type PoseDaForma, corpoDe, preparaFolha, quadroDoEfeito, quadrosDaPose, temArte } from '../arte/folhas';
 import type { Lutadora } from './lutadora';
 
 /** Mola: recebe um tranco e volta passando um pouco do ponto. E o que da vida a uma pose so. */
@@ -33,6 +33,7 @@ interface EfeitoVivo { img: GameObjects.Image; t: number; dura: number; ox: numb
 /** Corpo na tela. Le o estado da Lutadora e transforma em pose, esticada, inclinada e salto. */
 export class Boneco {
   private folha: Folha;
+  private base: Folha; // a de sempre: guarda os efeitos e o corpo transformado, que nao mudam com a roupa
   private escala: number;
   private corpo: GameObjects.Image;
   private sombra: GameObjects.Image;
@@ -50,6 +51,9 @@ export class Boneco {
   private vy = 0;
   private xAntes: number;
   private relogio = Math.random() * 100;
+  private noAr: number; // quanto ela flutua com a roupa de sempre
+  private ocio = 0; // quadros seguidos parada
+  private ultimaVez = 0;
   private pose: Pose = 'parada';
   private quadros = new Map<Pose | PoseDaForma, string[]>();
   private passada = 0; // andamento da caminhada, em quadros do desenho
@@ -62,12 +66,15 @@ export class Boneco {
   /** O que a mata faz com ela: some na terra, sai voando de ponta-cabeca. Nulo na luta comum. */
   mata: { some: boolean; baixo: number; alto: number; giro: number } | null = null;
   colo = 0; // sentada no urso: sobe um pouco
+  /** Pose forcada, por cima do que ela estiver fazendo: a selfie do Thaluxo. */
+  posa: [Pose, number] | null = null;
   subida = 0; // quanto ja subiu em meditacao na vitoria
   private vultos: { img: GameObjects.Image; resta: number }[] = [];
   aoCair: (() => void) | null = null;
 
   constructor(private cena: Scene, private l: Lutadora) {
-    this.folha = preparaFolha(cena, l.p);
+    this.noAr = l.p.flutua;
+    this.folha = this.base = preparaFolha(cena, l.p);
     this.escala = l.p.altura / this.folha.altura;
     this.xAntes = l.x;
     this.sombra = cena.add.image(0, CHAO + 4, 'sombra').setDepth(5).setScale(1.5, 1.3);
@@ -87,7 +94,7 @@ export class Boneco {
   private get formada() {
     const { l } = this;
     const letra = l.divina > 0 && l.estado !== 'caida' ? l.p.forma?.corpo : undefined;
-    return letra && `corpo_${letra}parada1` in this.folha.quadros ? letra : null;
+    return letra && `corpo_${letra}parada1` in this.base.quadros ? letra : null;
   }
 
   /** A pose que vale agora: a da forma no lugar da de sempre. */
@@ -100,7 +107,7 @@ export class Boneco {
   private lista(p: Pose) {
     const vale = this.vale(p);
     let l = this.quadros.get(vale);
-    if (!l) this.quadros.set(vale, (l = quadrosDaPose(this.folha, vale)));
+    if (!l) this.quadros.set(vale, (l = quadrosDaPose(vale === p ? this.folha : this.base, vale)));
     return l;
   }
 
@@ -109,15 +116,30 @@ export class Boneco {
     const l = this.lista(p);
     this.pose = p;
     const nome = l[Math.max(0, Math.min(l.length - 1, Math.floor(i)))];
+    const textura = this.vale(p) === p ? corpoDe(this.l.p) : this.l.p.id;
+    if (textura !== this.corpo.texture.key) this.corpo.setTexture(textura);
     if (nome !== this.corpo.frame.name) this.corpo.setFrame(nome, true, false);
   }
 
   /** Indice do quadro em que o golpe acerta. */
   private impacto(p: Pose) {
-    return this.folha.impacto?.[this.vale(p)] ?? Math.max(0, this.lista(p).length - 2);
+    return (this.vale(p) === p ? this.folha : this.base).impacto?.[this.vale(p)] ?? Math.max(0, this.lista(p).length - 2);
+  }
+
+  /** Quem tem pose de encanto joga charme: pisca, manda beijo, morde a rosa, joga o cabelo. */
+  private encanta(t: number) {
+    const l = this.lista('encanto');
+    if (!l[0].startsWith('corpo_encanto')) return false;
+    this.mostra('encanto', Math.floor(t / 55) % l.length);
+    if (t % 55 === 0) this.sy.tranco(1.07);
+    return true;
   }
 
   private respira() {
+    this.ocio = this.relogio - this.ultimaVez > 1.5 ? 0 : this.ocio + 1;
+    this.ultimaVez = this.relogio;
+    const vez = this.ocio % 400; // parada uns segundos: dois charmes e volta para a guarda
+    if (vez >= 180 && vez < 290 && this.encanta(vez - 180 + Math.floor(this.ocio / 400) * 110)) return;
     this.mostra('parada', (this.relogio / 13) % this.lista('parada').length);
   }
 
@@ -140,7 +162,7 @@ export class Boneco {
     this.vultos.push(v);
     const { corpo } = this;
     v.resta = 9;
-    v.img.setFrame(corpo.frame.name, true, false).setOrigin(corpo.originX, corpo.originY).setPosition(corpo.x, corpo.y).setScale(corpo.scaleX, corpo.scaleY).setRotation(corpo.rotation);
+    v.img.setTexture(corpo.texture.key).setFrame(corpo.frame.name, true, false).setOrigin(corpo.originX, corpo.originY).setPosition(corpo.x, corpo.y).setScale(corpo.scaleX, corpo.scaleY).setRotation(corpo.rotation);
     v.img.setTintFill(this.formada ? { g: 0xb9a4e8, s: 0xffe27a }[this.formada] : this.l.p.cor).setVisible(true);
   }
 
@@ -154,9 +176,9 @@ export class Boneco {
 
   private soltaEfeito(camada: 'efeito' | 'detalhe', pose: Pose, dura: number, de: number, ate: number) {
     if (this.formada) return; // o golpe ja esta no desenho
-    const nome = quadroDoEfeito(this.folha, camada, pose);
+    const nome = quadroDoEfeito(this.base, camada, pose);
     if (nome) {
-      const q = this.folha.quadros[nome];
+      const q = this.base.quadros[nome];
       const img = this.cena.add.image(0, 0, this.l.p.id, nome).setDepth(18);
       this.efeitos.push({ img, t: 0, dura, ox: q.ox, oy: q.oy, de, ate });
     } else if (camada === 'efeito') {
@@ -185,6 +207,30 @@ export class Boneco {
     if (forte) this.vy = 9;
   }
 
+  /** Levou um susto na conversa. */
+  pula() {
+    this.vy = 8;
+    this.sy.tranco(1.16);
+    this.sx.tranco(0.88);
+  }
+
+  /** Troca de roupa: a folha inteira muda, com todos os golpes. Sem a arte, volta para a de sempre. */
+  veste(id: string, tamanho = 1) {
+    const tem = temArte(id) && this.cena.textures.exists(id);
+    if (!tem) [id, tamanho] = [this.l.p.id, 1];
+    this.l.p.flutua = tem ? 0 : this.noAr; // de roupa nova a Matilda pisa no chao
+    this.inclinada = 0;
+    this.l.p.corpo = id; // a cena do fatality veste a mesma
+    this.folha = preparaFolha(this.cena, this.l.p);
+    this.escala = (this.l.p.altura / this.folha.altura) * tamanho;
+    this.quadros.clear();
+    const q = this.lista('parada')[0];
+    this.corpo.setTexture(id, q);
+    for (const v of this.vultos) v.img.setTexture(id, q);
+    this.apagaVultos();
+    return tem;
+  }
+
   /** Virou planta: o corpo sai de cena. */
   some() {
     this.corpo.setAlpha(0);
@@ -193,6 +239,11 @@ export class Boneco {
       v.img.setVisible(false);
     }
     this.sombra.setVisible(false);
+  }
+
+  aparece() {
+    this.corpo.setAlpha(1);
+    this.sombra.setVisible(true);
   }
 
   /** Quem bate fica por cima: o golpe nunca some atras da outra. */
@@ -220,7 +271,8 @@ export class Boneco {
     const voando = l.estado === 'livre' && l.andando > 0 && l.p.flutua > 0;
     this.inclinada = Math.max(0, Math.min(1, this.inclinada + (voando ? 0.07 : -0.12)));
 
-    if (l.estado === 'golpe' && l.golpe) {
+    if (this.posa) this.mostra(...this.posa);
+    else if (l.estado === 'golpe' && l.golpe) {
       const g = l.golpe;
       const fim = g.preparo + g.ativo + g.retorno;
       // Quem tem o desenho da mao gigante usa no soco que fecha a sequencia.
@@ -425,7 +477,7 @@ export class Boneco {
       this.cai();
     } else if (l.estado === 'vitoria') {
       const pose = l.p.vitoria?.show && this.lista('show')[0].startsWith('corpo_show') ? 'show' : 'vitoria';
-      this.mostra(pose, (this.relogio / (pose === 'show' ? 24 : 11)) % this.lista(pose).length);
+      if (l.t < 130 || !this.encanta(l.t - 130)) this.mostra(pose, (this.relogio / (pose === 'show' ? 24 : 11)) % this.lista(pose).length);
       if (l.p.flutua) this.subida += (34 - this.subida) * 0.03;
       this.sy.alvo = 1 + Math.sin(this.relogio * 0.16) * 0.045;
       this.sx.alvo = 1 - Math.sin(this.relogio * 0.16) * 0.03;
@@ -551,7 +603,7 @@ export class Boneco {
     const sx = this.sx.entre(a) * escala * (Math.abs(roda) < 0.12 ? 0.12 * Math.sign(roda || 1) : roda);
     const sy = this.sy.entre(a) * escala;
 
-    const q = this.folha.quadros[this.corpo.frame.name];
+    const q = (this.corpo.texture.key === l.p.id ? this.base : this.folha).quadros[this.corpo.frame.name];
     this.corpo.setOrigin(0.5 - q.ox / q.w, 0.5 - q.oy / q.h);
     this.corpo.setPosition(x, y).setScale(sx * l.lado, sy).setRotation(giro * l.lado);
     if (this.branco > 0) this.corpo.setTintFill(0xffffff);
@@ -593,7 +645,7 @@ export class Boneco {
     for (const [i, img] of this.anel.entries()) {
       img.setVisible(defende && !this.formada);
       if (!defende) continue;
-      const f = this.folha.quadros[img.frame.name];
+      const f = this.base.quadros[img.frame.name];
       img.setPosition(x + f.ox * escala * l.lado, y + f.oy * escala).setScale(escala * l.lado * pulsa, escala * pulsa);
       img.setRotation(i ? Math.sin(this.relogio * 0.07) * 0.08 : 0);
     }

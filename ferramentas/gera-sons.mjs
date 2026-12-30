@@ -19,6 +19,7 @@ const SONS = {
   'musica-camarim': musica('Drag ballroom battle theme: fierce vogue house, hard crash accents on the four, dramatic orchestral stabs, sassy synth bass, 1990s arcade fighting game energy, 126 BPM.'),
   'musica-calcadao': musica('Rio de Janeiro street battle theme: baile funk tamborzao beat, heavy sub bass, playful synth lead, street percussion and whistles, 1990s arcade fighting game energy, 130 BPM.'),
   'musica-ovo': musica('Live geek TV show battle theme: chiptune arpeggios, electro funk bass, punchy game show brass, bright and hyperactive 1990s arcade fighting game energy, 140 BPM.'),
+  'musica-chefe': musica('Vain diva final boss battle theme: dramatic orchestral runway strings, fierce electro house beat, French touch filtered bass, triumphant brass, camp villain energy, glamorous and dangerous, 1990s arcade fighting game final boss, 134 BPM.'),
   'musica-sede': musica('Posh battle theme: elegant harpsichord and string quartet riffs over a hard hip hop beat with big 808 bass, rich, polite and menacing, 1990s arcade fighting game energy, 112 BPM.'),
   // Partes no tempo da cena (src/config/cenas/o-cha.ts). `acerto` e para a gravacao de agora: tira o silencio do comeco
   // (o estouro cai em 0,24 s), esvazia o gelo e engrossa a chegada. Se gerar outra, medir de novo.
@@ -30,6 +31,17 @@ const SONS = {
     [5, 'wordless choir pads growing', 'driving percussion building fast', 'rising strings and brass', 'constant crescendo', 'fastest and most urgent part', 'epic'],
     [4.7, 'overwhelming warm climax', 'full orchestra and wordless choir on a glorious sustained major chord', 'hand drums thundering', 'loudest part', 'held until the end, no fade out'],
   ] },
+  // A batalha final (src/config/cenas/conversa-final.ts): suspense ate a espiada, a abertura da cortina, e a discussao.
+  'musica-suspense': musica('Comic suspense for a cartoon mystery at night: sneaky pizzicato strings, tiptoeing low marimba, bass clarinet, soft brushed snare, quiet cheeky pauses, curious and funny, low register, 104 BPM.', 45), // a de agora foi cortada em 42,5 s: o resto era silencio
+  'musica-show': { tipo: 'musica', s: 14, partes: [
+    [6, 'opens instantly with one huge orchestral hit', 'explosive glamorous diva stage entrance', 'big band brass fanfare', 'disco strings', 'funky slap bass', 'crash cymbals', '128 BPM', 'loudest part', 'instrumental'],
+    [8, 'full glamorous disco show groove', 'triumphant brass', 'swirling strings', 'hand claps', 'constant energy', 'over the top and vain', 'big final hit at the end', 'instrumental'],
+  ] },
+  // O congelado de fim de capitulo (src/cenas/novela.ts): pancada na hora em que a imagem para, segura 1,8 s e some.
+  'musica-congela': { tipo: 'musica', s: 6, acerto: "silenceremove=start_periods=1:start_threshold=-40dB,atrim=end=3.6,afade=t=out:st=1.9:d=1.7,alimiter=limit=0.9:level=false", partes: [
+    [6, 'one single over the top melodramatic television cliffhanger sting', 'opens instantly with one huge orchestral hit', 'low brass and timpani', 'fierce tremolo strings holding one dark suspended minor chord', 'low church organ', 'camp and funny', 'very slow decay', 'no rhythm', 'instrumental'],
+  ] },
+  'musica-deboche': musica('Sassy argument between vain divas in a comedy: strutting upright bass, finger snaps, muted low trumpet, cheeky baritone saxophone answers, tight dry drums, playful and dramatic, 100 BPM.', 45),
   // No tempo da abertura (src/config/cenas/abertura.ts).
   'musica-abertura': { tipo: 'musica', s: 48, partes: [
     [7, 'warm cheerful Brazilian acoustic groove', 'nylon guitar', 'soft pandeiro', 'friends reunion', 'cosy and funny', 'instrumental'],

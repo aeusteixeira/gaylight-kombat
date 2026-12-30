@@ -500,7 +500,10 @@ async function soltos(arquivo, destino, altura) {
 // Folha de pecas em casas iguais (assets/cenas/pecas): so perde o fundo, e o jogo separa as casas.
 async function folhaDePecas(arquivo, destino) {
   const { data: d, info } = await sharp(arquivo).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  removeFundo(d, info.width, info.height);
+  // Ja veio recortada: tirar o fundo de novo comeria o contorno preto (foi o que furou a cortina).
+  let recortada = false;
+  for (let p = 3; p < d.length && !recortada; p += 4) recortada = d[p] < 10;
+  if (!recortada) removeFundo(d, info.width, info.height);
   await sharp(d, { raw: { width: info.width, height: info.height, channels: 4 } }).webp({ quality: 84, alphaQuality: 90, effort: 6 }).toFile(`${destino}.webp`);
 }
 // Arte da tela de selecao, em pe (3:4), ja com os cantos redondos da carta.

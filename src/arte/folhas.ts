@@ -1,8 +1,9 @@
 import type { Scene } from 'phaser';
 import type { Personagem } from '../config/personagens';
+import { COISAS } from '../config/thaluxo';
 import { criaSilhueta } from './silhueta';
 
-export type Pose = 'parada' | 'andar' | 'soco' | 'chute' | 'especial' | 'defesa' | 'apanha' | 'caida' | 'vitoria' | 'conjura' | 'abalada' | 'entrada' | 'navalha' | 'show' | 'bafo' | 'cartao' | 'marmita' | 'ofendida' | 'pisao' | 'gata' | 'danca' | 'socao' | 'rasteira';
+export type Pose = 'selfie' | 'furia' | 'muque' | 'bronze' | 'encanto' | 'parada' | 'andar' | 'soco' | 'chute' | 'especial' | 'defesa' | 'apanha' | 'caida' | 'vitoria' | 'conjura' | 'abalada' | 'entrada' | 'navalha' | 'show' | 'bafo' | 'cartao' | 'marmita' | 'ofendida' | 'pisao' | 'gata' | 'danca' | 'socao' | 'rasteira';
 /** Folhas do corpo transformado: g = Velha genio, s = Matilda serafim (gparada.png, ssoco.png...). */
 export type PoseDaForma = `${'g' | 's'}${'parada' | 'soco' | 'chute' | 'defesa' | 'apanha' | 'magia'}`;
 export type Camada = 'corpo' | 'efeito' | 'detalhe';
@@ -23,21 +24,33 @@ export function carregaFolha(cena: Scene, id: string) {
 
 const folhas = new Map<string, Folha>();
 
+/** A textura do corpo dela agora: a roupa da vez ou a de sempre. */
+export const corpoDe = (p: Personagem) => p.corpo ?? p.id;
+
 export function preparaFolha(cena: Scene, p: Personagem): Folha {
-  const pronta = folhas.get(p.id);
+  const pronta = folhas.get(corpoDe(p));
   if (pronta) return pronta;
-  const usaArte = temArte(p.id) && cena.textures.exists(p.id);
-  const folha = usaArte ? dados[`../gerado/${p.id}.json`] : criaSilhueta(cena, p);
+  const usaArte = temArte(corpoDe(p)) && cena.textures.exists(corpoDe(p));
+  const folha = usaArte ? dados[`../gerado/${corpoDe(p)}.json`] : criaSilhueta(cena, p);
   if (usaArte) {
-    const textura = cena.textures.get(p.id);
+    const textura = cena.textures.get(corpoDe(p));
     for (const [nome, q] of Object.entries(folha.quadros)) textura.add(nome, 0, q.x, q.y, q.w, q.h);
   }
-  folhas.set(p.id, folha);
+  folhas.set(corpoDe(p), folha);
   return folha;
 }
 
 /** Textura e quadro de um efeito solto (urso3, fumaca1). Sem a arte, um risco claro faz a vez. */
 export function imagemDoEfeito(cena: Scene, id: string, nome: string): [string, string | undefined] {
+  if (id === 'thaluxo') { // as coisas das viagens: uma casa da folha, a mesma em todos os quadros
+    if (nome.startsWith('coracao') && cena.textures.exists('cena-pecas-coracao')) return ['cena-pecas-coracao', '__BASE'];
+    const casa = COISAS.indexOf(nome.replace(/\d+$/, ''));
+    if (casa < 0 || !cena.textures.exists('cena-pecas-viagem')) return ['risco', undefined];
+    const t = cena.textures.get('cena-pecas-viagem');
+    const [w, h] = [t.getSourceImage().width / 4, t.getSourceImage().height / 4];
+    if (!t.has(`c${casa}`)) t.add(`c${casa}`, 0, (casa % 4) * w, Math.floor(casa / 4) * h, w, h);
+    return ['cena-pecas-viagem', `c${casa}`];
+  }
   const chave = `${id}-efeitos`;
   const quadros = dados[`../gerado/${chave}.json`]?.quadros;
   if (!cena.textures.exists(chave) || !quadros?.[`corpo_${nome}`]) return ['risco', undefined];

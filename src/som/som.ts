@@ -531,7 +531,7 @@ export function carregaVozes(id: string) {
 // A pasta so-aqui fica fora do git: gravacao de outra pessoa toca neste computador e nao vai para o site.
 const trilhas = import.meta.glob<string>(['../../assets/sons/*.{mp3,ogg,wav,m4a}', '../../assets/sons/so-aqui/*.{mp3,ogg,wav,m4a}'], { eager: true, query: '?url', import: 'default' });
 export function carregaTrilha(nome: string): Promise<AudioBuffer> | null {
-  const url = Object.entries(trilhas).find(([a]) => a.replace(/^.*\//, '').replace(/\.\w+$/, '') === nome)?.[1];
+  const url = Object.entries(trilhas).filter(([a]) => a.replace(/^.*\//, '').replace(/\.\w+$/, '') === nome).sort(([a], [b]) => Number(b.includes('so-aqui')) - Number(a.includes('so-aqui')))[0]?.[1]; // a daqui ganha
   return url && ctx ? fetch(url).then((r) => r.arrayBuffer()).then((b) => ctx!.decodeAudioData(b)) : null;
 }
 

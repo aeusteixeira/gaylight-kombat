@@ -2,6 +2,8 @@
 export const TELA = { altura: 720, larguraMin: 1280, larguraMax: 1600 };
 export const CHAO = 598;
 /** Segundos do versus, e quanto entra a mais se der empate. */
+/** Melhor de tres: quem leva `vence` rounds ganha a luta. `respiro`: ms da comemoracao entre um round e outro. */
+export const ROUNDS = { vence: 2, respiro: 2300 };
 export const TEMPO = { luta: 90, empate: 15, aperta: 10 };
 export const PAREDE = 545; // ate onde da para andar, a partir do meio da tela
 
@@ -71,6 +73,12 @@ export const IMPACTO = {
   zoomForte: 0.035,
   lentidaoFinal: 0.18, // velocidade do jogo no ultimo golpe
   duracaoFinal: 1300, // ms
+  duracaoDecide: 2100, // ms, no golpe que ganha a luta
+  closeFinal: 1.5, // quanto a camera fecha em quem perdeu
+  torto: 0.012, // inclinacao da camera no golpe forte e no combo, em radianos
+  tranco: 14, // empurrao da camera no golpe forte, em pixels
+  chegaPerto: 0.11, // zoom com as duas encostadas
+  mergulho: 250, // ms da camera entrando em quem solta o especial
 };
 
 /** Sangue de desenho, em quadradinhos. Para um jogo sem sangue, zere tudo. */

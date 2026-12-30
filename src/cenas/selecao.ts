@@ -3,6 +3,7 @@ import { carregaFolha, imagemDoEfeito, peca } from '../arte/folhas';
 import { iconeDaForma, iconeDaMana } from '../arte/icones';
 import { CENARIOS, type Cenario, type IdDoCenario, casaDe } from '../config/cenarios';
 import { FICHAS } from '../config/fichas';
+import { HISTORIAS, progresso } from '../config/historias';
 import { PERSONAGENS, type Personagem } from '../config/personagens';
 import { carregaImagem, chaveDe } from './cinema';
 import { poeMusica } from '../som/musicas';
@@ -27,19 +28,26 @@ export class Selecao extends Scene {
   private placa: { t: GameObjects.Text; x: number; y: number } | null = null;
   private palco!: GameObjects.Container;
   private olho = 0;
+  private botao!: GameObjects.Text;
+  private zero: GameObjects.Text | null = null; // recomecar a historia
 
   constructor() {
     super('selecao');
   }
 
   /** Chamado pelo menu antes de abrir. */
-  prepara(jogo: 'versus' | 'treino') {
+  prepara(jogo: 'historia' | 'versus' | 'treino') {
     this.registry.set('jogo', jogo);
     this.quem = this.ela = null;
   }
 
   private get versus() {
     return this.registry.get('jogo') === 'versus';
+  }
+
+  /** Modo historia: aqui so se diz quem voce e. */
+  private get historia() {
+    return this.registry.get('jogo') === 'historia';
   }
 
   /** Passo da oponente: a tela espelha. */
@@ -126,7 +134,8 @@ export class Selecao extends Scene {
   }
 
   private confirma() {
-    if (this.cartas.length) this.marca(IDS[this.foco]);
+    if (this.historia) this.comecaHistoria(IDS[this.foco]);
+    else if (this.cartas.length) this.marca(IDS[this.foco]);
     else this.escolhe(this.quem!, FUNDOS[this.foco]);
   }
 
@@ -155,9 +164,13 @@ export class Selecao extends Scene {
       this.liga(g, i);
       this.cartas.push({ id, g, borda, img });
     });
-    this.letra(x0 + largo / 2, 32, contra ? 'VAI BATER EM QUEM?' : this.versus ? 'ESCOLHE A SUA' : 'QUEM VAI PRO TAPA?', 24, '#ffd23f').setStroke('#d81e5b', 9).setOrigin(0.5);
+    this.letra(x0 + largo / 2, 32, contra ? 'VAI BATER EM QUEM?' : this.historia ? 'QUEM É VOCÊ?' : this.versus ? 'ESCOLHE A SUA' : 'QUEM VAI PRO TAPA?', 24, '#ffd23f').setStroke('#d81e5b', 9).setOrigin(0.5);
+    this.botao = this.botaoGrande(contra ? w - 272 : 272, h - 52, contra ? 'É ELA!' : 'SOU EU!').setDepth(5);
+    this.zero = this.historia ? this.add.text(272, h - 134, 'RECOMEÇAR', { fontFamily: FONTE, fontSize: '20px', color: '#ffffff', backgroundColor: '#3a1450', padding: { x: 30, y: 17 } }).setOrigin(0.5).setDepth(5).setInteractive().on('pointerup', () => {
+      progresso.grava(IDS[this.foco], 0);
+      this.comecaHistoria(IDS[this.foco]);
+    }) : null;
     this.mostraFicha();
-    this.botaoGrande(contra ? w - 272 : 272, h - 52, contra ? 'É ELA!' : 'SOU EU!').setDepth(5);
     this.botaoVolta();
   }
 
@@ -193,6 +206,7 @@ export class Selecao extends Scene {
     const nome = this.letra(x0, 62, p.nome, 44, '#ffffff', 12);
     const frase = this.letra(x0, 118, f.frase, 15 * k, '#ffe9a8', 6).setWordWrapWidth(largo).setLineSpacing(8);
     g.add([nome, frase]);
+    if (this.historia) return this.mostraCaminho(id, g, x0, largo, k);
     const teclas = temToque() ? null : ['R', 'T', 'E', '1', '2', '3'];
     const nomes = [...(p.especiais ?? []).map((e) => e.nome), ...(p.mana ?? []).map((m) => m.nome), p.forma?.nome ?? p.frota?.nome ?? ''];
     nomes.forEach((s, i) => {
@@ -216,6 +230,57 @@ export class Selecao extends Scene {
       o.x -= 30 * lado;
       this.tweens.add({ targets: o, x: x0, duration: 180, delay: i * 40, ease: 'Cubic.Out' });
     }
+  }
+
+  /** Modo historia: o que a voz prometeu e as rivais no caminho, com as que ja cairam riscadas. */
+  private mostraCaminho(id: Id, g: GameObjects.Container, x0: number, largo: number, k: number) {
+    const h = HISTORIAS[id];
+    const n = progresso.le(id);
+    this.botao.setText(!h ? 'EM BREVE' : n ? 'CONTINUAR' : 'SOU EU!').setAlpha(h ? 1 : 0.6);
+    this.zero?.setVisible(!!h && n > 0);
+    const caixa = (y: number, alto: number) => g.add(this.add.graphics().fillStyle(0x150a1e, 0.72).fillRoundedRect(x0, y, largo, alto, 14).fillStyle(PERSONAGENS[id].cor).fillRect(x0, y + 14, 5, alto - 28));
+    if (!h) {
+      caixa(230, 150);
+      g.add(this.letra(x0 + 30, 262, 'ELA AINDA TÁ CAINDO DO PORTAL.', 20 * k, '#ffd23f', 6).setWordWrapWidth(largo - 60));
+      g.add(this.letra(x0 + 30, 316, 'A história dela vem logo. Por enquanto, vai de Matilda.', 14 * k, '#e8dcf4', 4).setWordWrapWidth(largo - 60).setLineSpacing(10));
+      return;
+    }
+    caixa(200, 128);
+    g.add(this.letra(x0 + 30, 220, 'A VOZ TE PROMETEU:', 15 * k, '#d9cbe6', 4));
+    g.add(this.letra(x0 + 30, 254, h.promessa, 25 * k, '#ffd23f', 8).setWordWrapWidth(largo - 60).setLineSpacing(8));
+    caixa(348, 196);
+    g.add(this.letra(x0 + 30, 366, 'É SÓ PASSAR POR ELAS:', 15 * k, '#d9cbe6', 4));
+    const cada = (largo - 40) / h.capitulos.length;
+    h.capitulos.forEach((c, i) => {
+      const x = x0 + 20 + cada * (i + 0.5);
+      if (c.ela === 'thaluxo') { // surpresa: so um ponto de interrogacao
+        const m = Math.min(96, cada - 14) / 2;
+        const agora = n > i;
+        g.add([this.add.graphics().fillStyle(0x150a1e).fillRect(x - m, 456 - m, m * 2, m * 2).lineStyle(agora ? 6 : 3, agora ? 0xffd23f : 0xffffff, agora ? 1 : 0.4).strokeRect(x - m, 456 - m, m * 2, m * 2), this.letra(x + 2, 458, '?', 34 * k, '#ffd23f', 6).setOrigin(0.5), this.letra(x, 522, 'QUEM?', 11 * k, agora ? '#ffd23f' : '#ffffff', 4).setOrigin(0.5)]);
+        return;
+      }
+      const chave = chaveDe(`cartas/${c.ela}`);
+      const img = this.add.image(x, 456, chave).setOrigin(ROSTO.x, ROSTO.y);
+      const corte = img.width * ROSTO.lado;
+      const lado = Math.min(96, cada - 14);
+      img.setCrop(img.width * ROSTO.x - corte / 2, img.height * ROSTO.y - corte / 2, corte, corte).setScale(lado / corte);
+      const caiu = n > i + 1;
+      const vez = Math.max(1, n) === i + 1;
+      if (caiu) img.setTint(0x5a5068);
+      const m = this.add.graphics().lineStyle(vez ? 6 : 3, vez ? 0xffd23f : 0xffffff, vez ? 1 : 0.4).strokeRect(x - lado / 2, 456 - lado / 2, lado, lado);
+      if (caiu) m.lineStyle(8, 0xff3b3b).lineBetween(x - lado * 0.36, 456 - lado * 0.36, x + lado * 0.36, 456 + lado * 0.36).lineBetween(x + lado * 0.36, 456 - lado * 0.36, x - lado * 0.36, 456 + lado * 0.36);
+      g.add([img, m, this.letra(x, 522, PERSONAGENS[c.ela].nome, 11 * k, vez ? '#ffd23f' : '#ffffff', 4).setOrigin(0.5)]);
+    });
+  }
+
+  private comecaHistoria(id: Id, parte = progresso.le(id)) {
+    acordaSom();
+    if (!HISTORIAS[id]) return void toca('defesa');
+    this.quem = this.ela = null;
+    this.registry.set('eu', id);
+    this.registry.set('parte', parte);
+    toca('pancada');
+    this.scene.start('luta', { revanche: false });
   }
 
   private icone(p: Personagem, i: number, x: number, y: number, r: number) {

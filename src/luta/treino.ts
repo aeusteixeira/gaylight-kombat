@@ -15,7 +15,8 @@ export class Treino {
   private apanhou = 0;
   private viu: 'raiz' | 'voo' | null = null;
 
-  constructor(public modo: Modo = 'parada') {}
+  /** calma: no modo historia as primeiras rivais pensam mais antes de bater. 1 = a do versus; 2 = metade da pressa. */
+  constructor(public modo: Modo = 'parada', private calma = 1) {}
 
   pensa(eu: Lutadora, outra: Lutadora, c: Comando, ameaca: 'raiz' | 'voo' | null = null) {
     if (this.modo === 'manual') return;
@@ -61,7 +62,7 @@ export class Treino {
         c.apertos.push(m !== undefined && Math.random() < 0.3 ? (`mana${m + 1}` as Acao) : Math.random() < 0.7 ? 'soco' : 'chute');
         return;
       }
-      if (outra.estado === 'golpe' && outra.t === 1 && d < 270 && Math.random() < 0.34) {
+      if (outra.estado === 'golpe' && outra.t === 1 && d < 270 && Math.random() < 0.34 / this.calma) {
         // Rasteira nao se defende: pula.
         if (outra.golpe?.derruba) c.apertos.push('pulo');
         else this.guarda = 24;
@@ -74,7 +75,7 @@ export class Treino {
       }
     }
     const chegou = --this.espera <= 0;
-    if (chegou) this.espera = serio ? 20 + Math.random() * 42 : 55 + Math.random() * 90;
+    if (chegou) this.espera = serio ? (20 + Math.random() * 42) * this.calma : 55 + Math.random() * 90;
     // De longe quase sempre, de perto de vez em quando: usa um especial que esteja pronto.
     const prontos = [0, 1, 2].filter((i) => eu.pronto(i));
     if (chegou && prontos.length && eu.estado === 'livre' && Math.random() < (d > 245 ? 0.7 : 0.25)) {

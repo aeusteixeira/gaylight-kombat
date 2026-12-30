@@ -48,6 +48,9 @@ const MUSICAS = {
   /** A viagem do cha so existe gravada (assets/sons/musica-cha.mp3). */
   'musica-cha': () => {},
   'musica-abertura': () => {},
+  'musica-suspense': () => {},
+  'musica-show': () => {},
+  'musica-deboche': () => {},
   /** Ser de luz: coro sem palavra em re maior, harpa subindo e sinos. Treze segundos, da cena ao fim da forma. */
   luz: () => {
     const D = 146.83;
@@ -149,8 +152,22 @@ const VOZ_EM: Partial<Record<Musica, number>> = { rape: 3.32 };
 
 /** Musica de fundo, em volta sem fim: assets/sons/musica-<nome>.mp3 (menu, bar, mata...). Sem arquivo, silencio. */
 const VOLUME = 0.42;
+/** Quanto a luta esta quente, de 0 a 1; null fora dela. Fria, a musica fica abafada e baixa; quente, abre, sobe e corre um pouco. */
+let calor: number | null = null;
+const volume = () => VOLUME * (calor === null ? 1 : 0.78 + 0.4 * calor);
+const abre = () => (calor === null ? 20000 : 1500 * 13 ** Math.min(1, calor * 1.25));
+const corre = () => (calor === null ? 1 : 1 + 0.05 * Math.max(0, calor - 0.5) * 2);
+export function esquenta(quanto: number | null) {
+  calor = quanto;
+  const som = mesa();
+  if (!som || !tocando) return;
+  const t = som.ctx.currentTime;
+  tocando.filtro.frequency.setTargetAtTime(abre(), t, 0.8);
+  tocando.fonte?.playbackRate.setTargetAtTime(corre(), t, 0.8);
+  if (!abafos && !cantando) tocando.bus.gain.setTargetAtTime(volume(), t, 0.8);
+}
 let quer = '';
-interface Tocando { nome: string; bus: GainNode; fonte?: AudioBufferSourceNode }
+interface Tocando { nome: string; bus: GainNode; filtro: BiquadFilterNode; fonte?: AudioBufferSourceNode }
 let tocando: Tocando | null = null;
 let abafos = 0;
 export function poeMusica(nome: string) {
@@ -166,9 +183,12 @@ export function poeMusica(nome: string) {
   tocando = null;
   const pedido = carregaTrilha(`musica-${nome}`);
   if (!pedido) return;
-  const esta: Tocando = { nome, bus: ctx.createGain() };
+  const esta: Tocando = { nome, bus: ctx.createGain(), filtro: ctx.createBiquadFilter() };
+  esta.filtro.type = 'lowpass';
+  esta.filtro.frequency.value = abre();
+  esta.filtro.connect(esta.bus);
   tocando = esta;
-  esta.bus.gain.value = abafos ? 0 : VOLUME;
+  esta.bus.gain.value = abafos ? 0 : volume();
   esta.bus.connect(saida);
   void pedido.then((b) => {
     if (tocando !== esta) return;
@@ -181,7 +201,8 @@ export function poeMusica(nome: string) {
     while (de < b.sampleRate && Math.abs(d[de]) < 0.01) de++;
     while (ate > d.length - b.sampleRate && Math.abs(d[ate]) < 0.01) ate--;
     [esta.fonte.loopStart, esta.fonte.loopEnd] = [de / b.sampleRate, ate / b.sampleRate];
-    esta.fonte.connect(esta.bus);
+    esta.fonte.playbackRate.value = corre();
+    esta.fonte.connect(esta.filtro);
     esta.fonte.start();
   }).catch(() => null);
 }
@@ -190,7 +211,7 @@ quandoAcordar(() => quer && poeMusica(quer));
 function abafa(mais: 1 | -1) {
   abafos = Math.max(0, abafos + mais);
   const som = mesa();
-  if (som) tocando?.bus.gain.setTargetAtTime(abafos ? 0 : VOLUME, som.ctx.currentTime, 0.15);
+  if (som) tocando?.bus.gain.setTargetAtTime(abafos ? 0 : volume(), som.ctx.currentTime, 0.15);
 }
 
 // Canto curto no meio da luta (a forca do rape): baixa antes, para sair junto com o golpe, e a musica abaixa em volta.
@@ -205,6 +226,8 @@ export function preparaCanto(nome: string) {
 }
 /** Fala de narrador numa cena: a musica da cena abaixa em volta. */
 let daCena: GainNode | null = null;
+/** Estas se repetem ate a cena mandar calar. */
+const EM_VOLTA: Musica[] = ['musica-suspense', 'musica-deboche'];
 const VOLUME_CENA = 0.62; // embaixo do sopro e do rugido
 export function fala(nome: string) {
   canta(nome);
@@ -218,7 +241,8 @@ export function fala(nome: string) {
     if (daCena === bus) bus.gain.setTargetAtTime(VOLUME_CENA, som.ctx.currentTime, 0.25);
   };
 }
-export function canta(nome: string) {
+/** `resto`: quanto da musica de fundo fica por baixo. */
+export function canta(nome: string, resto = 0.35) {
   const som = contexto();
   const b = cantos.get(nome);
   if (!som) return;
@@ -232,13 +256,16 @@ export function canta(nome: string) {
   cantando = n;
   const fundo = tocando?.bus.gain;
   if (abafos || !fundo) return;
-  fundo.setTargetAtTime(VOLUME * 0.35, ctx.currentTime, 0.05);
+  fundo.setTargetAtTime(volume() * resto, ctx.currentTime, 0.05);
   n.onended = () => {
     if (cantando !== n) return;
     cantando = null;
-    if (!abafos) fundo.setTargetAtTime(VOLUME, ctx.currentTime, 0.25);
+    if (!abafos) fundo.setTargetAtTime(volume(), ctx.currentTime, 0.25);
   };
 }
+/** Segundos da gravacao, se ela ja carregou. */
+export const duraCanto = (nome: string, senao: number) => cantos.get(nome)?.duration ?? senao;
+
 export function calaCanto() {
   const n = cantando;
   cantando = null;
@@ -283,11 +310,13 @@ export function tocaMusica(nome: Musica): (segundos?: number) => void {
   calaCanto(); // a cena tem o dela
   abafa(1);
   let parou = false;
-  const nossa = carregaTrilha(nome);
+  const pronta = cantos.get(nome); // ja preparada: entra no instante certo
+  const nossa = pronta ? Promise.resolve(pronta) : carregaTrilha(nome);
   if (nossa) void nossa.then((b) => {
     if (parou) return;
     const n = ctx.createBufferSource();
     n.buffer = b;
+    n.loop = EM_VOLTA.includes(nome);
     n.connect(bus);
     n.start();
   }).catch(() => null);

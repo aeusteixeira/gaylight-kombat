@@ -18,6 +18,8 @@ export interface Ator {
   peca?: [folha: string, n: number]; // assets/cenas/pecas/<folha>.png, casa n
   pose?: Pose; // corpo da adversaria na folha de luta
   quadro?: number; // qual desenho da pose, contando do 0
+  minha?: boolean; // `pose` do corpo de quem esta jogando, e nao da adversaria
+  rodopia?: { voltas: number; freia: boolean }; // gira feito peao de papel durante `quando`: freia ate parar de frente, ou pega impulso
   /** Pose de derrota em assets/cenas/poses/<id>.png: 0 vidro, 1 sem ar, 2 gelo, 3 boneca, 4 presa, 5 planta, 6 bebada, 7 soterrada, 8 pixels. */
   vitima?: number;
   cara?: 0 | 1 | 2 | 3; // assets/cenas/cha/<id>.png: 0 bebendo, 1 sem entender, 2 levando o soco, 3 ja viveu isso
@@ -41,7 +43,7 @@ export interface Mundo {
   camera: Chave[];
   mao?: number; // balanco da camera
   ritmo?: Ritmo; // acelera e freia a tomada inteira; `em` passa a contar o caminho, e nao o tempo
-  trilho?: { y: number; cor: number; meia: number }; // linha do tempo: faixa de luz no chao, da camera ate o horizonte
+  trilho?: { y: number; cor: number; meia: number }; // linha do tempo: raio de luz no chao, da camera ate o horizonte, com riscos de luz em volta
   /** Constelacao: estrelas que se ligam uma por uma durante `quando` e se apagam ate `some`. Pontos em fracao do quadrado
    *  de lado `alto` com centro em x, y, z; cada traco liga dois pontos. */
   constelacao?: { x: number; y: number; z: number; alto: number; quando: [number, number]; some: number; pontos: [number, number][]; tracos: [number, number][] };
@@ -149,9 +151,15 @@ export interface Plano {
   sons?: { em: number; som: Som; nota?: number }[]; // em = ms desde o comeco do plano
   fala?: string; // narracao gravada: assets/sons/fala-<nome>.mp3, 150 ms depois de entrar o plano (ferramentas/gera-voz.mjs)
   texto?: string;
+  textoDela?: Record<string, string>; // no lugar de `texto`: um para cada adversaria, pelo id
   deNovo?: string; // no lugar de `texto` quando esta cena ja passou nesta luta
   textoEm?: { x?: number; y?: number; tam?: number }; // em fracao da tela; sem isto, embaixo no meio
+  nome?: { texto: string; cor: number }; // quem fala: o texto vai num balao, com esta plaquinha na esquerda
+  precisa?: string; // sem esta imagem de assets/cenas, o plano nem aparece
+  aperta?: number; // so anda se a pessoa apertar sem parar: quantas vezes para chegar ao fim (parada, anda sozinho bem devagar)
+  novela?: boolean; // este plano e o congelado de fim de capitulo (src/cenas/novela.ts)
   titulo?: string; // letra enorme no meio da tela
+  replay?: boolean; // de novo, do outro lado e na tela do celular do Thaluxo
 }
 
 /** Uma cena inteira. O dano e o que acontece depois ficam no golpe da personagem. */

@@ -10,7 +10,7 @@ export const FICHAS: Record<string, Ficha> = {
   matilda: {
     frase: 'A xamã. Luta flutuando e já sabia que você vinha.',
     golpes: ['Sopra o rapé e sai um urso correndo.', 'O urso abraça e cura. Bateu nela, leva patada.', 'Puxa ela por baixo da terra. Volta com um tatu.', 'Um golinho e ela encara o maior medo.', 'O rapé abre o olho que tudo vê. Atchim!', 'Vira um anjo de asas cheias de olhos.'],
-    fatality: 'VIROU PLANTA',
+    fatality: 'O CONSELHO DOS ANCESTRAIS',
   },
   velha: {
     frase: 'Parece que vai cair. Nunca cai. Nunca paga.',

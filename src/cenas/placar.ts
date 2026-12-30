@@ -2,11 +2,15 @@ import { type GameObjects, Scene } from 'phaser';
 import type { Lutadora } from '../luta/lutadora';
 import { imagemDoEfeito, peca } from '../arte/folhas';
 import { BOLINHA, type BotaoDeToque } from '../luta/controles';
-import { CHAO, TEMPO } from '../config/ajustes';
+import { CHAO, ROUNDS, TEMPO } from '../config/ajustes';
 import { carregaImagem, chaveDe } from './cinema';
 import { iconeDaForma, iconeDaMana } from '../arte/icones';
 import { acordaSom, estaMudo, toca, trocaMudo } from '../som/som';
 import { MODOS } from '../luta/treino';
+import { type Linha, VOZ_DE_SEMPRE } from '../config/historias';
+import type { Narracao } from '../config/narrador';
+import { narra, trocaNarrador } from '../luta/narrador';
+import { canta, preparaCanto } from '../som/musicas';
 import type { Luta } from './luta';
 
 const FONTE = '"Press Start 2P"';
@@ -71,7 +75,7 @@ export class Placar extends Scene {
     }
 
     // So aparece com a outra zonza: o aviso e o botao da finalizacao.
-    const grito = texto(w / 2, 205, 'ACABA COM ELA!', 50, '#ff3b3b').setOrigin(0.5);
+    const grito = texto(w / 2, 205, this.luta.chefe ? 'ACABA COM ELE!' : 'ACABA COM ELA!', 50, '#ff3b3b').setOrigin(0.5);
     const botao = this.add.text(w / 2, 662, temToque() ? 'FATALITY' : 'X: FATALITY', { fontFamily: FONTE, fontSize: '32px', color: '#fff6df', backgroundColor: '#b01030', padding: { x: 34, y: 24 } }).setOrigin(0.5).setInteractive();
     const finaliza = () => this.luta.fatality();
     botao.on('pointerup', finaliza);
@@ -79,12 +83,27 @@ export class Placar extends Scene {
     this.acabaCom = this.add.container(0, 0, [grito, botao]).setVisible(false).setDepth(5);
 
     if (this.luta.versus && !this.luta.acabou) toca('gongo');
+    const { rounds } = this.luta;
+    const versus = this.luta.versus && !this.luta.chefe; // contra o Thaluxo e uma luta so
+    const n = rounds[0] + rounds[1];
+    if (versus && !this.luta.acabou) {
+      const qual = texto(w / 2, 214, n >= ROUNDS.vence * 2 - 2 ? 'ROUND FINAL' : `ROUND ${n + 1}`, 34).setOrigin(0.5);
+      this.tweens.add({ targets: qual, alpha: 0, delay: 1000, duration: 200, onComplete: () => qual.destroy() });
+    }
     const aviso = texto(w / 2, 300, 'CAI DENTRO!', 58, '#ffd23f').setOrigin(0.5).setScale(0.2);
     this.tweens.add({ targets: aviso, scale: 1, duration: 220, ease: 'Back.Out' });
     this.tweens.add({ targets: aviso, alpha: 0, scale: 1.5, delay: 750, duration: 180, onComplete: () => aviso.destroy() });
 
     const fim = (nome: string) => this.fim(nome);
     this.luta.events.once('fim', fim);
+    const round = (nome: string) => this.fimDoRound(nome);
+    this.luta.events.once('round', round);
+    const voz = (l: Linha) => this.voz(l);
+    const narrada = (o: Narracao) => this.voz(o, 'n');
+    this.luta.events.on('voz', voz);
+    this.luta.events.on('narra', narrada);
+    const cap = this.luta.historia?.cap;
+    if (cap) for (const l of [cap.voz.comeco, cap.voz.metade, VOZ_DE_SEMPRE.apanhando, VOZ_DE_SEMPRE.perdeu]) preparaCanto(`fala-h-${l.fala}`);
     const refaz = () => {
       if (this.painel.length) this.fechaPausa();
       this.scene.restart();
@@ -93,10 +112,27 @@ export class Placar extends Scene {
     this.events.once('shutdown', () => {
       this.scale.off('resize', refaz);
       this.luta.events.off('fim', fim);
+      this.luta.events.off('round', round);
+      this.luta.events.off('voz', voz);
+      this.luta.events.off('narra', narrada);
     });
     if (this.luta.acabou && this.luta.lutadoras.some((l) => l.estado === 'vitoria')) {
-      this.fim(this.luta.lutadoras.find((l) => l.estado === 'vitoria')!.p.nome);
+      const { nome } = this.luta.lutadoras.find((l) => l.estado === 'vitoria')!.p;
+      if (versus && Math.max(...rounds) < ROUNDS.vence) this.fimDoRound(nome);
+      else this.fim(nome);
     }
+  }
+
+  /** A voz do portal se metendo na luta: legenda nos pes, longe dos rostos e dos baloes. */
+  private legenda: GameObjects.Text | null = null;
+  private voz(l: { texto: string; fala?: string }, tipo: 'h' | 'n' = 'h') {
+    if (l.fala) canta(`fala-${tipo}-${l.fala}`);
+    this.legenda?.destroy();
+    const w = this.scale.width;
+    const t = this.add.text(w / 2, 596, l.texto, { fontFamily: FONTE, fontSize: '17px', color: '#ffd23f', align: 'center', backgroundColor: '#150a1e', padding: { x: 18, y: 14 }, lineSpacing: 9, wordWrap: { width: temToque() ? 470 : 640 } }).setOrigin(0.5).setAlpha(0).setDepth(4);
+    this.legenda = t;
+    this.tweens.add({ targets: t, alpha: 0.94, y: 590, duration: 160 });
+    this.tweens.add({ targets: t, alpha: 0, delay: (tipo === 'n' ? 900 : 1900) + l.texto.length * 45, duration: 220, onComplete: () => { t.destroy(); if (this.legenda === t) this.legenda = null; } });
   }
 
   private sai(para: 'menu' | 'selecao') {
@@ -155,6 +191,8 @@ export class Placar extends Scene {
       if (luta.lutadoras[0].p.especiais) itens.push([() => `ESPERA: ${luta.semRecarga ? 'NÃO' : 'SIM'}`, () => (luta.semRecarga = !luta.semRecarga)]);
       if (luta.lutadoras[0].p.fatality) itens.push([() => 'TESTAR FATALITY', () => { this.fechaPausa(); luta.deixaZonza(); }]);
     }
+    if (luta.historia) itens.push([() => 'RECOMEÇAR A HISTÓRIA', () => { this.scene.stop(); luta.recomeca(); }]);
+    itens.push([() => `NARRADOR: ${narra() ? 'SIM' : 'NÃO'}`, () => trocaNarrador()]);
     itens.push([() => `SOM: ${estaMudo() ? 'NÃO' : 'SIM'}`, () => trocaMudo()], [() => 'TROCAR', () => this.sai('selecao')], [() => 'MENU', () => this.sai('menu')]);
     const passo = Math.min(92, 560 / itens.length);
     const topo = 380 - (passo * (itens.length - 1)) / 2;
@@ -290,7 +328,16 @@ export class Placar extends Scene {
     }
   }
 
+  private fimDoRound(nome: string) {
+    this.pausa.setVisible(false);
+    this.pintado = '';
+    const w = this.scale.width;
+    const t = this.add.text(w / 2, 172, `ROUND DA ${nome}!`.replace('DA A ', 'DA '), { fontFamily: FONTE, fontSize: '38px', color: '#ffd23f', stroke: '#d81e5b', strokeThickness: 12 }).setOrigin(0.5);
+    this.tweens.add({ targets: t.setScale(0.2), scale: Math.min(1, (w - 60) / t.width), duration: 240, ease: 'Back.Out' });
+  }
+
   private fim(nome: string) {
+    this.pintado = '';
     this.pausa.setVisible(false);
     this.luta.lutadoras.forEach((l, i) => l.p.nome !== nome && this.retratos[i].rosto?.setTint(0x6a6a80));
     const w = this.scale.width;
@@ -302,10 +349,14 @@ export class Placar extends Scene {
     const tam = Math.min(1, cabe / t.width);
     if (alta) t.setX(w / 2 + lado * (w / 2 - 30 - (t.width * tam) / 2));
     this.tweens.add({ targets: t, scale: tam, duration: 260, ease: 'Back.Out' });
-    const de = this.add.text(w / 2, 655, 'DE NOVO!', { fontFamily: FONTE, fontSize: '28px', color: '#150a1e', backgroundColor: '#ffd23f', padding: { x: 28, y: 22 } }).setOrigin(0.5).setInteractive();
+    const { historia } = this.luta;
+    const segue = !!historia && nome === this.luta.lutadoras[0].p.nome;
+    if (historia && !segue) this.time.delayedCall(700, () => this.voz(VOZ_DE_SEMPRE.perdeu));
+    const de = this.add.text(w / 2, 655, segue ? 'SEGUIR' : 'DE NOVO!', { fontFamily: FONTE, fontSize: '28px', color: '#150a1e', backgroundColor: '#ffd23f', padding: { x: 28, y: 22 } }).setOrigin(0.5).setInteractive();
     this.tweens.add({ targets: de, scale: 1.06, duration: 420, yoyo: true, repeat: -1 });
     const denovo = () => {
       this.scene.stop();
+      if (segue) return this.luta.segueHistoria();
       this.luta.scene.restart({ revanche: true });
     };
     de.once('pointerup', denovo);
@@ -338,7 +389,9 @@ export class Placar extends Scene {
     for (const { b, g } of this.botoes) g.setScale(b.apertado ? 0.88 : 1).setAlpha(this.luta.acabou ? 0 : b.apertado ? 1 : this.tapaRosto(b) ? 0.3 : 0.72);
     if (!this.botoes.length) for (const { g } of [...this.poderes, ...this.mana]) g.setVisible(!pode && !this.luta.acabou);
     this.mexeRetratos(dt);
-    if (this.luta.versus) {
+    if (this.luta.chefe) {
+      if (this.relogio.text) this.relogio.setText('');
+    } else if (this.luta.versus) {
       const falta = Math.ceil(this.luta.relogio / 60);
       const aperta = falta <= TEMPO.aperta;
       if (this.relogio.text !== String(falta)) this.relogio.setText(String(falta)).setColor(aperta ? '#ff5a5a' : '#fff6df').setScale(aperta ? 1.25 : 1);
@@ -403,6 +456,11 @@ export class Placar extends Scene {
       faixa(p - 11, ate - 11, 40, 10, escuro);
     }
     for (const q of [0.25, 0.5, 0.75]) faixa(inicio(q) - 1.5, inicio(q) + 1.5, 18, 32, 0x150a1e, 0.45);
+    // Rounds ganhos: uma bolinha por round, do lado do relogio.
+    if (this.luta.versus && !this.luta.chefe) for (let r = 0; r < ROUNDS.vence; r++) {
+      const x = X(w / 2 - 84 - r * 36);
+      g.fillStyle(0x150a1e).fillCircle(x, 73, 16).fillStyle(0xfff6df).fillCircle(x, 73, 13).fillStyle(r < this.luta.rounds[i] ? 0xffd23f : 0x4a3a5c).fillCircle(x, 73, 10);
+    }
     if (!l.p.mana) return;
     // Mana em dois niveis: metade = nivel 1, cheia = nivel 2.
     const [m0, larg] = [122, 156];

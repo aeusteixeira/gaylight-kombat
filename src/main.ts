@@ -1,7 +1,9 @@
 import { AUTO, Game, Scale } from 'phaser';
 import { TELA } from './config/ajustes';
 import { Abertura } from './cenas/abertura';
+import { Apresentacao } from './cenas/apresentacao';
 import { Cinema } from './cenas/cinema';
+import { Conversa } from './cenas/conversa';
 import { Luta, larguraDaTela } from './cenas/luta';
 import { Menu } from './cenas/menu';
 import { Placar } from './cenas/placar';
@@ -44,7 +46,7 @@ void fonte.catch(() => null).then(() => {
     disableContextMenu: true,
     banner: false,
     callbacks: { preBoot: (j) => j.registry.set('semEntrada', direto) },
-    scene: direto ? [Selecao, Menu, Luta, Placar, Cinema] : [Abertura, Menu, Selecao, Luta, Placar, Cinema],
+    scene: direto ? [Selecao, Menu, Luta, Placar, Cinema, Conversa, Apresentacao] : [Abertura, Menu, Selecao, Luta, Placar, Cinema, Conversa, Apresentacao],
   });
   jogo.events.once('ready', () => {
     const primeira = direto ? 'selecao' : 'abertura';

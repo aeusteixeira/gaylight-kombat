@@ -516,8 +516,10 @@ if (parte === 'menu') {
   await m.evaluate(() => jogo.scene.getScene('selecao').scene.start('menu')); await cena('menu'); await espera(1200);
   await foto(m, '240-menu');
   await toca("jogo.scene.getScene('menu').itens[0].texto");
-  if (!(await m.evaluate(() => jogo.scene.isActive('menu') && jogo.scene.getScene('menu').recado.text))) erros.push('modo historia nao avisou');
+  await cena('selecao');
+  if ((await m.evaluate(() => jogo.registry.get('jogo'))) !== 'historia') erros.push('modo historia nao abriu');
   await foto(m, '241-menu-historia');
+  await m.evaluate(() => jogo.scene.getScene('selecao').volta()); await cena('menu'); await espera(1200);
   await toca("jogo.scene.getScene('menu').itens[1].texto"); await cena('selecao');
   let escolhe = await cartaDe(3); await foto(m, '242-ficha'); await escolhe();
   await foto(m, '242-oponente');

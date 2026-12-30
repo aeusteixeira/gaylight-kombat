@@ -6,16 +6,14 @@ import { carregaImagem, chaveDe } from './cinema';
 import type { Selecao } from './selecao';
 
 const FONTE = '"Press Start 2P"';
-const FORNO = ['AINDA TÁ NO FORNO, AMOR!', 'CALMA, DIVA! TÁ QUASE!', 'O ROTEIRISTA FOI BEBER!', 'NEM ENSAIAMOS AINDA!'];
 
 /** A porta de entrada: a rua ao fundo, as seis na frente e os modos de jogo. */
 export class Menu extends Scene {
-  private itens: { g: GameObjects.Container; fundo: GameObjects.Graphics; texto: GameObjects.Text; faz: () => void; apagado: boolean }[] = [];
-  private foco = 1;
+  private itens: { g: GameObjects.Container; fundo: GameObjects.Graphics; texto: GameObjects.Text; faz: () => void }[] = [];
+  private foco = 0;
   private rua: GameObjects.Image | null = null;
   private grupo: GameObjects.Image | null = null;
   private titulo!: GameObjects.Container;
-  private recado!: GameObjects.Text;
   private olho = { x: 0, y: 0 }; // para onde a camera olha: segue o mouse ou o dedo, devagar
 
   constructor() {
@@ -45,14 +43,13 @@ export class Menu extends Scene {
     this.titulo.setScale(1.5).setAlpha(0);
     this.tweens.add({ targets: this.titulo, scale: 1, alpha: 1, duration: 320, ease: 'Back.Out' });
 
-    this.botao('MODO HISTÓRIA', () => this.avisa(), true);
+    this.botao('MODO HISTÓRIA', () => this.abre('historia'));
     this.botao('MODO VERSUS', () => this.abre('versus'));
     this.botao('TREINO', () => this.abre('treino'));
     this.botao(estaMudo() ? 'SOM: MUDO' : 'SOM: LIGADO', () => {
       trocaMudo();
       this.itens[3].texto.setText(estaMudo() ? 'SOM: MUDO' : 'SOM: LIGADO');
     });
-    this.recado = this.add.text(50, h - 60, '', { fontFamily: FONTE, fontSize: '17px', color: '#8ff0ff', stroke: '#150a1e', strokeThickness: 8 });
     this.pinta();
 
     this.input.keyboard?.on('keydown', (e: KeyboardEvent) => {
@@ -69,12 +66,11 @@ export class Menu extends Scene {
     this.events.once('shutdown', () => this.scale.off('resize', refaz));
   }
 
-  private botao(rotulo: string, faz: () => void, apagado = false) {
+  private botao(rotulo: string, faz: () => void) {
     const i = this.itens.length;
     const fundo = this.add.graphics();
     const texto = this.add.text(26, 0, rotulo, { fontFamily: FONTE, fontSize: '25px', color: '#ffffff' }).setOrigin(0, 0.5);
     const g = this.add.container(46, 276 + i * 88, [fundo, texto]);
-    if (apagado) g.add(this.add.text(406, -36, 'EM BREVE', { fontFamily: FONTE, fontSize: '13px', color: '#150a1e', backgroundColor: '#ffd23f', padding: { x: 9, y: 8 } }).setOrigin(0.5).setAngle(7));
     // Area de toque maior que o desenho.
     const area = this.add.zone(205, 0, 440, 84).setInteractive();
     g.add(area);
@@ -88,7 +84,7 @@ export class Menu extends Scene {
       this.pinta();
       faz();
     });
-    this.itens.push({ g, fundo, texto, faz, apagado });
+    this.itens.push({ g, fundo, texto, faz });
     g.x = -480;
     this.tweens.add({ targets: g, x: 46, delay: 160 + i * 70, duration: 260, ease: 'Back.Out' });
   }
@@ -99,23 +95,11 @@ export class Menu extends Scene {
       const forma = (d: number) => [{ x: d, y: -33 + d }, { x: 410 - d, y: -33 + d }, { x: 392 - d, y: 33 - d }, { x: -18 + d, y: 33 - d }];
       b.fundo.clear().fillStyle(0x150a1e, 0.92).fillPoints(forma(-5), true).fillStyle(eu ? 0xd81e5b : 0x35204a, 1).fillPoints(forma(0), true);
       if (eu) b.fundo.fillStyle(0xffd23f).fillPoints([{ x: 0, y: -33 }, { x: 12, y: -33 }, { x: -6, y: 33 }, { x: -18, y: 33 }], true);
-      b.texto.setColor(eu ? '#ffffff' : b.apagado ? '#a596b8' : '#e8dcf4');
+      b.texto.setColor(eu ? '#ffffff' : '#e8dcf4');
     });
   }
 
-  /** O modo historia ainda nao existe: avisa sem ser chato. */
-  private avisa() {
-    toca('defesa');
-    const { g } = this.itens[0];
-    this.tweens.killTweensOf(g);
-    g.x = 46;
-    this.tweens.add({ targets: g, x: 58, duration: 45, yoyo: true, repeat: 3 });
-    this.tweens.killTweensOf(this.recado);
-    this.recado.setText(FORNO[Math.floor(Math.random() * FORNO.length)]).setAlpha(1);
-    this.tweens.add({ targets: this.recado, alpha: 0, delay: 2200, duration: 300 });
-  }
-
-  private abre(jogo: 'versus' | 'treino') {
+  private abre(jogo: 'historia' | 'versus' | 'treino') {
     toca('pancada');
     (this.scene.get('selecao') as Selecao).prepara(jogo);
     this.scene.start('selecao');

@@ -29,7 +29,7 @@ export interface Golpe {
 interface EspecialBase {
   nome: string; // o que aparece no botao
   efeito: string; // nome da folha do efeito: <efeito>.png
-  pose: 'especial' | 'vitoria' | 'conjura' | 'navalha' | 'bafo' | 'cartao' | 'marmita' | 'pisao' | 'gata';
+  pose: 'especial' | 'vitoria' | 'conjura' | 'navalha' | 'bafo' | 'cartao' | 'marmita' | 'pisao' | 'gata' | 'muque';
   impacto: number; // quadro da pose em que o golpe sai, contando do 0
   preparo: number;
   retorno: number;
@@ -113,6 +113,7 @@ export interface Forma {
 }
 
 export interface Personagem {
+  corpo?: string; // folha da roupa da vez, quando nao e a de assets/folhas/<id>
   id: string; // mesmo nome do arquivo em assets/folhas
   emObra?: true; // sem o pacote completo: so aparece no computador de quem faz, nunca no site
   nome: string;
@@ -148,7 +149,7 @@ export interface Personagem {
   fatality?: IdDaCena;
   /** O que ela deixa no lugar da outra depois da fatality (assets/cenas/objetos/<nome>-<adversaria>.png ou <nome>.png).
    *  Sem isto, o vaso. */
-  lembranca?: 'lixeira' | 'formada' | 'garrafa' | 'caixinha' | 'taxi';
+  lembranca?: 'lixeira' | 'formada' | 'garrafa' | 'caixinha' | 'taxi' | 'buraco';
   /** Fala isto ao entrar. Sem `chega`, desce flutuando. joga: ja esta la, de olho no videogame.
    *  cambaleia: vem de lado quase caindo. leque: ja esta la, escondida atras do leque.
    *  filma: vem gravando, bate a cabeca no alto da tela e pede desculpa. */
@@ -207,7 +208,8 @@ export const PERSONAGENS = {
       clarao: { dano: 12, preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, empurrao: 26, pausa: 10, travado: 44 },
       falas: { ela: 'APAGA ESSA LUZ!', eu: 'É SÓ AMOR.' },
     },
-    fatality: 'virou-planta',
+    fatality: 'o-conselho', // a antiga, 'virou-planta', continua guardada
+    lembranca: 'buraco',
     entrada: 'CHEGOU QUEM TAVA FALTANDO.',
     vitoria: { fala: 'A MATA AGRADECE.', bichos: 'mata' },
     mana: [
