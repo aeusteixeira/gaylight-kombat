@@ -54,7 +54,7 @@ export const BEBADA = { dura: 84, falaEla: 6, falaEu: 46, invertida: 180 };
 /** Depois da Assembleia Permanente: esmagada, desamassa, fica tonta e cai. */
 export const TORRADA = { alto: 760, ela: 62, eu: 104, cai: 150 }; // cai do ceu, fumega, pede agua e desaba
 export const SURDA = { ela: 8, eu: 44, denovo: 82, cai: 118, dura: 260 }; // dura: quadros ate as orelhas voltarem
-export const CARIMBADA = { solta: 44, cai: 100 };
+export const CARIMBADA = { solta: 44, cai: 84 };
 
 /** Sem vida e de pe: quadros para escolher a fatality antes de ela cair sozinha. */
 export const ZONZA = 330;

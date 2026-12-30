@@ -11,6 +11,14 @@ export function iconeDaMana(cena: Scene, tipo: GolpeDeMana['icone'], raio: numbe
   if (tipo === 'olho') {
     icone.fillStyle(0x150a1e).fillEllipse(0, -raio * 0.12, raio * 1.62, raio * 0.94).fillStyle(0xf3ead2).fillEllipse(0, -raio * 0.12, raio * 1.46, raio * 0.78);
     icone.fillStyle(0x1f7a2c).fillCircle(0, -raio * 0.12, raio * 0.38).fillStyle(0x8df04a).fillCircle(0, -raio * 0.05, raio * 0.26).fillStyle(0x0a1408).fillCircle(0, -raio * 0.12, raio * 0.16).fillStyle(0xffffff).fillCircle(-raio * 0.14, -raio * 0.27, raio * 0.08);
+  } else if (tipo === 'estrelas') {
+    // A constelacao do urso: orelhas, cara e queixo ligados.
+    const p = [[-5, -5], [-2, -3.6], [2, -3.6], [5, -5], [5.4, 0], [2, 4], [-2, 4], [-5.4, 0]].map(([x, y]) => [x * u, y * u]);
+    p.forEach(([x, y], i) => {
+      const [x2, y2] = p[(i + 1) % p.length];
+      icone.lineStyle(u * 1.6, 0x150a1e).lineBetween(x, y, x2, y2).lineStyle(u * 0.6, 0x7ae8ff).lineBetween(x, y, x2, y2);
+    });
+    for (const [x, y] of [...p, [0, 1.4 * u]]) icone.fillStyle(0x150a1e).fillCircle(x, y, u * 1.5).fillStyle(0xffffff).fillCircle(x, y, u);
   } else if (tipo === 'xicara') {
     bloco(0x150a1e, -5, -4, 10, 7); bloco(0x150a1e, -4, 2, 8, 2);
     bloco(0xb5622f, -4.2, -3.2, 8.4, 5.4); bloco(0xb5622f, -3.2, 2, 6.4, 1.2);

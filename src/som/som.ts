@@ -302,7 +302,11 @@ const SONS = {
     ruido('lowpass', 5200, 90, 0.95, 1.7);
     ruido('bandpass', 900, 200, 0.6, 0.6, 0.18);
   },
-  estrela: () => {
+  rebobina: () => SONS.vento(),
+  // Sem a gravacao, os dois caem no mesmo brilho sintetizado.
+  sininho: () => SONS.estrela(),
+  plim: () => SONS.estrela(),
+  estrela: (): void => {
     tom(1320, 1320, 0.09, 0.3, 'square');
     tom(1760, 1760, 0.32, 0.26, 'triangle', 0.07);
   },
@@ -414,6 +418,7 @@ const SONS = {
     for (const e of [0, 0.4]) ruido('bandpass', 300, 2600, 0.48, 1.1, e);
     for (const e of [0, 0.3, 0.55, 0.75]) tom(88, 40, 0.26, 1.2, 'sine', e);
   },
+  urso: () => SONS.rugido(),
   rugido: () => {
     tom(130, 46, 1.15, 0.7, 'sawtooth');
     tom(87, 34, 1.2, 0.7, 'sawtooth');
@@ -489,14 +494,19 @@ const SONS = {
   },
 };
 
-export function toca(nome: keyof typeof SONS) {
+/** `nota`: semitons acima ou abaixo da gravacao, para tocar melodia com um som so. */
+export function toca(nome: keyof typeof SONS, nota?: number) {
   if (ctx?.state !== 'running' || mudo) return;
   const gravados = efeitos.get(nome);
   if (!gravados) return SONS[nome]();
   const n = ctx.createBufferSource();
   n.buffer = gravados[Math.floor(Math.random() * gravados.length)];
-  n.playbackRate.value = 0.95 + Math.random() * 0.1; // o mesmo soco nunca soa igual
-  n.connect(destino);
+  n.playbackRate.value = nota !== undefined ? 2 ** (nota / 12) : 0.95 + Math.random() * 0.1; // o mesmo soco nunca soa igual
+  if (nota !== undefined) { // melodia: as notas se somam, entao cada uma sai mais baixa
+    const g = ctx.createGain();
+    g.gain.value = 0.5;
+    n.connect(g).connect(destino);
+  } else n.connect(destino);
   n.start();
 }
 
@@ -525,9 +535,9 @@ export function carregaTrilha(nome: string): Promise<AudioBuffer> | null {
   return url && ctx ? fetch(url).then((r) => r.arrayBuffer()).then((b) => ctx!.decodeAudioData(b)) : null;
 }
 
-export function tocaDe(id: string, nome: Som) {
+export function tocaDe(id: string, nome: Som, nota?: number) {
   const voz = prontas.get(`${id}/${nome}`);
-  if (!voz) return toca(nome);
+  if (!voz) return toca(nome, nota);
   if (ctx?.state !== 'running' || mudo) return;
   const n = ctx.createBufferSource();
   n.buffer = voz;

@@ -36,7 +36,7 @@ export function preparaFolha(cena: Scene, p: Personagem): Folha {
   return folha;
 }
 
-/** Textura e quadro de um efeito solto (onca3, fumaca1). Sem a arte, um risco claro faz a vez. */
+/** Textura e quadro de um efeito solto (urso3, fumaca1). Sem a arte, um risco claro faz a vez. */
 export function imagemDoEfeito(cena: Scene, id: string, nome: string): [string, string | undefined] {
   const chave = `${id}-efeitos`;
   const quadros = dados[`../gerado/${chave}.json`]?.quadros;
@@ -44,6 +44,19 @@ export function imagemDoEfeito(cena: Scene, id: string, nome: string): [string, 
   const textura = cena.textures.get(chave);
   if (!textura.has(`corpo_${nome}`)) for (const [n, q] of Object.entries(quadros)) textura.add(n, 0, q.x, q.y, q.w, q.h);
   return [chave, `corpo_${nome}`];
+}
+
+/** Uma casa de uma folha solta de assets/cenas/pecas, contando do 0. Nulo se a folha nao carregou. */
+const CASAS = { abraco: [5, 1], puxa: [4, 2] } as const;
+export function peca(cena: Scene, nome: keyof typeof CASAS, casa: number): [string, string] | null {
+  const chave = `cena-pecas-${nome}`;
+  if (!cena.textures.exists(chave)) return null;
+  const t = cena.textures.get(chave);
+  const [colunas, linhas] = CASAS[nome];
+  const { width, height } = t.getSourceImage();
+  const [w, h] = [width / colunas, height / linhas];
+  if (!t.has(`c${casa}`)) t.add(`c${casa}`, 0, (casa % colunas) * w, Math.floor(casa / colunas) * h, w, h);
+  return [chave, `c${casa}`];
 }
 
 export function quadroDoEfeito(folha: Folha, camada: 'efeito' | 'detalhe', pose: Pose): string | null {

@@ -67,7 +67,7 @@ const LUGARES: Record<IdDoCenario, Lugar> = {
       { de: 5, ate: 12, som: () => passaro(0.045) },
       { de: 0.5, ate: 1.6, som: () => estalo(0.13) }, // a fogueira
       { de: 6, ate: 13, som: () => ruido('highpass', 2600, 3800, 0.45, 0.06) }, // bicho no mato
-      { de: 24, ate: 45, som: () => { tom(88, 55, 1.1, 0.12, 'sawtooth'); ruido('lowpass', 700, 200, 1.1, 0.13); } }, // onca, la longe
+      { de: 24, ate: 45, som: () => { tom(88, 55, 1.1, 0.12, 'sawtooth'); ruido('lowpass', 700, 200, 1.1, 0.13); } }, // urso, la longe
     ],
     susto: () => { asas(0.3); passaro(0.09); },
   },

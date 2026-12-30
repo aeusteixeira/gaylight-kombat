@@ -20,6 +20,16 @@ const SONS = {
   'musica-calcadao': musica('Rio de Janeiro street battle theme: baile funk tamborzao beat, heavy sub bass, playful synth lead, street percussion and whistles, 1990s arcade fighting game energy, 130 BPM.'),
   'musica-ovo': musica('Live geek TV show battle theme: chiptune arpeggios, electro funk bass, punchy game show brass, bright and hyperactive 1990s arcade fighting game energy, 140 BPM.'),
   'musica-sede': musica('Posh battle theme: elegant harpsichord and string quartet riffs over a hard hip hop beat with big 808 bass, rich, polite and menacing, 1990s arcade fighting game energy, 112 BPM.'),
+  // Partes no tempo da cena (src/config/cenas/o-cha.ts). `acerto` e para a gravacao de agora: tira o silencio do comeco
+  // (o estouro cai em 0,24 s), esvazia o gelo e engrossa a chegada. Se gerar outra, medir de novo.
+  'musica-cha': { tipo: 'musica', s: 27, acerto: "atrim=start=1.78,asetpts=PTS-STARTPTS,volume='1.6-0.8*clip((t-10.6)/0.4,0,1)+0.8*clip((t-12)/0.2,0,1)+0.5*clip((t-20)/0.4,0,1)':eval=frame,alimiter=limit=0.9:level=false", partes: [
+    [6.5, 'cinematic orchestral score', 'sacred cosmic journey', 'instrumental', '120 BPM', 'opens instantly with one huge deep orchestral boom', 'warm low strings', 'calm shimmering soft synth pads', 'awe and wonder', 'slowly swelling like ocean waves'],
+    [4.3, 'heavy savage primal section', 'huge low taiko drums', 'growling low brass', 'stomping rhythm', 'dangerous and massive', 'instrumental'],
+    [3, 'sudden near silence', 'one single long low cello note', 'icy cold wind texture', 'no drums', 'empty and still'],
+    [3.5, 'ceremonial hand drums enter in a steady pulse', 'maracas', 'low breathy wooden flute melody', 'warm and human', 'instrumental'],
+    [5, 'wordless choir pads growing', 'driving percussion building fast', 'rising strings and brass', 'constant crescendo', 'fastest and most urgent part', 'epic'],
+    [4.7, 'overwhelming warm climax', 'full orchestra and wordless choir on a glorious sustained major chord', 'hand drums thundering', 'loudest part', 'held until the end, no fade out'],
+  ] },
   bar: lugar('Busy small Brazilian bar at night: chatter, glasses clinking, pool balls, laughter.'),
   mata: lugar('Tropical forest at night: crickets, frogs, an owl, a crackling campfire.'),
   camarim: lugar('Backstage dressing room: excited chatter, hairspray, high heels walking, hand fans snapping.'),
@@ -32,6 +42,10 @@ const SONS = {
   vento: golpe('Fast arm swing whoosh.', 0.5), pulo: golpe('Short cartoon jump whoosh.', 0.5),
   plateia: golpe('Small crowd going wild, cheering and laughing at a fight.', 2.5), gongo: golpe('Boxing ring bell, three rings.', 1.8),
   buzina: golpe('Old taxi horn, two cheerful honks.', 0.8), explode: golpe('Big cartoon explosion with debris.', 2), tiro: golpe('Comic revolver gunshot.', 0.8),
+  rebobina: golpe('Time rewinding very fast, reversed whoosh, tape rewind, rising pitch.', 1.6),
+  sininho: golpe('One single soft celesta music box note, warm, gentle, magical, long smooth reverb tail, no melody.', 2),
+  plim: golpe('Cute cartoon hollow wooden bonk on a head, then one tiny glass bell ding.', 1.2),
+  urso: golpe('Huge grizzly bear roar, deep, powerful and close.', 1.8),
   miau: golpe('Furious cat meow and hiss.', 0.9), pisao: golpe('Giant foot stomp, ground shaking.', 1.2), derrapa: golpe('Car tyres screeching to a stop.', 1.2), estrela: golpe('Sparkling five star rating chime.', 0.9),
 };
 const destino = (n) => `assets/sons/${/^musica-/.test(n) || SONS[n].volta ? '' : 'efeitos/'}${n}.${/^musica-/.test(n) || SONS[n].volta ? 'mp3' : 'wav'}`;
@@ -41,6 +55,7 @@ const custo = ({ tipo, s }) => Math.ceil(tipo === 'musica' ? s * 15 : s * 40);
 const ffmpeg = (...a) => spawnSync('ffmpeg', ['-hide_banner', '-y', ...a], { encoding: 'utf8' }).stderr;
 /** Efeito: tira o silencio de antes (o som tem que sair junto com o golpe) e iguala o pico. Cenario: iguala o volume medio. */
 function trata(n, cru) {
+  if (SONS[n].acerto) return ffmpeg('-i', cru, '-af', SONS[n].acerto, '-b:a', '128k', destino(n));
   if (SONS[n].tipo === 'musica') return writeFileSync(destino(n), readFileSync(cru));
   const { volta } = SONS[n];
   const mede = (f, o) => Number(ffmpeg('-i', f, '-af', 'volumedetect', '-f', 'null', '-').match(new RegExp(`${o}_volume: ([-0-9.]+)`))?.[1] ?? -99);
@@ -66,9 +81,10 @@ const chave = process.env.ELEVENLABS_API_KEY ?? env.match(/^ELEVENLABS_API_KEY\s
 if (!chave) throw new Error('falta ELEVENLABS_API_KEY no .env');
 mkdirSync('assets/sons/efeitos', { recursive: true });
 for (const n of falta) {
-  const { tipo, texto, s, volta } = SONS[n];
+  const { tipo, texto, partes, s, volta } = SONS[n];
   const [rota, corpo] = tipo === 'musica'
-    ? ['music', { prompt: texto, music_length_ms: s * 1000, force_instrumental: true, model_id: 'music_v2_5' }]
+    ? ['music', partes ? { composition_plan: { chunks: partes.map(([seg, ...estilos]) => ({ text: '[Instrumental]', duration_ms: seg * 1000, positive_styles: estilos, negative_styles: ['vocals with lyrics', 'whistle', 'shrill high notes', 'piercing', 'harsh synth lead'], context_adherence: 'high' })) }, model_id: 'music_v2_5' }
+      : { prompt: texto, music_length_ms: s * 1000, force_instrumental: true, model_id: 'music_v2_5' }]
     : ['sound-generation', { text: texto, duration_seconds: s, loop: !!volta, prompt_influence: 0.5, model_id: 'eleven_text_to_sound_v3' }];
   const r = await fetch(`https://api.elevenlabs.io/v1/${rota}?output_format=mp3_44100_128`, { method: 'POST', headers: { 'xi-api-key': chave, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
   if (!r.ok) { // para no primeiro erro: nao fica gastando nem insistindo

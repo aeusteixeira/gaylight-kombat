@@ -189,7 +189,7 @@ const COFRES = [11, 10, 11, 10, 9].flatMap((n, f) => Array.from({ length: n }, (
   const x = 0.5 + ((i - (n - 1) / 2) / n) * 1.08 + (((i * 7 + f * 3) % 5) - 2) * 0.008;
   return { x, y: 0.7 + f * 0.065 + ((i * 5 + f) % 3) * 0.008, tam: 0.72 + f * 0.1, vez: Math.min(1, Math.abs(x - 0.5) * 1.1 + ((i * 11 + f * 17) % 23) / 50), sorte: ((i * 37 + f * 53) % 89) / 89 };
 }));
-const PECAS: Record<string, readonly [number, number]> = { orbita: [4, 3], poses: [3, 3], taxi: [4, 3], cofre: [4, 3], nuvem: [3, 3], explosao: [3, 2] }; // colunas e linhas de cada folha de pecas
+const PECAS: Record<string, readonly [number, number]> = { orbita: [4, 3], poses: [3, 3], taxi: [4, 3], cofre: [4, 3], nuvem: [3, 3], explosao: [3, 2], ursa: [4, 2], ursao: [2, 1], esmagadas: [2, 1], cha: [4, 1], xama: [3, 1], eras1: [4, 3], eras2: [4, 3], seres: [4, 3], vidas: [4, 2] }; // colunas e linhas de cada folha de pecas
 /** Frota: o lugar de cada taxi atras do primeiro (em larguras) e a faixa da rua (-1 no fundo, 1 na frente). Ja na ordem de pintar, menos o primeiro. */
 const BANDO = [[0, 0], [-0.55, -1], [-1.75, -1], [-2.95, -1], [-1.2, 0], [-2.35, 0], [-0.62, 1], [-1.85, 1], [-3, 1]];
 /** Explosao: casa da folha, para onde vai (em telas), quanto sobe, tamanho e giro. */
@@ -210,7 +210,7 @@ export function carregaCena(cena: Scene, id: IdDaCena, ela: string) {
       carregaImagem(cena, 'pecas/nuvem');
     }
     for (const o of c.mundo?.atores ?? []) {
-      const nome = o.imagem ?? (o.peca ? `pecas/${o.peca[0]}` : o.vitima !== undefined ? `poses/${ela}` : '');
+      const nome = o.imagem ?? (o.peca ? (o.peca[0].includes('/') ? o.peca[0] : `pecas/${o.peca[0]}`) : o.cara !== undefined ? `cha/${ela}` : o.vida !== undefined ? `vidas/${ela}` : o.esmagada !== undefined ? `esmagadas/${ela}` : o.vitima !== undefined ? `poses/${ela}` : '');
       if (nome) carregaImagem(cena, nome);
     }
     if (c.casa) carregaImagem(cena, `pecas/${c.casa[0]}`);
@@ -228,7 +228,7 @@ const jaViu = (id: string) => {
   }
 };
 
-export interface PedidoDeCena { id: IdDaCena; eu: Personagem; ela: Personagem; fim: () => void }
+export interface PedidoDeCena { id: IdDaCena; eu: Personagem; ela: Personagem; deNovo?: boolean; fim: () => void }
 
 /** Toca qualquer cena de config/cenas por cima da luta congelada. */
 export class Cinema extends Scene {
@@ -299,9 +299,12 @@ export class Cinema extends Scene {
     this.vivas = [];
     const p = this.roteiro.planos[this.plano];
     if (!p) return this.acaba();
+    if (p.calaMusica || p.musica) this.calaMusica?.(0.15);
+    if (p.calaMusica) this.calaMusica = null;
+    if (p.musica) this.calaMusica = tocaMusica(p.musica);
     this.fundo.setFillStyle(p.fundo ?? 0x000000).setAlpha(1 - (p.luta ?? 0));
     this.calou = false;
-    this.texto.setText(p.texto ?? '').setFontSize(p.textoEm?.tam ?? ((p.texto?.length ?? 0) > 20 ? 34 : 46));
+    this.texto.setText((this.pedido.deNovo && p.deNovo) || (p.texto ?? '')).setFontSize(p.textoEm?.tam ?? ((p.texto?.length ?? 0) > 20 ? 34 : 46));
     this.titulo.setText(p.titulo ?? '');
     for (const c of p.camadas) {
       const quantas = c.tipo === 'tunel' ? 26 : c.tipo === 'folhas' ? 16 : c.tipo === 'mandala' || c.tipo === 'medo' || c.tipo === 'desaba' ? 2 : c.tipo === 'planta' ? 4 : c.tipo === 'copos' ? COPOS.length : c.tipo === 'chuva' ? PILHA.length : c.tipo === 'frota' ? BANDO.length + 3 : c.tipo === 'saraivada' ? COFRES.length : c.tipo === 'dinheiro' ? 76 : c.tipo === 'ceu' ? 1 + CEU.length * 2 : c.tipo === 'explosao' ? DESTROCOS.length + 1 : ['olhos', 'broto', 'textao', 'pauta', 'relogio', 'menu', 'barra', 'app', 'clima', 'caixinha', 'mundo'].includes(c.tipo) ? 0 : 1;
@@ -601,17 +604,18 @@ export class Cinema extends Scene {
       const ator = { ...original };
       const lados = ator.repete ?? 0;
       for (let copia = -lados; copia <= lados; copia++) {
-        const folha = ator.peca ? ator.peca[0] : ator.vitima !== undefined ? `poses/${this.pedido.ela.id}` : '';
+        const folha = ator.peca ? ator.peca[0] : ator.cara !== undefined ? `cha/${this.pedido.ela.id}` : ator.vida !== undefined ? `vidas/${this.pedido.ela.id}` : ator.esmagada !== undefined ? `esmagadas/${this.pedido.ela.id}` : ator.vitima !== undefined ? `poses/${this.pedido.ela.id}` : '';
         const chave = chaveDe(ator.imagem ?? (folha.includes('/') ? folha : `pecas/${folha}`));
         let img: GameObjects.Image;
-        if (ator.pose) img = this.recorte(ator.pose);
+        if (ator.pose) img = this.recorte(ator.pose, undefined, ator.quadro);
         else if (!this.textures.exists(chave)) {
-          if (ator.vitima === undefined) continue;
+          if (ator.vitima === undefined && ator.esmagada === undefined && ator.cara === undefined) continue;
           img = this.recorte('apanha'); // sem a folha de derrotas, usa o corpo da luta
           ator.pose = 'apanha';
         } else {
           img = this.add.image(0, 0, chave);
-          if (folha) this.peca(img, folha, ator.peca?.[1] ?? ator.vitima!);
+          if (folha) this.peca(img, folha, ator.peca?.[1] ?? ator.cara ?? ator.vida ?? ator.esmagada ?? ator.vitima!);
+          if (ator.esfuma) this.esfuma(img, (ator.esfuma === 'direita') !== !!ator.vira, ator.esfuma === 'beiras');
           img.setOrigin(0.5, ator.pe ? 1 : 0.5);
         }
         if (ator.tinta !== undefined) img.setTint(ator.tinta);
@@ -619,6 +623,31 @@ export class Cinema extends Scene {
       }
     }
     return new Palco3d(this, m, pecas);
+  }
+
+  /** Troca o desenho por uma copia que se desmancha de um lado e no pe. A copia fica pronta para a proxima vez. */
+  private esfuma(img: GameObjects.Image, naDireita: boolean, soBeiras: boolean) {
+    const f = img.frame;
+    const chave = `${img.texture.key}-${f.name}-some-${soBeiras ? 'b' : naDireita ? 'd' : 'e'}`;
+    if (!this.textures.exists(chave)) {
+      const [w, h] = [f.cutWidth, f.cutHeight];
+      const tela = this.textures.createCanvas(chave, w, h)!;
+      const c = tela.context;
+      c.drawImage(f.source.image as CanvasImageSource, f.cutX, f.cutY, w, h, 0, 0, w, h);
+      c.globalCompositeOperation = 'destination-in';
+      const apaga = (x0: number, y0: number, x1: number, y1: number, meio: number) => {
+        const g = c.createLinearGradient(x0, y0, x1, y1);
+        g.addColorStop(0, 'rgba(0,0,0,0)');
+        g.addColorStop(meio * 0.4, 'rgba(0,0,0,0.22)');
+        g.addColorStop(meio, 'rgba(0,0,0,1)');
+        c.fillStyle = g;
+        c.fillRect(0, 0, w, h);
+      };
+      apaga(naDireita ? w : 0, 0, naDireita ? 0 : w, 0, soBeiras ? 0.2 : 0.62);
+      apaga(naDireita ? 0 : w, 0, naDireita ? w : 0, 0, soBeiras ? 0.2 : 0.14); apaga(0, h, 0, 0, soBeiras ? 0.2 : 0.12);
+      tela.refresh();
+    }
+    img.setTexture(chave);
   }
 
   /** Peca, corpo ou caixinha no lugar pedido, so enquanto dura a vez dela. */
@@ -1026,7 +1055,7 @@ export class Cinema extends Scene {
     for (const s of (p.sons ?? []).slice(this.tocados)) {
       if (s.em > this.t) break;
       this.tocados++;
-      tocaDe(this.pedido.eu.id, s.som);
+      tocaDe(this.pedido.eu.id, s.som, s.nota);
     }
     if (p.silencio && !this.calou && this.t >= p.silencio[0]) {
       this.calou = true;

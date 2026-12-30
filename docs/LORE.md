@@ -20,12 +20,28 @@ Das raízes das ervas e do cachimbo, um portal interdimensional espiritual se ab
 
 Aparece na abertura do jogo (`src/config/historia.ts`).
 
-> EM ABERTO: esta história substituiu a da administração do grupo. O chefe final, o "Quer ser admin para" de cada uma e o "ADMINISTRADORA..." do narrador ainda são da história antiga e esperam decisão. Não mudar nem usar sem perguntar.
+### Modo história: O DIA QUE NÃO ACABA (aprovado pelo dono do jogo; ainda não construído)
+- O loop é o centro: quem perde acorda de novo na fogueira, de xícara na mão. "Peraí. Eu já vivi isso."
+- Todo mundo culpa o chá da Matilda ("Foi teu chá, anta!" / "O chá não fez isso."). O chá NUNCA deu errado: a cerimônia estava certa, alguém mexeu na noite.
+- VIRADA: o vilão é o NARRADOR, o THALUXO. Na cerimônia ele fez um pedido escondido, um namorado, se agarrou no portal e montou o torneio para achar um. Não deu certo, ele volta a noite e tenta de novo: o loop é ele tentando.
+- Pistas: o narrador perde a pose a cada fase ("Segundo round... Alguém aí é solteiro?") e ele aparece escondido no fundo dos cenários.
+- Revelação: cai O Visualizado, o narrador falha no "FATALI...", a Matilda olha para cima: "Desce daí, Thaluxo." / "...Que Thaluxo?". A cena rebobina e mostra ele atrás de cada luta, de microfone. O letreiro do jogo racha e ele sai: "Eu sou perfeito! POR QUE NINGUÉM RESPONDE?!"
+- Luta final: ele narra a própria luta e rouba; grita FATALITY sem acertar e volta o tempo quando apanha. O chá da Matilda trava o truque. Ela sabia desde o começo.
+- Final: o grupo senta com ele na fogueira; o celular apita, e é a operadora. "Vamos marcar de novo?" / "Tenho uma quarta, daqui a dois meses." Depois dos créditos: Thaluxo janta à luz de velas com a sombra, que está "digitando...".
+- Sete lutas por personagem: fogueira, três mundos das amigas, a rival, a própria variante, O Visualizado e então o Thaluxo. Começa só pela história da Matilda. Rival dela: a Velha (sugestão minha, ele ainda não confirmou). Testadas e descartadas por ele: rolê cancelado, casamento, ilha, sétima amiga e a do jogo online.
 
-## CHEFE FINAL: O VISUALIZADO
-Sombra enorme com dois risquinhos azuis no lugar dos olhos. Nasceu de todas as mensagens lidas e nunca respondidas. Não fala, só visualiza.
+> EM ABERTO: o "Quer ser admin para" de cada uma e o "ADMINISTRADORA..." do narrador ainda são da história antiga e esperam decisão. Não mudar nem usar sem perguntar.
+
+## O VISUALIZADO (capanga do Thaluxo)
+Sombra enorme com dois risquinhos azuis no lugar dos olhos. Nasceu de todas as mensagens que o Thaluxo mandou e que leram e não responderam. Não fala, só visualiza.
 - Golpes: "digitando..." (prepara um ataque que às vezes não vem), "áudio de 9 minutos" (atordoa) e "saiu do grupo" (desaparece e volta por trás).
 - Derrota: finalmente responde, com um "kkk".
+
+## CHEFE FINAL: THALUXO (o narrador)
+- Quem é: o padrão perfeito e azarado no amor. Lindo, vaidoso, simpático e solteiro. A piada é a perfeição não servir para nada; nunca o corpo dele, nunca ele como coitado.
+- Visual (desenho feito, aguardando o ok final): alto e atlético, rosto comprido e fino, cabelo preto curto e baixo de lado raspado, sobrancelha grossa e reta, bigode SEPARADO de um cavanhaque só no queixo, bochecha limpa, argolinha na orelha, óculos redondo fininho cor de vinho ou escuro. Sobretudo caramelo por cima de camiseta preta, que voa feito capa; microfone dourado. Segunda roupa: todo de branco, com colar de conchinha. Sempre vestido.
+- Companheiro: o cachorrinho peludo laranja, preto e branco, no colo enquanto ele faz discurso de vilão.
+- Só o apelido entra no jogo.
 
 ## PERSONAGENS
 
@@ -35,11 +51,12 @@ Sombra enorme com dois risquinhos azuis no lugar dos olhos. Nasceu de todas as m
 - Luta: controle e distância. Prende, cura, espera e acerta forte.
 - Quer ser admin para: silenciar o grupo e fazer todo mundo respirar.
 - Ponto fraco: demora a reagir, estava meditando.
+- Animal de poder: o URSO (decisão do dono do jogo; antes era onça). Todo espírito de fumaça, carta, cena e filhote dela é urso. Forte e protetor, nunca bobo. Quando o urso sai (R), toca o canto "é a força do rapé". ABRAÇO (T, no lugar da defumação): o urso senta atrás dela, abraça e cura; quem bater nela leva a patada dele ("Ele é manso." / "Manso com quem?!"). PUXÃO (E, no lugar do cipó): a mão de raiz puxa a outra pelo pé, ela viaja por baixo da terra e a mata cospe de cabeça para baixo, com um tatu na cabeça ("Devolve, que essa tá passada."); só o pulo escapa. URSA MAIOR (2, barra cheia, no lugar da cena da Força do Rapé): bate o tambor, a câmera sobe pelos troncos até o céu, as estrelas se ligam e viram um urso feito de noite, ele abre os olhos e a pata desce do céu; fica uma cratera em forma de pata e cai uma estrelinha atrasada ("Quem apagou a luz?" / "A mata acendeu.").
 - Medo: a floresta inteira de plástico.
 - Modo supremo: SER DE LUZ (barra cheia, uma vez por luta). Navega num rio de estrelas, os olhos se abrem no escuro e ela vira um anjo como os da Bíblia: rodas douradas cheias de olhos, seis asas e luz. "Não tenha medo." / "Apaga essa luz!" / "É só amor." Na luta ela deixa de ter corpo: vira um serafim, um olho grande no meio de oito asas cheias de olhos, com o colar de contas e as pontas das penas nas cores da capa de folhas. Bate com as asas: estocada de asa no soco e tapa com todas as asas no chute, que joga a outra longe; na defesa se fecha num casulo de penas. Por uns 8 segundos bate mais, apanha menos e se cura. É bonita e sagrada: a graça é só o susto da outra, nunca a fé dela.
 - Falas: "Chegou quem tava faltando." / "Bebeu porque quis." / "A mata agradece."
 - Versões:
-  1. XAMÃ (em desenvolvimento): rapé que vira onça, defumação, cipó, chá que mostra os medos.
+  1. XAMÃ (em desenvolvimento): rapé que vira urso, defumação, cipó, e o CHÁ (1): as duas bebem, a outra vê o tempo inteiro (o nada, o estouro, as eras do mundo e as vidas que as duas já tiveram, bicho e gente) até o agora, não entende nada, leva um soco e tudo recomeça do início. Representa o tempo que sempre se repete; a consagração é tratada com respeito e a graça é só a outra não entender.
   2. MACUMBEIRA: magia, velas, pontos riscados no chão que viram armadilhas, folhas, atabaque que marca o ritmo dos golpes. Bela e poderosa, nunca assustadora.
   3. TECNOLÓGICA: drones, telas flutuantes, robôs e código. Golpe: "deploy na sexta", que pode dar muito certo ou explodir nela mesma.
 
@@ -60,7 +77,7 @@ Sombra enorme com dois risquinhos azuis no lugar dos olhos. Nasceu de todas as m
 
 ### PAPARELI
 - Quem é: gay orgulhosa, diva e convencida. Tem certeza de que todo mundo está a fim dela, inclusive o juiz. Ama drag, joguinho de bichinho de bolso e encanador de videogame. É embaixadora da PrEP: dá palestra de educação sexual no meio da pancadaria.
-- Visual: alta, encorpada, ombro largo. Cabelo escuro cacheado e curto, barba rala, bigode natural, óculos redondos, sorrisão. Fantasia de tigre inventada (laranja com listras roxas e rosa, orelhas de arco-íris, rabo com pompom), jardineira jeans com broches, bota de glitter, bolsinha de frascos e leque gigante de arco-íris. Vento no cabelo mesmo em lugar fechado.
+- Visual: alta, encorpada, ombro largo. ROSTO NOVO APROVADO: comprido, cachos curtos na testa, orelha aparente, bigodão natural, barba rala, óculos fino dourado, sorrisão. Fantasia de tigre inventada (laranja com listras roxas e rosa, orelhas de arco-íris, rabo com pompom), jardineira jeans com broches, bota de glitter, bolsinha de frascos e leque gigante de arco-íris. Vento no cabelo mesmo em lugar fechado.
 - Companheiro: bichinho lilás inventado, de asas de borboleta e coroa, sempre de mau humor. Se ofende junto com ela.
 - Segunda roupa: ENCANADORA (macacão rosa de glitter, boina roxa, desentupidor de arco-íris).
 - Luta: velocidade e manipulação. Soco é patada dupla, chute é rabada com o pompom, defesa é o leque.
@@ -101,7 +118,7 @@ Sombra enorme com dois risquinhos azuis no lugar dos olhos. Nasceu de todas as m
 
 ### SORIRI
 - Quem é: a boazinha. Pede desculpa antes, durante e depois de bater. Suspeita-se que seja a mais perigosa. Gosta das mesmas coisas geeks da Pepe, mas é muito certinha: quando alguém fala uma coisa e ela entende errado, fica brava. A graça é sempre o mal-entendido, nunca ela ser boba.
-- Visual (APROVADO, folha `assets/folhas/soriri/parada.png` manda): sorrisão sincero que aperta os olhos, bochecha rosada, cabelo liso quase preto em topete para o lado, sobrancelha grossa e reta, barba cheia e bem aparada. Corpo médio e firme. Casaquinho claro aberto, camiseta de tom suave com um ursinho inventado, bermuda jeans clara, tênis preto liso, bolsinha atravessada e potinho de comida para as amigas. Não repetir a camiseta rosa solta da Léo nem a camisa florida da Velha.
+- Visual (APROVADO, folha `assets/folhas/soriri/parada.png` manda): sorrisão sincero que aperta os olhos, bochecha rosada, rosto largo e cheio, cabelo liso quase preto jogado de lado, sobrancelha grossa e reta, barba cheia e bem aparada. Corpo médio e firme. Casaquinho claro aberto, camiseta de tom suave com um ursinho inventado, bermuda jeans clara, tênis preto liso, bolsinha atravessada e potinho de comida para as amigas. Não repetir a camiseta rosa solta da Léo nem a camisa florida da Velha.
 - Riqueza: é rica e passa tudo no CARTÃO BLACK DO PAI (cartão preto liso, sem banco nem bandeira). Compra o que quiser, inclusive a solução da briga. A graça é ela ser rica e educadíssima ao mesmo tempo: paga e pede desculpa. Nunca piada com quem não tem dinheiro.
 - Trabalho: mesmo rica, faz corrida de aplicativo. No jogo a empresa é inventada: táxi AMARELO com um 69 na logo, nunca marca real. Ninguém explica o número, e ela não entende por que riem.
 - Prontos no jogo: DINHEIRO (leque de notas), MARMITA (come, recupera vida e joga o pote) e BLACK (corte de perto com o cartão). Mana: COMO?! (chega perto sorrindo, entende errado e explode: "O que você quis dizer com isso?" / "Repete!" / "Eu só disse oi!" / "Ah. Desculpa!"; bater nela nessa hora só deixa mais forte) e COFRES (passa o cartão do pai, "Aprovado!", a câmera sobe da praça do banco e fura as nuvens; lá em cima, puf, surge um cofre numa fumacinha, depois três, depois o céu todo (ideia do dono do jogo); param um instante, apontam para baixo e descem TODOS JUNTOS como chuva de kunai, com a câmera mergulhando junto; cobrem o chão, silêncio, e todos abrem jorrando dinheiro; a outra sai do alto do monte e, puf, um cofre atrasado cai na cabeça dela); "Minha coluna!" / "Fica com o troco!"). O golpe COMPREI, de pôr a outra na vitrine, foi REPROVADO pelo dono do jogo: não voltar com a piada de comprar a adversária sem ele pedir. Falta: fatality (ideia a decidir com ele), entrada, vitória e piquenique.
@@ -117,7 +134,7 @@ Sombra enorme com dois risquinhos azuis no lugar dos olhos. Nasceu de todas as m
 
 ### LÉO
 - Quem é: a GAMERONA (é a mesma pessoa da história). Viciada em videogame, chama todo mundo de "lixo" com o maior carinho do mundo. Cria de Nova Iguaçu e do funk carioca. Não começa briga, só termina, e começa também.
-- Visual: rosto cheio, risadão, óculos redondos fininhos, cabelo escuro ondulado, barba curta, grandona e forte. Se veste NORMAL: camiseta rosa com um monstrinho roxo inventado, jeans, tênis branco e relógio digital. Nada de fantasia de funkeira (rádio, juliet, corrente e bolsa foram descartados). Unhão de acrigel vermelho com pedrinha, a pedido.
+- Visual: ROSTO NOVO APROVADO: cabelo curto castanho de lateral raspada, óculos redondo preto fino, barba curta, risadão; grandona e forte. Se veste NORMAL: camiseta rosa com um monstrinho roxo inventado, jeans, tênis branco e relógio digital. Nada de fantasia de funkeira (rádio, juliet, corrente e bolsa foram descartados). Unhão de acrigel vermelho com pedrinha, a pedido.
 - Luta: provoca, atira de longe e corta de perto.
 - Quer ser admin para: apagar todo mundo que joga mal.
 - Ponto fraco: se a internet cai, ela cai junto.
@@ -158,12 +175,13 @@ Terreiro na mata à noite (Matilda), bar do Babado (Velha), camarim de espelhos 
 
 ## SOM
 Áudio liberado para o jogo e para o GitHub público (pedido do dono do jogo): gravação nossa, voz de amiga que topou, som e música gerados (ElevenLabs) e música ou efeito baixado que tenha licença de uso (domínio público, Creative Commons, banco de sons livre), com o crédito no README quando a licença pedir. As duas músicas da Matilda (Força do Rapé e Fonte de Juramidam) sobem com crédito: segundo o dono do jogo, os autores pedem só isso. Música de artista sem licença toca só no computador de quem faz (`assets/sons/so-aqui/`).
-Menu e cada cenário têm música própria e som de ambiente, gerados no ElevenLabs a pedido do dono do jogo, sem letra e sem imitar música ou artista de ninguém: samba de boteco (bar), tambor e flauta (mata), vogue (camarim), funk (calçadão), chiptune (Ovo Mexido TV), cravo com batida pesada (sede do 69), disco e vogue (menu). Golpes principais também são gravados; o resto é sintetizado. A de fundo cala quando a cena tem música própria. Mata: grilo, sapo, coruja, passarinho, fogueira estalando e uma onça lá longe. Calçadão: funk na porta da loja, locutor no alto-falante, pregão de camelô, ônibus, moto, buzina, sininho do picolé e pombo. Bar: copo, sinuca, risada e geladeira. Ovo Mexido TV: vinheta, teclado e palmas pedidas. Sede do 69: campainha do balcão, catraca e táxi passando. Camarim: laquê, salto, leque e alguém aquecendo a voz. A Força do Rapé tem música de cerimônia própria (tambor, maraca, flauta de bambu e canto sem palavra), feita com respeito.
+Menu e cada cenário têm música própria e som de ambiente, gerados no ElevenLabs a pedido do dono do jogo, sem letra e sem imitar música ou artista de ninguém: samba de boteco (bar), tambor e flauta (mata), vogue (camarim), funk (calçadão), chiptune (Ovo Mexido TV), cravo com batida pesada (sede do 69), disco e vogue (menu). Golpes principais também são gravados; o resto é sintetizado. A de fundo cala quando a cena tem música própria. Mata: grilo, sapo, coruja, passarinho, fogueira estalando e um urso lá longe. Calçadão: funk na porta da loja, locutor no alto-falante, pregão de camelô, ônibus, moto, buzina, sininho do picolé e pombo. Bar: copo, sinuca, risada e geladeira. Ovo Mexido TV: vinheta, teclado e palmas pedidas. Sede do 69: campainha do balcão, catraca e táxi passando. Camarim: laquê, salto, leque e alguém aquecendo a voz. A Força do Rapé tem música de cerimônia própria (tambor, maraca, flauta de bambu e canto sem palavra), feita com respeito.
 
 ## NARRADOR
 Voz grave e solene. "ACABA COM ELA!", "FATALITY", "HUMILHAÇÃO", "PRINTOU, POSTOU", "ADMINISTRADORA... MATILDA!"
 
 ## REGRAS DE CONSISTÊNCIA
+- Rostos: Papareli, Léo, Pepe e Soriri foram redesenhadas a pedido, com o rosto aprovado por ele. As folhas `assets/folhas/<id>/parada.png` valem como modelo; roupa, corpo e golpes não mudaram.
 - Rasteira (todas têm; pedido do dono do jogo): baixo agacha, baixo + chute dá a rasteira. É o único golpe comum que QUEBRA A DEFESA ("CRAC! QUEBROU A DEFESA!") e derruba. Só o pulo escapa, e quem erra fica no chão esperando o troco. Agachada, o soco passa por cima da cabeça, mas o chute pega. Matilda: "Cuidado com a raiz!"; Velha, de cigarro na boca: "Ih, caiu!"; Papareli, espacate de drag: "Espacate, meu amor!"; Léo, capoeira: "Sai, lixo!"; Pepe, perna de dois metros, longa e lenta: "Desculpa a perna!"; Soriri: "Ai, foi sem querer!".
 - Fatalities em profundidade (pedido do dono do jogo): cenário em camadas com câmera de verdade (`src/cenas/palco3d.ts`) e a derrotada SEMPRE na pose daquela morte, nunca no corpo parado da luta. As poses das seis estão em `assets/cenas/poses/<id>.png`, em 3 por 3: vidro, sem ar, gelo, boneca, presa, planta, bêbada, soterrada, quadradinhos. Pronta neste padrão: Corrida sem Volta (na Lua não tem ar: estufa, congela e sai flutuando). Faltam as outras cinco.
 - Pacote completo: toda personagem jogável tem soco, chute, rasteira, a mesma sequência, 3 especiais, 2 golpes de mana, modo supremo (barra cheia, uma vez por luta), fatality, entrada e vitória. Nenhuma entra no jogo com menos.

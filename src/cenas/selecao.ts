@@ -1,5 +1,5 @@
 import { type GameObjects, Scene } from 'phaser';
-import { carregaFolha, imagemDoEfeito } from '../arte/folhas';
+import { carregaFolha, imagemDoEfeito, peca } from '../arte/folhas';
 import { iconeDaForma, iconeDaMana } from '../arte/icones';
 import { CENARIOS, type Cenario, type IdDoCenario, casaDe } from '../config/cenarios';
 import { FICHAS } from '../config/fichas';
@@ -54,6 +54,7 @@ export class Selecao extends Scene {
     });
     for (const f of FUNDOS) carregaImagem(this, `miniaturas/${f}`);
     carregaImagem(this, 'menu/rua');
+    for (const n of ['abraco', 'puxa']) carregaImagem(this, `pecas/${n}`);
   }
 
   create() {
@@ -220,7 +221,8 @@ export class Selecao extends Scene {
   private icone(p: Personagem, i: number, x: number, y: number, r: number) {
     if (i < 3) {
       const disco = this.add.graphics().fillStyle(p.cor, 0.3).fillCircle(0, 0, r).lineStyle(4, p.cor, 1).strokeCircle(0, 0, r);
-      const img = this.add.image(0, 0, ...imagemDoEfeito(this, p.id, `${p.especiais![i].efeito}3`));
+      const { icone, efeito } = p.especiais![i];
+      const img = this.add.image(0, 0, ...((icone && peca(this, ...icone)) ?? imagemDoEfeito(this, p.id, `${efeito}3`)));
       return this.add.container(x, y, [disco, img.setScale((r * 1.6) / Math.max(img.width, img.height * 1.1))]);
     }
     if (i < 5) {

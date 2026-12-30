@@ -22,7 +22,7 @@
 // "caixas": { "efeito_soco": [x0, y0, x1, y1] } junta num desenho so tudo que estiver na area.
 // "semEfeito": ["defesa"] ignora os desenhos soltos perto daquela pose.
 // "quadros": 4, em efeito: a folha tem 4 casas iguais e tudo que estiver em cada uma e um desenho so (notas voando).
-// "efeito_<pose>" e um desenho so do efeito (fumaca, onca); ele e encaixado na ponta da mao ou do pe.
+// "efeito_<pose>" e um desenho so do efeito (fumaca, urso); ele e encaixado na ponta da mao ou do pe.
 import sharp from 'sharp';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';

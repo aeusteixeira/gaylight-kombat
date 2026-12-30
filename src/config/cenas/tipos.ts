@@ -1,3 +1,4 @@
+import type { Ritmo } from './ritmo';
 import type { Pose } from '../../arte/folhas';
 import type { Musica } from '../../som/musicas';
 import type { Som } from '../../som/som';
@@ -16,8 +17,12 @@ export interface Ator {
   imagem?: string;
   peca?: [folha: string, n: number]; // assets/cenas/pecas/<folha>.png, casa n
   pose?: Pose; // corpo da adversaria na folha de luta
+  quadro?: number; // qual desenho da pose, contando do 0
   /** Pose de derrota em assets/cenas/poses/<id>.png: 0 vidro, 1 sem ar, 2 gelo, 3 boneca, 4 presa, 5 planta, 6 bebada, 7 soterrada, 8 pixels. */
   vitima?: number;
+  cara?: 0 | 1 | 2 | 3; // assets/cenas/cha/<id>.png: 0 bebendo, 1 sem entender, 2 levando o soco, 3 ja viveu isso
+  vida?: number; // assets/cenas/vidas/<id>.png: quem a adversaria ja foi, 0 a 7 na ordem das eras
+  esmagada?: 0 | 1; // assets/cenas/esmagadas/<id>.png: 0 com dor, 1 pior ainda
   chaves: Chave[]; // alto: altura em telas a distancia 1
   pe?: boolean; // x, y marcam os pes, e nao o meio
   repete?: number; // faixa: quantas copias para cada lado
@@ -26,12 +31,18 @@ export interface Ator {
   sacode?: number;
   vira?: boolean;
   tinta?: number;
+  esfuma?: 'esquerda' | 'direita' | 'beiras'; // na tela, este lado vai se desmanchando ate ficar transparente (e o pe tambem, um pouco); beiras: so as bordas
 }
 
 /** Cena em profundidade (src/cenas/palco3d.ts). z e a distancia; a camera anda entre as pecas. */
 export interface Mundo {
   camera: Chave[];
   mao?: number; // balanco da camera
+  ritmo?: Ritmo; // acelera e freia a tomada inteira; `em` passa a contar o caminho, e nao o tempo
+  trilho?: { y: number; cor: number; meia: number }; // linha do tempo: faixa de luz no chao, da camera ate o horizonte
+  /** Constelacao: estrelas que se ligam uma por uma durante `quando` e se apagam ate `some`. Pontos em fracao do quadrado
+   *  de lado `alto` com centro em x, y, z; cada traco liga dois pontos. */
+  constelacao?: { x: number; y: number; z: number; alto: number; quando: [number, number]; some: number; pontos: [number, number][]; tracos: [number, number][] };
   atores: Ator[];
   /** Pontinhos soltos no espaco: estrela, chuva, poeira. anda: por segundo. rastro: 1 = risca o caminho inteiro. */
   campos?: { quantos: number; cor: number; tam: number; z?: [number, number]; anda?: [number, number]; rastro?: number; alfa?: number }[];
@@ -126,12 +137,15 @@ export interface Plano {
   lenta?: { de: number; ate: number; vel: number }; // camera lenta entre estes ms do plano
   congela?: { em: number; dura: number }; // no impacto: tudo para, vira silhueta com riscos, e volta tremendo
   silencio?: [number, number]; // cala tudo a partir deste ms, por tantos ms, para a pancada seguinte pesar
+  musica?: Musica; // comeca neste plano e cala no proximo que tiver `musica` ou `calaMusica`
+  calaMusica?: boolean;
   borrao?: boolean; // entra com a camera virando depressa, em vez de corte seco
   luta?: number; // 0 a 1: quanto da luta parada aparece atras
   veu?: { cor: number; alfa: DeAte }; // cor por cima de tudo. Sem branco e sem pisca-pisca.
   palpebras?: boolean; // a tela se abre do meio, como um olho
-  sons?: { em: number; som: Som }[]; // em = ms desde o comeco do plano
+  sons?: { em: number; som: Som; nota?: number }[]; // em = ms desde o comeco do plano
   texto?: string;
+  deNovo?: string; // no lugar de `texto` quando esta cena ja passou nesta luta
   textoEm?: { x?: number; y?: number; tam?: number }; // em fracao da tela; sem isto, embaixo no meio
   titulo?: string; // letra enorme no meio da tela
 }

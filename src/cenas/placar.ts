@@ -1,6 +1,6 @@
 import { type GameObjects, Scene } from 'phaser';
 import type { Lutadora } from '../luta/lutadora';
-import { imagemDoEfeito } from '../arte/folhas';
+import { imagemDoEfeito, peca } from '../arte/folhas';
 import { BOLINHA, type BotaoDeToque } from '../luta/controles';
 import { CHAO, TEMPO } from '../config/ajustes';
 import { carregaImagem, chaveDe } from './cinema';
@@ -238,7 +238,7 @@ export class Placar extends Scene {
   private criaPoder(l: Lutadora, i: number, x: number, y: number, raio: number, rotulo: string) {
     const e = l.p.especiais![i];
     const disco = this.add.graphics().fillStyle(0x150a1e, 0.6).fillCircle(0, 0, raio).fillStyle(l.p.cor, 0.3).fillCircle(0, 0, raio - 4).lineStyle(5, l.p.cor, 0.95).strokeCircle(0, 0, raio - 4);
-    const [textura, quadro] = imagemDoEfeito(this, l.p.id, `${e.efeito}3`);
+    const [textura, quadro] = (e.icone && peca(this, ...e.icone)) ?? imagemDoEfeito(this, l.p.id, `${e.efeito}3`);
     const icone = this.add.image(0, -raio * 0.12, textura, quadro);
     icone.setScale((raio * 1.45) / Math.max(icone.width, icone.height * 1.2));
     const capa = this.add.graphics();

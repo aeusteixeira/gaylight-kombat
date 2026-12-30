@@ -8,3 +8,6 @@ assets/sons/so-aqui
 
 # Chave do gerador de sons
 .env
+
+# Copia de seguranca dos desenhos antes da troca dos rostos (o git ja guarda a versao velha).
+assets/guardados/rostos-antigos

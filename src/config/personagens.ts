@@ -37,6 +37,8 @@ interface EspecialBase {
   naoRepete?: boolean; // so volta depois de usar outro golpe
   som: 'flash' | 'miau' | 'pisao' | 'sopro' | 'maraca' | 'raiz' | 'arremesso' | 'megafone' | 'cadeiras' | 'papel' | 'tiro' | 'trava' | 'corte' | 'solta' | 'bafo' | 'baforada';
   fala?: string | string[]; // o que ela grita ao soltar; com varias, sorteia
+  icone?: [peca: 'abraco' | 'puxa', casa: number]; // desenho do botao, quando nao e o efeito
+  canto?: string; // gravacao que entra junto: assets/sons/<canto>.mp3
 }
 export type Especial = EspecialBase & (
   /** altura baixa corre rente ao chao.
@@ -48,10 +50,13 @@ export type Especial = EspecialBase & (
     come?: number;
     /** pula: vai quicando esta altura. sorteia: um destes a cada vez, com a fala dele, no lugar de efeito e fala. */
     pula?: number; sorteia?: { efeito: string; fala: string }[] }
-  | { tipo: 'cura'; cura: number; duracao: number }
+  /** abraco: o urso senta atras dela; quem bater leva `golpe` dele e a cura acaba. */
+  | { tipo: 'cura'; cura: number; duracao: number; abraco?: { golpe: Golpe; eu: string; ela: string } }
   /** presa e escapou: o que a outra grita. resposta: o que ela diz com a outra presa.
    *  remarca: chance (0 a 1) de soltar antes e deixar a outra desanimada, lenta por um segundo. */
-  | { tipo: 'prisao'; prende: number; tamanho: number; presa: string[]; escapou: string[]; resposta?: string; remarca?: number }
+  | { tipo: 'prisao'; prende: number; tamanho: number; presa: string[]; escapou: string[]; resposta?: string; remarca?: number;
+    /** puxa: some no chao, vai por baixo da terra ate a frente de quem prendeu e sai de cabeca para baixo. */
+    puxa?: { dano: number; eu: string; ela: string[] } }
 );
 
 /** Golpe de cinema: gasta mana e so roda a cena se acertar. Errou, perde metade do custo. */
@@ -65,7 +70,7 @@ export interface GolpeDeMana {
    *  controles trocados; esmagada pelo carimbo (ou pelo caminhao: amassa), tonta e cai; surda, respondendo HA? e cai;
    *  cai do ceu tostada, soltando fumaca; ou de pe e morta de cansaco, com os controles lentos (cansa). */
   depois: 'espirra' | 'viaja' | 'inverte' | 'carimba' | 'surda' | 'amassa' | 'torra' | 'cansa';
-  icone: 'olho' | 'xicara' | 'copo' | 'carimbo' | 'microfone' | 'lixeira' | 'trem' | 'ingresso' | 'conta' | 'carta' | 'bola' | 'balao' | 'cofre'; // desenho do botao
+  icone: 'olho' | 'xicara' | 'copo' | 'carimbo' | 'microfone' | 'lixeira' | 'trem' | 'ingresso' | 'conta' | 'carta' | 'bola' | 'balao' | 'cofre' | 'estrelas'; // desenho do botao
   som?: Som; // ao avancar; sem isto, maraca
   falas?: { ela: string; eu: string };
   selo?: string; // carimba: o que fica escrito nela; sem isto, APROVADO
@@ -179,18 +184,20 @@ export const PERSONAGENS = {
     falaDaRasteira: 'CUIDADO COM A RAIZ!',
     especiais: [
       {
-        nome: 'ONÇA', tipo: 'projetil', efeito: 'onca', pose: 'especial', impacto: 3, som: 'sopro',
+        nome: 'URSO', canto: 'rape-voz', tipo: 'projetil', efeito: 'urso', pose: 'especial', impacto: 3, som: 'sopro',
         preparo: 22, retorno: 20, recarga: 240, velocidade: 15, fumaca: true,
         golpe: { dano: 12, preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, empurrao: 18, pausa: 10, travado: 28 },
       },
       {
-        nome: 'FUMAÇA', tipo: 'cura', efeito: 'fumaca', pose: 'vitoria', impacto: 2, som: 'maraca',
+        nome: 'ABRAÇO', tipo: 'cura', efeito: 'fumaca', icone: ['abraco', 2], pose: 'vitoria', impacto: 2, som: 'maraca',
         preparo: 18, retorno: 10, recarga: 900, cura: 16, duracao: 240,
+        abraco: { eu: 'ELE É MANSO.', ela: 'MANSO COM QUEM?!', golpe: { dano: 9, preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, empurrao: 24, pausa: 10, travado: 30 } },
       },
       {
-        nome: 'CIPÓ', tipo: 'prisao', efeito: 'cipo', pose: 'conjura', impacto: 2, som: 'raiz',
-        preparo: 16, retorno: 14, recarga: 360, naoRepete: true, prende: 90, tamanho: 0.66,
-        presa: ['ME SOLTA!', 'OXE!', 'QUE MATO É ESSE?', 'TÔ PLANTADA!'], escapou: ['AQUI, Ó!', 'ERROU!', 'SAI, MATO!'],
+        nome: 'PUXÃO', tipo: 'prisao', efeito: 'cipo', icone: ['puxa', 1], pose: 'conjura', impacto: 2, som: 'raiz',
+        preparo: 16, retorno: 14, recarga: 420, naoRepete: true, prende: 122, tamanho: 0.66,
+        puxa: { dano: 5, eu: 'DEVOLVE, QUE ESSA TÁ PASSADA.', ela: ['QUE BICHO É ESSE?!', 'TEM UM TATU EM MIM!', 'COMI TERRA!'] },
+        presa: ['MEU PÉ!', 'OXE!', 'QUE MATO É ESSE?', 'ME PUXARAM!'], escapou: ['AQUI, Ó!', 'ERROU!', 'SAI, MATO!'],
       },
     ],
     forma: {
@@ -206,12 +213,12 @@ export const PERSONAGENS = {
     mana: [
       {
         nome: 'CHÁ', cena: 'o-cha', custo: 50, pose: 'conjura', quadros: [1, 2, 3], depois: 'viaja', icone: 'xicara',
-        falas: { ela: 'EU ENTENDI TUDO', eu: 'BEBEU PORQUE QUIS' }, errou: ['DERRAMOU!', 'ESFRIOU!'],
+        falas: { ela: 'QUE DIA É HOJE?', eu: 'O MESMO.' }, errou: ['DERRAMOU!', 'ESFRIOU!'],
         preparo: 14, ativo: 14, retorno: 26, alcance: 175, avanco: 17, dano: 18,
       },
       {
-        nome: 'FORÇA', cena: 'forca-do-rape', custo: 100, pose: 'especial', quadros: [2, 1, 4], depois: 'espirra', icone: 'olho',
-        errou: ['ERROU O SOPRO!', 'QUASE!'],
+        nome: 'URSA', cena: 'ursa-maior', custo: 100, pose: 'conjura', quadros: [1, 2, 3], depois: 'amassa', icone: 'estrelas', som: 'tambor',
+        falas: { ela: 'QUEM APAGOU A LUZ?', eu: 'A MATA ACENDEU.' }, errou: ['NUBLOU!', 'QUASE!'],
         preparo: 14, ativo: 14, retorno: 26, alcance: 175, avanco: 17, dano: 32,
       },
     ],

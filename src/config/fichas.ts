@@ -9,7 +9,7 @@ export interface Ficha {
 export const FICHAS: Record<string, Ficha> = {
   matilda: {
     frase: 'A xamã. Luta flutuando e já sabia que você vinha.',
-    golpes: ['Sopra o rapé e sai uma onça correndo.', 'Se defuma e recupera vida.', 'Raiz sobe do chão e prende ela.', 'Um golinho e ela encara o maior medo.', 'O rapé abre o olho que tudo vê. Atchim!', 'Vira um anjo de asas cheias de olhos.'],
+    golpes: ['Sopra o rapé e sai um urso correndo.', 'O urso abraça e cura. Bateu nela, leva patada.', 'Puxa ela por baixo da terra. Volta com um tatu.', 'Um golinho e ela encara o maior medo.', 'O rapé abre o olho que tudo vê. Atchim!', 'Vira um anjo de asas cheias de olhos.'],
     fatality: 'VIROU PLANTA',
   },
   velha: {

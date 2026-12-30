@@ -18,8 +18,8 @@ const flauta = (t: number, n: number, dur: number, v: number) => {
 const canto = (t: number, n: number, dur: number, v: number) => { voz(LA * n, LA * n, dur, v, 'o', t); voz(LA * n * 1.004, LA * n * 0.996, dur, v * 0.7, 'u', t); };
 
 const MUSICAS = {
-  /** Cerimonia do rape, no tempo da cena: 1,05 s dos olhos, 1,4 s do soprador, 0,85 s do tunel e a onca.
-   *  O tambor comeca como coracao, aperta ate o sopro, abre inteiro com a onca e segue baixando nos espirros. */
+  /** Cerimonia do rape, no tempo da cena: 1,05 s dos olhos, 1,4 s do soprador, 0,85 s do tunel e o urso.
+   *  O tambor comeca como coracao, aperta ate o sopro, abre inteiro com o urso e segue baixando nos espirros. */
   rape: (temVoz: boolean) => {
     // Bordao que segura tudo.
     for (const [m, v] of [[0.5, 0.2], [0.75, 0.1], [1, 0.06]]) { tom(LA * N.re * m, LA * N.re * m, 4, v * 0.7, 'triangle'); tom(LA * N.re * m, LA * N.re * m, 4.6, v, 'triangle', 3.3); }
@@ -34,7 +34,7 @@ const MUSICAS = {
     // Tunel: tudo corre.
     for (let i = 0; i < 6; i++) { bumbo(2.46 + i * 0.14, 0.7 + i * 0.05); maraca(2.46 + i * 0.14, 0.24); maraca(2.53 + i * 0.14, 0.16); }
     for (const [i, n] of [N.re, N.fa, N.sol, N.la, N.do].entries()) flauta(2.48 + i * 0.16, n, 0.24, 0.17);
-    // Onca, e a roda segue enquanto a outra espirra.
+    // Urso, e a roda segue enquanto a outra espirra.
     const s = 0.3;
     for (let i = 0; i < 14; i++) {
       const t = 3.36 + i * s;
@@ -45,6 +45,8 @@ const MUSICAS = {
     if (!temVoz) for (const [e, n, d] of [[0, N.la, 0.55], [0.6, N.do, 0.5], [1.2, N.la, 0.35], [1.5, N.sol, 0.55], [2.4, N.fa, 0.5], [3, N.re, 1]]) { canto(3.36 + e, n, d, e > 2 ? 0.11 : 0.2); if (e < 2) canto(3.36 + e, n / 2, d, 0.13); }
     if (!temVoz) flauta(4.6, N.re2, 0.7, 0.13); flauta(5.4, N.do, 0.35, 0.11); flauta(5.8, N.la, 1.1, 0.11);
   },
+  /** A viagem do cha so existe gravada (assets/sons/musica-cha.mp3). */
+  'musica-cha': () => {},
   /** Ser de luz: coro sem palavra em re maior, harpa subindo e sinos. Treze segundos, da cena ao fim da forma. */
   luz: () => {
     const D = 146.83;
@@ -190,6 +192,43 @@ function abafa(mais: 1 | -1) {
   if (som) tocando?.bus.gain.setTargetAtTime(abafos ? 0 : VOLUME, som.ctx.currentTime, 0.15);
 }
 
+// Canto curto no meio da luta (a forca do rape): baixa antes, para sair junto com o golpe, e a musica abaixa em volta.
+const cantos = new Map<string, AudioBuffer | null>();
+let cantando: AudioBufferSourceNode | null = null;
+export function preparaCanto(nome: string) {
+  if (cantos.has(nome)) return;
+  const pedido = carregaTrilha(nome);
+  if (!pedido) return;
+  cantos.set(nome, null);
+  void pedido.then((b) => cantos.set(nome, b)).catch(() => cantos.delete(nome));
+}
+export function canta(nome: string) {
+  const som = contexto();
+  const b = cantos.get(nome);
+  if (!som) return;
+  if (!b) return preparaCanto(nome);
+  const { ctx, saida } = som;
+  calaCanto();
+  const n = ctx.createBufferSource();
+  n.buffer = b;
+  n.connect(saida);
+  n.start();
+  cantando = n;
+  const fundo = tocando?.bus.gain;
+  if (abafos || !fundo) return;
+  fundo.setTargetAtTime(VOLUME * 0.35, ctx.currentTime, 0.05);
+  n.onended = () => {
+    if (cantando !== n) return;
+    cantando = null;
+    if (!abafos) fundo.setTargetAtTime(VOLUME, ctx.currentTime, 0.25);
+  };
+}
+function calaCanto() {
+  const n = cantando;
+  cantando = null;
+  n?.stop();
+}
+
 /** Toca do comeco e devolve como parar. Gravacao nossa em assets/sons/<nome>.mp3 ganha da sintetizada. */
 export function tocaMusica(nome: Musica): (segundos?: number) => void {
   const som = contexto();
@@ -198,6 +237,7 @@ export function tocaMusica(nome: Musica): (segundos?: number) => void {
   const bus = ctx.createGain();
   bus.gain.value = 0.62; // embaixo do sopro e do rugido
   bus.connect(saida);
+  calaCanto(); // a cena tem o dela
   abafa(1);
   let parou = false;
   const nossa = carregaTrilha(nome);

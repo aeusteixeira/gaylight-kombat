@@ -44,6 +44,7 @@ export class Boneco {
   private sy = new Mola(1);
   private giro = new Mola(0);
   private dx = new Mola(0);
+  private cortada = false;
   private y = 0; // altura do salto (so visual)
   private yAntes = 0;
   private vy = 0;
@@ -58,6 +59,9 @@ export class Boneco {
   private branco = 0;
   private treme = 0;
   private quicadas = 0;
+  /** O que a mata faz com ela: some na terra, sai voando de ponta-cabeca. Nulo na luta comum. */
+  mata: { some: boolean; baixo: number; alto: number; giro: number } | null = null;
+  colo = 0; // sentada no urso: sobe um pouco
   subida = 0; // quanto ja subiu em meditacao na vitoria
   private vultos: { img: GameObjects.Image; resta: number }[] = [];
   aoCair: (() => void) | null = null;
@@ -536,7 +540,7 @@ export class Boneco {
     const caida = this.pose === 'caida';
     const base = l.p.flutua || (this.formada ? 10 : 0);
     const flutua = base && l.estado !== 'caida' ? base + Math.sin(this.relogio * 0.06) * 7 : 0;
-    const altura = this.yAntes + (this.y - this.yAntes) * a + l.yAntes + (l.y - l.yAntes) * a + flutua + this.subida;
+    const altura = this.yAntes + (this.y - this.yAntes) * a + l.yAntes + (l.y - l.yAntes) * a + flutua + this.subida + this.colo + (this.mata?.alto ?? 0);
     const treme = this.treme > 0.5 ? Math.sin(this.cena.game.loop.frame * 2.4) * this.treme : 0;
     const x = this.xAntes + (l.x - this.xAntes) * a + this.dx.entre(a) * l.lado + treme;
     const y = CHAO - altura;
@@ -559,8 +563,21 @@ export class Boneco {
     if (nevoa) this.corpo.setAlpha(0.62 + Math.sin(this.relogio * 0.09) * 0.12);
     else if (this.nevoa) this.corpo.setAlpha(1);
     this.nevoa = nevoa;
+    this.corpo.setVisible(!this.mata?.some);
+    if (this.mata) {
+      const { baixo, giro: volta } = this.mata;
+      // Entrando no chao: desce e perde a parte de baixo. Voando: gira em volta da barriga.
+      this.corpo.setCrop(0, 0, q.w, Math.max(1, Math.min(q.h, q.h / 2 - q.oy - (baixo - altura) / sy)));
+      const meio = l.p.altura / 2;
+      this.corpo.setPosition(x - Math.sin(volta) * meio, y + baixo + (Math.cos(volta) - 1) * meio).setRotation(volta);
+      if (!baixo) this.corpo.setCrop();
+      this.cortada = true;
+    } else if (this.cortada) {
+      this.corpo.setCrop();
+      this.cortada = false;
+    }
     const s = Math.max(0.5, 1 - altura / 420) * (caida ? 1.7 : 1);
-    this.sombra.setPosition(x, CHAO + 4).setScale(1.6 * s, 1.3 * s).setAlpha(s);
+    this.sombra.setPosition(x, CHAO + 4).setScale(1.6 * s, 1.3 * s).setAlpha(this.mata?.some ? 0 : s);
 
     for (const e of this.efeitos) {
       const p = Math.min(1, (e.t + a) / e.dura);

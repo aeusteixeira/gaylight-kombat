@@ -23,8 +23,8 @@ as opções estão no começo de `ferramentas/recorta-folhas.mjs`).
 
 ## Teclas
 
-A e D ou setas andam, W pula, S agacha, F soco, G chute. Especiais da Matilda: R onça, T fumaça, E cipó. Da Velha: R chinelo, T bafo de fogo, E fumaceira. Da Papareli: R PrEP, T agenda, E Vai, Babado! Da Léo: R 38, T travou, E navalha. Mana: 1 e 2 (Matilda: Chá e Força do Rapé; Velha: Saideira e A Conta; Papareli: O Rolê e Lugar de Fala; Léo: Lixo! e Ramal Japeri; Pepe: Troca Justa e Musical do Colégio; Soriri: Como?! e Cofres). Dois toques rápidos para um lado: corridinha ou recuo. Soco e chute também funcionam no ar, e golpe que acerta emenda no próximo (soco, chute, especial, mana). Tempos em `src/config/ajustes.ts` (FLUIDEZ, AEREO, COMBO).
-1 solta o golpe de mana de nível 1 (meia barra: O Chá) e 2 ou Q o de nível 2 (barra cheia: A Força do Rapé). A barra enche batendo e apanhando; errar perde metade do custo.
+A e D ou setas andam, W pula, S agacha, F soco, G chute. Especiais da Matilda: R urso, T abraço de urso, E puxão da mata. Da Velha: R chinelo, T bafo de fogo, E fumaceira. Da Papareli: R PrEP, T agenda, E Vai, Babado! Da Léo: R 38, T travou, E navalha. Mana: 1 e 2 (Matilda: Chá e Força do Rapé; Velha: Saideira e A Conta; Papareli: O Rolê e Lugar de Fala; Léo: Lixo! e Ramal Japeri; Pepe: Troca Justa e Musical do Colégio; Soriri: Como?! e Cofres). Dois toques rápidos para um lado: corridinha ou recuo. Soco e chute também funcionam no ar, e golpe que acerta emenda no próximo (soco, chute, especial, mana). Tempos em `src/config/ajustes.ts` (FLUIDEZ, AEREO, COMBO).
+1 solta o golpe de mana de nível 1 (meia barra: O Chá) e 2 ou Q o de nível 2 (barra cheia: Ursa Maior). A barra enche batendo e apanhando; errar perde metade do custo.
 
 Shift ou espaço defende. Baixo (S ou seta) agacha: o soco passa por cima. Baixo + chute é a rasteira: quebra a defesa e derruba; só o pulo escapa. No celular, a seta para baixo fica na cruz.
 
@@ -63,7 +63,7 @@ e tiram a espera dos especiais. Parada, ela recupera a vida sozinha.
 
 Trechos usados com crédito aos autores, que continuam donos das obras:
 
-- **Força do Rapé** (`assets/sons/rape-voz.mp3`): Astral Flowers, hino de txai Gustavo Soslaio Mello, do canal Dany Matos. Toca na Força do Rapé, da Matilda.
+- **Força do Rapé** (`assets/sons/rape-voz.mp3`): Astral Flowers, hino de txai Gustavo Soslaio Mello, do canal Dany Matos. Toca no Urso, da Matilda.
 - **Fonte de Juramidam** (`assets/sons/luz.mp3`): João Ricardo Wollmann. Toca quando a Matilda vira ser de luz.
 
 As outras músicas, os ambientes e parte dos efeitos foram gerados no ElevenLabs.
