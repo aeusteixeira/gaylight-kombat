@@ -681,6 +681,29 @@ if (parte === 'manasoriri') {
   await m.close();
 }
 
+// Rasteira de cada uma: quebra a defesa, derruba, o pulo escapa, o soco passa por cima de quem agacha. node ferramentas/testa.mjs rasteira [quem]
+if (parte === 'rasteira') {
+  const fotos = [];
+  for (const quem of process.argv[3] ? [process.argv[3]] : ['matilda', 'velha', 'papareli', 'leo', 'pepe', 'soriri']) {
+    const m = await abre(844, 390, 1, false, quem); await m.evaluate(congela);
+    const { passo, confere, tela, grade } = bancada(m);
+    const poe = (js = '') => m.evaluate((js) => { const l = jogo.scene.getScene('luta'); l.treino.modo = 'manual'; const [a, b] = l.lutadoras; const [ca, cb] = l.controles.comandos; l.controles.le = () => {}; for (const c of [ca, cb]) Object.assign(c, { andar: 0, defesa: false, baixo: false, apertos: [] }); for (const [x, n] of [[a, -100], [b, 100]]) Object.assign(x, { x: n, vx: 0, y: 0, vy: 0, vida: 100, salva: 0, sofridos: 0, barra: 0, divina: 0, levanta: false, golpe: null, acertou: false }), x.muda('livre'); new Function('l', 'a', 'b', 'ca', 'cb', js)(l, a, b, ca, cb); }, js);
+    const ve = () => m.evaluate(() => { const [a, b] = jogo.scene.getScene('luta').lutadoras; return { eu: a.estado, ela: b.estado, vida: b.vida, minha: a.vida, quebrou: b.quebrou }; });
+    await poe('ca.baixo = true;'); await passo(12); let v = await ve(); fotos.push(await tela()); confere(`${quem}: agacha`, v.eu === 'agachada', v);
+    await m.evaluate(() => jogo.scene.getScene('luta').controles.comandos[1].apertos.push('soco')); await passo(24); v = await ve(); confere(`${quem}: soco passa por cima`, v.minha === 100, v);
+    await m.evaluate(() => jogo.scene.getScene('luta').controles.comandos[1].apertos.push('chute')); await passo(30); v = await ve(); confere(`${quem}: chute pega agachada`, v.minha < 100, v);
+    await poe('cb.defesa = true;'); await passo(10); await m.evaluate(() => { const c = jogo.scene.getScene('luta').controles.comandos[0]; c.baixo = true; c.apertos.push('chute'); });
+    for (const n of [6, 10, 12, 22]) { await passo(n); fotos.push(await tela()); }
+    v = await ve(); confere(`${quem}: quebra a defesa e derruba`, v.ela === 'caida' && v.quebrou && v.vida < 100, v);
+    await m.evaluate(() => { const [ca, cb] = jogo.scene.getScene('luta').controles.comandos; ca.baixo = cb.defesa = false; }); await passo(60); v = await ve(); confere(`${quem}: a outra levanta`, v.ela === 'livre', v);
+    await poe("cb.apertos.push('pulo');"); await passo(4); await m.evaluate(() => { const c = jogo.scene.getScene('luta').controles.comandos[0]; c.baixo = true; c.apertos.push('chute'); }); await passo(18); v = await ve(); fotos.push(await tela()); confere(`${quem}: o pulo escapa`, v.vida === 100 && v.eu === 'golpe', v);
+    await poe("cb.defesa = true; ca.apertos.push('chute');"); await passo(20); v = await ve(); confere(`${quem}: chute comum nao quebra`, v.ela === 'defesa', v);
+    await poe("b.vida = 3; ca.baixo = true; ca.apertos.push('chute');"); await passo(40); v = await ve(); confere(`${quem}: sem vida, acaba`, ['zonza', 'caida'].includes(v.ela) && v.vida === 0, v);
+    if (quem === (process.argv[3] ?? 'soriri')) await grade(`220-rasteira${process.argv[3] ? '-' + quem : ''}`, fotos);
+    await m.close();
+  }
+}
+
 // Grava uma cena em quadros para virar video: node ferramentas/testa.mjs filme soriri frota-69
 if (parte === 'filme') {
   const [quem, id] = process.argv.slice(3);
@@ -690,6 +713,7 @@ if (parte === 'filme') {
   await sonda(); await espera(300);
   const t = await m.evaluate(() => new Promise((fim) => { const t = []; let u = performance.now(); const f = (n) => { t.push(n - u); u = n; if (jogo.scene.isActive('cinema')) requestAnimationFrame(f); else fim(t.slice(3).sort((x, y) => x - y)); }; requestAnimationFrame(f); }));
   console.log(`${id}, CPU 4x mais lenta: mediano ${t[t.length >> 1].toFixed(1)} ms, p95 ${t[Math.floor(t.length * 0.95)].toFixed(1)} ms, pior ${t.at(-1).toFixed(0)} ms`);
+  if (process.argv[5] === 'mede') { await m.close(); await nav.close(); process.exit(0); }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   await m.evaluate(congela); await sonda();
   const { passo } = bancada(m); await passo(1);
@@ -711,6 +735,19 @@ if (parte === 'supremo-soriri') {
   await m.evaluate(() => { jogo.scene.getScene('luta').lutadoras[0].usouForma = false; }); await arma('forma', 'b.vida = 20;'); for (let i = 0; i < 6 && !(await ve()).cena; i++) await passo(1);
   for (let i = 0; i < 60 && (await ve()).cena; i++) await passo(20); await passo(170); v = await ve(); confere('soriri: com pouca vida, derruba', v.vida <= 1 && v.estado !== 'livre', v);
   await m.close();
+}
+
+// Fatality de uma personagem e o que fica no lugar da outra. node ferramentas/testa.mjs finaliza soriri
+if (parte === 'finaliza') {
+  const quem = process.argv[3]; const m = await abre(844, 390, 1, true, quem); await espera(1200); await m.evaluate(congela);
+  const { passo, ve, confere, tela, grade } = bancada(m);
+  await m.evaluate(() => jogo.scene.getScene('luta').deixaZonza()); await passo(5);
+  confere('da para finalizar', await m.evaluate(() => jogo.scene.getScene('luta').podeFinalizar), 'nao');
+  await m.evaluate(() => jogo.scene.getScene('luta').fatality()); await passo(6);
+  const fotos = []; for (let i = 0; i < 130 && (await ve()).cena; i++) { fotos.push(await tela()); await passo(Number(process.argv[4] ?? 24)); }
+  confere('a cena acaba', !(await ve()).cena, await ve()); await passo(70); fotos.push(await tela()); await passo(60); fotos.push(await tela());
+  confere('sobrou alguma coisa no lugar', await m.evaluate(() => !!jogo.scene.getScene('luta').lixeira), 'nada');
+  await grade(`230-${quem}-finaliza`, fotos); await m.close();
 }
 
 if (parte === 'finais') {

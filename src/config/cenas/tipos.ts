@@ -8,6 +8,35 @@ export type DeAte = [number, number];
 /** suave: comeca e termina devagar. bate: chega rapido e assenta. acelera: vem devagar e dispara. */
 export type Curva = 'suave' | 'bate' | 'acelera';
 
+/** Um instante de uma peca ou da camera da cena em profundidade. `em` vai de 0 a 1 no plano; o que faltar continua igual. */
+export interface Chave { em: number; x?: number; y?: number; z?: number; giro?: number; alto?: number; alfa?: number; curva?: Curva | 'reta' }
+
+/** Quem esta na cena em profundidade. Escolha um desenho: `imagem`, `peca`, `pose` ou `vitima`. */
+export interface Ator {
+  imagem?: string;
+  peca?: [folha: string, n: number]; // assets/cenas/pecas/<folha>.png, casa n
+  pose?: Pose; // corpo da adversaria na folha de luta
+  /** Pose de derrota em assets/cenas/poses/<id>.png: 0 vidro, 1 sem ar, 2 gelo, 3 boneca, 4 presa, 5 planta, 6 bebada, 7 soterrada, 8 pixels. */
+  vitima?: number;
+  chaves: Chave[]; // alto: altura em telas a distancia 1
+  pe?: boolean; // x, y marcam os pes, e nao o meio
+  repete?: number; // faixa: quantas copias para cada lado
+  quando?: [number, number];
+  balanca?: { quanto: number; ritmo: number; giro?: number };
+  sacode?: number;
+  vira?: boolean;
+  tinta?: number;
+}
+
+/** Cena em profundidade (src/cenas/palco3d.ts). z e a distancia; a camera anda entre as pecas. */
+export interface Mundo {
+  camera: Chave[];
+  mao?: number; // balanco da camera
+  atores: Ator[];
+  /** Pontinhos soltos no espaco: estrela, chuva, poeira. anda: por segundo. rastro: 1 = risca o caminho inteiro. */
+  campos?: { quantos: number; cor: number; tam: number; z?: [number, number]; anda?: [number, number]; rastro?: number; alfa?: number }[];
+}
+
 export interface Camada {
   /** imagem: 'matilda/olhos' = assets/cenas/matilda/olhos.png. adversaria: recorte da folha dela.
    *  tunel: fumaca vindo para a camera. folhas: folhas voando. olhar: os olhos dela, com a pupila crescendo
@@ -24,13 +53,21 @@ export interface Camada {
    *  saraivada: os cofres chegam todos juntos ao chao e abrem. dinheiro: o que jorra deles, ela saindo do monte, e o cofre atrasado.
    *  explosao: a bola de fogo crescendo no ponto x, y, com os pedacos de assets/cenas/pecas/taxi.png voando.
    *  app: a tela do celular com a corrida sendo avaliada, uma estrela por vez.
+   *  solta: `casa` de uma folha de pecas, ou o corpo da adversaria em `pose`, de pe em x, y (com noPonto, a partir desse ponto da
+   *  primeira imagem). zoom e a altura, em telas ou em alturas da imagem. So aparece durante `quando`.
+   *  mundo: cena em profundidade, com camera de verdade.
+   *  caixinha: a adversaria lacrada na caixa de colecao; `linhas` vai na etiqueta.
    *  clima: chuva, faiscas ou riscos na frente da camera, ou os farois de `pontos` acendendo na primeira imagem.
    *  faixa: apresentacao do supremo: a cara dela cruza a tela numa faixa, com `linhas[0]` do lado.
    *  broto: a semente cai na cabeca dela e nasce uma folhinha. planta: o vaso com a cara dela. */
-  tipo: 'imagem' | 'adversaria' | 'tunel' | 'folhas' | 'olhar' | 'mandala' | 'medo' | 'broto' | 'planta' | 'pauta' | 'copos' | 'relogio' | 'carimbo' | 'textao' | 'objeto' | 'menu' | 'apaga' | 'barra' | 'desaba' | 'olhos' | 'chuva' | 'frota' | 'explosao' | 'ceu' | 'saraivada' | 'dinheiro' | 'app' | 'clima' | 'faixa';
+  tipo: 'imagem' | 'adversaria' | 'tunel' | 'folhas' | 'olhar' | 'mandala' | 'medo' | 'broto' | 'planta' | 'pauta' | 'copos' | 'relogio' | 'carimbo' | 'textao' | 'objeto' | 'menu' | 'apaga' | 'barra' | 'desaba' | 'olhos' | 'chuva' | 'frota' | 'explosao' | 'ceu' | 'saraivada' | 'dinheiro' | 'app' | 'clima' | 'faixa' | 'solta' | 'caixinha' | 'mundo';
+  mundo?: Mundo;
+  casa?: [folha: 'taxi' | 'nuvem' | 'explosao' | 'cofre', n: number]; // solta
+  vira?: boolean; // solta: espelha
+  sacode?: number; // solta e caixinha: tremida, em pixels
   imagem?: string;
   /** imagem: o que nao pode ser cortado em tela larga. 0 guarda o topo, 1 a base; sem isso, corta igual. */
-  foco?: number;
+  foco?: number | DeAte;
   /** imagem: peca recortada da primeira imagem do plano, do mesmo tamanho dela. Gira e cresce em volta deste ponto (fracao da
    *  imagem) e anda junto com ela; zoom vira relativo, e x e y viram o quanto ela se afasta do lugar.
    *  faixa: o ponto da imagem que fica no meio da faixa. */

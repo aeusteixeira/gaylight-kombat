@@ -5,7 +5,7 @@ import type { IdDaCena } from './cenas';
 import type { Musica } from '../som/musicas';
 import type { Som } from '../som/som';
 
-export type Botao = 'soco' | 'chute';
+export type Botao = 'soco' | 'chute' | 'rasteira';
 /** Tudo que se aperta. esp1, esp2 e esp3 sao os golpes especiais, na ordem da lista da personagem. */
 export type Acao = Botao | 'pulo' | 'correE' | 'correD' | 'esp1' | 'esp2' | 'esp3' | 'mana1' | 'mana2' | 'forma';
 export type Material = 'folha' | 'cachaca' | 'glitter' | 'pixel';
@@ -22,6 +22,7 @@ export interface Golpe {
   travado: number; // quanto tempo a adversaria fica sentindo
   puxa?: number; // em vez de empurrar, traz a outra para perto
   sangra?: number; // gotas a mais, alem das do golpe forte
+  derruba?: boolean; // rasteira: quebra a defesa e joga no chao; so o pulo escapa
   cega?: number; // quadros com os controles trocados, sem enxergar
 }
 
@@ -129,6 +130,9 @@ export interface Personagem {
   /** Terceiro soco seguido: o que fecha a sequencia. Muda so o que estiver aqui. */
   socoFinal: Partial<Golpe>;
   chute: Golpe;
+  /** Baixo + chute. */
+  rasteira: Golpe;
+  falaDaRasteira: string;
   especiais?: Especial[];
   /** Nivel 1 e nivel 2 da barra. Pode ter um so. */
   mana?: GolpeDeMana[];
@@ -139,7 +143,7 @@ export interface Personagem {
   fatality?: IdDaCena;
   /** O que ela deixa no lugar da outra depois da fatality (assets/cenas/objetos/<nome>-<adversaria>.png ou <nome>.png).
    *  Sem isto, o vaso. */
-  lembranca?: 'lixeira' | 'formada' | 'garrafa';
+  lembranca?: 'lixeira' | 'formada' | 'garrafa' | 'caixinha' | 'taxi';
   /** Fala isto ao entrar. Sem `chega`, desce flutuando. joga: ja esta la, de olho no videogame.
    *  cambaleia: vem de lado quase caindo. leque: ja esta la, escondida atras do leque.
    *  filma: vem gravando, bate a cabeca no alto da tela e pede desculpa. */
@@ -171,6 +175,8 @@ export const PERSONAGENS = {
     soco: { dano: 4, preparo: 3, ativo: 3, retorno: 10, alcance: 185, avanco: 9, empurrao: 7, pausa: 3, travado: 17 },
     socoFinal: { dano: 8, preparo: 5, retorno: 20, avanco: 13, empurrao: 20, pausa: 8, travado: 22 },
     chute: { dano: 9, preparo: 7, ativo: 4, retorno: 17, alcance: 245, avanco: 7, empurrao: 17, pausa: 6, travado: 24 },
+    rasteira: { dano: 7, preparo: 10, ativo: 5, retorno: 28, alcance: 235, avanco: 8, empurrao: 12, pausa: 7, travado: 24, derruba: true },
+    falaDaRasteira: 'CUIDADO COM A RAIZ!',
     especiais: [
       {
         nome: 'ONÇA', tipo: 'projetil', efeito: 'onca', pose: 'especial', impacto: 3, som: 'sopro',
@@ -228,6 +234,8 @@ export const PERSONAGENS = {
     soco: { dano: 5, preparo: 4, ativo: 3, retorno: 10, alcance: 180, avanco: 10, empurrao: 7, pausa: 3, travado: 17 },
     socoFinal: { dano: 9, preparo: 6, retorno: 20, avanco: 14, empurrao: 21, pausa: 8, travado: 22 },
     chute: { dano: 9, preparo: 8, ativo: 4, retorno: 17, alcance: 230, avanco: 8, empurrao: 18, pausa: 6, travado: 24 },
+    rasteira: { dano: 7, preparo: 11, ativo: 5, retorno: 28, alcance: 225, avanco: 7, empurrao: 12, pausa: 7, travado: 24, derruba: true },
+    falaDaRasteira: 'IH, CAIU!',
     especiais: [
       {
         nome: 'CHINELO', tipo: 'projetil', efeito: 'chinelo', pose: 'especial', impacto: 3, som: 'arremesso',
@@ -294,6 +302,8 @@ export const PERSONAGENS = {
     soco: { dano: 5, preparo: 4, ativo: 3, retorno: 11, alcance: 225, avanco: 9, empurrao: 8, pausa: 4, travado: 18 },
     socoFinal: { dano: 9, preparo: 6, retorno: 21, avanco: 13, empurrao: 22, pausa: 9, travado: 23 },
     chute: { dano: 10, preparo: 8, ativo: 4, retorno: 18, alcance: 245, avanco: 8, empurrao: 20, pausa: 7, travado: 24 },
+    rasteira: { dano: 7, preparo: 10, ativo: 5, retorno: 28, alcance: 235, avanco: 8, empurrao: 12, pausa: 7, travado: 24, derruba: true },
+    falaDaRasteira: 'ESPACATE, MEU AMOR!',
     especiais: [
       {
         // Prevencao com orgulho: o que acerta e o glitter, nunca o remedio (ver docs/LORE.md).
@@ -367,6 +377,8 @@ export const PERSONAGENS = {
     soco: { dano: 5, preparo: 3, ativo: 3, retorno: 10, alcance: 215, avanco: 12, empurrao: 9, pausa: 4, travado: 17 },
     socoFinal: { dano: 10, preparo: 6, retorno: 22, avanco: 16, empurrao: 24, pausa: 9, travado: 23 },
     chute: { dano: 10, preparo: 8, ativo: 4, retorno: 19, alcance: 245, avanco: 11, empurrao: 21, pausa: 7, travado: 24 },
+    rasteira: { dano: 8, preparo: 10, ativo: 5, retorno: 28, alcance: 235, avanco: 10, empurrao: 12, pausa: 7, travado: 24, derruba: true },
+    falaDaRasteira: 'SAI, LIXO!',
     especiais: [
       {
         nome: '38', tipo: 'projetil', efeito: 'tiro', pose: 'especial', impacto: 3, som: 'tiro', fala: ['PERDEU, PIRANHA!', 'PERDEU, LIXO!', 'TOMA, VAGABUNDA!'],
@@ -432,6 +444,8 @@ export const PERSONAGENS = {
     soco: { dano: 6, preparo: 4, ativo: 3, retorno: 12, alcance: 262, avanco: 11, empurrao: 11, pausa: 5, travado: 18 },
     socoFinal: { dano: 11, preparo: 8, retorno: 24, avanco: 15, empurrao: 27, pausa: 10, travado: 24 },
     chute: { dano: 11, preparo: 10, ativo: 4, retorno: 21, alcance: 312, avanco: 10, empurrao: 24, pausa: 8, travado: 25 },
+    rasteira: { dano: 8, preparo: 14, ativo: 5, retorno: 32, alcance: 305, avanco: 8, empurrao: 12, pausa: 7, travado: 24, derruba: true },
+    falaDaRasteira: 'DESCULPA A PERNA!',
     especiais: [
       {
         // Curto: so cega quem esta perto do celular.
@@ -468,6 +482,8 @@ export const PERSONAGENS = {
       clarao: { dano: 12, preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, empurrao: 26, pausa: 10, travado: 44 },
       falas: { ela: 'ISSO É UM GATO?!', eu: 'É A NIQUI MIAU. RESPEITA A DIVA.' }, fim: 'FOI COMER E DORMIR.',
     },
+    fatality: 'na-embalagem',
+    lembranca: 'caixinha',
     entrada: 'TÔ GRAVANDO. AGE NATURAL.',
     chega: 'filma',
     vitoria: { fala: 'PRINTEI.' },
@@ -493,6 +509,8 @@ export const PERSONAGENS = {
     soco: { dano: 6, preparo: 4, ativo: 3, retorno: 11, alcance: 215, avanco: 13, empurrao: 11, pausa: 5, travado: 18 },
     socoFinal: { dano: 11, preparo: 8, retorno: 24, avanco: 17, empurrao: 27, pausa: 10, travado: 24 },
     chute: { dano: 11, preparo: 9, ativo: 4, retorno: 20, alcance: 245, avanco: 12, empurrao: 24, pausa: 8, travado: 25 },
+    rasteira: { dano: 8, preparo: 11, ativo: 5, retorno: 28, alcance: 235, avanco: 9, empurrao: 12, pausa: 7, travado: 24, derruba: true },
+    falaDaRasteira: 'AI, FOI SEM QUERER!',
     especiais: [
       {
         nome: 'DINHEIRO', tipo: 'projetil', efeito: 'grana', pose: 'especial', impacto: 2, som: 'papel', fala: ['TOMA, PRO SEU REMÉDIO!', 'FICA COM O TROCO!', 'DESCULPA, SÓ TENHO NOTA ALTA!'],
@@ -528,6 +546,8 @@ export const PERSONAGENS = {
       falas: { ela: 'ZERO ESTRELAS!', eu: 'DESCULPA! CHAMO OUTRO?' }, errou: [],
       preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, dano: 44,
     },
+    fatality: 'corrida-sem-volta',
+    lembranca: 'taxi',
     entrada: 'OI, GENTE! DESCULPA A DEMORA.',
     vitoria: { fala: 'DEIXA QUE MEU PAI PAGA.' },
   },

@@ -1,9 +1,10 @@
 import { type FX, type GameObjects, Scene } from 'phaser';
 import { type Pose, imagemDoEfeito, preparaFolha, quadrosDaPose } from '../arte/folhas';
 import { CENAS, type IdDaCena } from '../config/cenas';
-import type { Camada, Cena, Curva, DeAte, Plano } from '../config/cenas/tipos';
+import type { Camada, Cena, Curva, DeAte, Mundo, Plano } from '../config/cenas/tipos';
 import type { Personagem } from '../config/personagens';
 import { medoDe } from '../config/medos';
+import { type Peca, Palco3d } from './palco3d';
 import { pintaOlho } from '../arte/olhos';
 import { tocaMusica } from '../som/musicas';
 import { silencia, toca, tocaDe } from '../som/som';
@@ -76,6 +77,31 @@ export function poePlanta(vaso: GameObjects.Image, cara: GameObjects.Image, x: n
   cara.setVisible(sai > 0).setPosition(x + (CARA_NA_PLANTA.x - 0.5) * vaso.width * sx + Math.sin(giro) * alto, y - Math.cos(giro) * alto).setScale(kc * (1 + amassa * 0.5), kc * (1 - amassa)).setRotation(giro);
 }
 
+/** Caixinha da Pepe: fundo, a boneca, o brilho do plastico e a frente por cima. Origem na base. */
+export const ALTO_DA_CAIXINHA = 400;
+const JANELA = { x0: 0.1663, y0: 0.2472, x1: 0.8306, y1: 0.7912, etiqueta: 0.888 }; // em fracao da frente
+export function criaCaixinha(cena: Scene, ela: Personagem) {
+  const chave = chaveDe('pepe/caixinha');
+  const caixa = cena.add.container(0, 0);
+  if (!cena.textures.exists(chave)) return caixa;
+  const frente = cena.add.image(0, 0, chave).setOrigin(0.5, 1);
+  frente.setScale(ALTO_DA_CAIXINHA / frente.height);
+  const [L, A] = [frente.displayWidth, ALTO_DA_CAIXINHA];
+  const [x, y, l, alt] = [(JANELA.x0 - 0.5) * L, (JANELA.y0 - 1) * A, (JANELA.x1 - JANELA.x0) * L, (JANELA.y1 - JANELA.y0) * A];
+  const g = cena.add.graphics().fillStyle(0x2a1650).fillRect(x - 3, y - 3, l + 6, alt + 6);
+  for (let i = 0; i < 9; i++) g.fillStyle(0x4a2a86, 0.8).fillTriangle(0, y + alt * 0.6, x + (l * i) / 9, y, x + (l * (i + 0.5)) / 9, y);
+  const folha = preparaFolha(cena, ela);
+  const nome = quadrosDaPose(folha, 'parada')[0];
+  const q = folha.quadros[nome];
+  const k = Math.min((alt * 0.94) / q.h, (l * 0.94) / q.w);
+  const boneca = cena.add.image(0, y + alt - 4, ela.id, nome).setOrigin(0.5, 1).setScale(-k, k);
+  const brilho = cena.add.graphics();
+  for (const [em, larg] of [[0.16, 0.13], [0.36, 0.05]]) brilho.fillStyle(0xffffff, 0.2).fillPoints([[em + larg, 0], [em, 0], [em - 0.16, 1], [em - 0.16 + larg, 1]].map(([px, py]) => ({ x: x + Math.max(0, px) * l, y: y + py * alt })), true);
+  const etiqueta = cena.add.text(0, (JANELA.etiqueta - 1) * A, 'NUNCA TIRAR\nDA EMBALAGEM', { fontFamily: FONTE, fontSize: '32px', color: '#5a1030', align: 'center', lineSpacing: 6 }).setOrigin(0.5);
+  etiqueta.setScale((L * 0.6) / etiqueta.width);
+  return caixa.add([g, boneca, brilho, frente, etiqueta]).setData('boneca', boneca);
+}
+
 /** Bola em degraus, para combinar com o desenho em pixel. */
 function bola(g: GameObjects.Graphics, x: number, y: number, r: number, cor: number, ponto: number) {
   g.fillStyle(cor);
@@ -115,7 +141,7 @@ const COFRES = [11, 10, 11, 10, 9].flatMap((n, f) => Array.from({ length: n }, (
   const x = 0.5 + ((i - (n - 1) / 2) / n) * 1.08 + (((i * 7 + f * 3) % 5) - 2) * 0.008;
   return { x, y: 0.7 + f * 0.065 + ((i * 5 + f) % 3) * 0.008, tam: 0.72 + f * 0.1, vez: Math.min(1, Math.abs(x - 0.5) * 1.1 + ((i * 11 + f * 17) % 23) / 50), sorte: ((i * 37 + f * 53) % 89) / 89 };
 }));
-const PECAS = { taxi: [4, 3], cofre: [4, 3], nuvem: [3, 3], explosao: [3, 2] } as const; // colunas e linhas de cada folha de pecas
+const PECAS: Record<string, readonly [number, number]> = { orbita: [4, 3], poses: [3, 3], taxi: [4, 3], cofre: [4, 3], nuvem: [3, 3], explosao: [3, 2] }; // colunas e linhas de cada folha de pecas
 /** Frota: o lugar de cada taxi atras do primeiro (em larguras) e a faixa da rua (-1 no fundo, 1 na frente). Ja na ordem de pintar, menos o primeiro. */
 const BANDO = [[0, 0], [-0.55, -1], [-1.75, -1], [-2.95, -1], [-1.2, 0], [-2.35, 0], [-0.62, 1], [-1.85, 1], [-3, 1]];
 /** Explosao: casa da folha, para onde vai (em telas), quanto sobe, tamanho e giro. */
@@ -134,6 +160,12 @@ export function carregaCena(cena: Scene, id: IdDaCena, ela: string) {
       carregaImagem(cena, 'pecas/cofre');
       carregaImagem(cena, 'pecas/nuvem');
     }
+    for (const o of c.mundo?.atores ?? []) {
+      const nome = o.imagem ?? (o.peca ? `pecas/${o.peca[0]}` : o.vitima !== undefined ? `poses/${ela}` : '');
+      if (nome) carregaImagem(cena, nome);
+    }
+    if (c.casa) carregaImagem(cena, `pecas/${c.casa[0]}`);
+    if (c.tipo === 'caixinha') carregaImagem(cena, 'pepe/caixinha');
     if (c.cai === 'taxi') carregaImagem(cena, 'pecas/taxi');
     if (c.tipo === 'frota' || c.tipo === 'explosao') for (const n of ['taxi', 'explosao']) carregaImagem(cena, `pecas/${n}`);
   }
@@ -164,7 +196,7 @@ export class Cinema extends Scene {
   private tocados = 0;
   private calaMusica: ((segundos?: number) => void) | null = null;
   private palco!: GameObjects.Container;
-  private vivas: { c: Camada; pecas: GameObjects.Image[]; sorte: number[]; matiz?: FX.ColorMatrix; tinta?: GameObjects.Graphics; placa?: GameObjects.Text; topo?: GameObjects.Text }[] = [];
+  private vivas: { c: Camada; pecas: GameObjects.Image[]; sorte: number[]; matiz?: FX.ColorMatrix; tinta?: GameObjects.Graphics; caixa?: GameObjects.Container; mundo?: Palco3d; placa?: GameObjects.Text; topo?: GameObjects.Text }[] = [];
   private veu!: GameObjects.Rectangle;
   private fundo!: GameObjects.Rectangle;
   private faixas!: GameObjects.Rectangle[];
@@ -222,7 +254,7 @@ export class Cinema extends Scene {
     this.texto.setText(p.texto ?? '').setFontSize(p.textoEm?.tam ?? ((p.texto?.length ?? 0) > 20 ? 34 : 46));
     this.titulo.setText(p.titulo ?? '');
     for (const c of p.camadas) {
-      const quantas = c.tipo === 'tunel' ? 26 : c.tipo === 'folhas' ? 16 : c.tipo === 'mandala' || c.tipo === 'medo' || c.tipo === 'desaba' ? 2 : c.tipo === 'planta' ? 4 : c.tipo === 'copos' ? COPOS.length : c.tipo === 'chuva' ? PILHA.length : c.tipo === 'frota' ? BANDO.length + 3 : c.tipo === 'saraivada' ? COFRES.length : c.tipo === 'dinheiro' ? 76 : c.tipo === 'ceu' ? 1 + CEU.length * 2 : c.tipo === 'explosao' ? DESTROCOS.length + 1 : ['olhos', 'broto', 'textao', 'pauta', 'relogio', 'menu', 'barra', 'app', 'clima'].includes(c.tipo) ? 0 : 1;
+      const quantas = c.tipo === 'tunel' ? 26 : c.tipo === 'folhas' ? 16 : c.tipo === 'mandala' || c.tipo === 'medo' || c.tipo === 'desaba' ? 2 : c.tipo === 'planta' ? 4 : c.tipo === 'copos' ? COPOS.length : c.tipo === 'chuva' ? PILHA.length : c.tipo === 'frota' ? BANDO.length + 3 : c.tipo === 'saraivada' ? COFRES.length : c.tipo === 'dinheiro' ? 76 : c.tipo === 'ceu' ? 1 + CEU.length * 2 : c.tipo === 'explosao' ? DESTROCOS.length + 1 : ['olhos', 'broto', 'textao', 'pauta', 'relogio', 'menu', 'barra', 'app', 'clima', 'caixinha', 'mundo'].includes(c.tipo) ? 0 : 1;
       const pecas: GameObjects.Image[] = [];
       for (let i = 0; i < quantas; i++) {
         const img = this.criaPeca(c, i);
@@ -260,6 +292,8 @@ export class Cinema extends Scene {
         viva.topo = letra(c.linhas?.[0] ?? '', 21, '#150a1e').setOrigin(0.5);
         viva.placa = letra(c.linhas?.[1] ?? '', 20, '#150a1e').setOrigin(0.5);
       }
+      if (c.mundo) this.palco.add((viva.mundo = this.criaMundo(c.mundo)).caixa);
+      if (c.tipo === 'caixinha') this.palco.add((viva.caixa = criaCaixinha(this, this.pedido.ela).setVisible(false)));
       if (c.tipo === 'relogio') viva.placa = letra('', 64, '#ff5a4a').setOrigin(0.5);
       if (c.tipo === 'carimbo') {
         viva.placa = letra(c.linhas?.[0] ?? '', 58, '#2a5bd7').setOrigin(0.5).setStroke('#fff1d6', 12);
@@ -290,6 +324,7 @@ export class Cinema extends Scene {
       }
       return this.recorte(c.pose ?? 'parada', c.propria ? this.pedido.eu : ela);
     }
+    if (c.tipo === 'solta') return c.casa ? this.add.image(0, 0, chaveDe(`pecas/${c.casa[0]}`)) : this.recorte(c.pose ?? 'parada');
     if (c.tipo === 'frota' && i < 2) return this.add.image(0, 0, chave);
     if (c.tipo === 'frota' && i === 2) return this.recorte('parada');
     if (c.tipo === 'dinheiro' && !i) return this.recorte('apanha');
@@ -509,14 +544,64 @@ export class Cinema extends Scene {
     }
   }
 
+  /** Junta as pecas da cena em profundidade. O que nao tem arte ainda fica de fora. */
+  private criaMundo(m: Mundo) {
+    const pecas: Peca[] = [];
+    for (const original of m.atores) {
+      const ator = { ...original };
+      const lados = ator.repete ?? 0;
+      for (let copia = -lados; copia <= lados; copia++) {
+        const folha = ator.peca ? ator.peca[0] : ator.vitima !== undefined ? `poses/${this.pedido.ela.id}` : '';
+        const chave = chaveDe(ator.imagem ?? (folha.includes('/') ? folha : `pecas/${folha}`));
+        let img: GameObjects.Image;
+        if (ator.pose) img = this.recorte(ator.pose);
+        else if (!this.textures.exists(chave)) {
+          if (ator.vitima === undefined) continue;
+          img = this.recorte('apanha'); // sem a folha de derrotas, usa o corpo da luta
+          ator.pose = 'apanha';
+        } else {
+          img = this.add.image(0, 0, chave);
+          if (folha) this.peca(img, folha, ator.peca?.[1] ?? ator.vitima!);
+          img.setOrigin(0.5, ator.pe ? 1 : 0.5);
+        }
+        if (ator.tinta !== undefined) img.setTint(ator.tinta);
+        pecas.push({ ator, img, copia, larga: lados ? img.width / img.height : undefined });
+      }
+    }
+    return new Palco3d(this, m, pecas);
+  }
+
+  /** Peca, corpo ou caixinha no lugar pedido, so enquanto dura a vez dela. */
+  private pintaSolta({ c, pecas, caixa }: Cinema['vivas'][number], a: number) {
+    const alvo = caixa ?? pecas[0];
+    const [de, ate] = c.quando ?? [0, 1];
+    alvo?.setVisible(a >= de && (a < ate || ate >= 1));
+    if (!alvo?.visible) return;
+    const { width: w, height: h } = this.scale;
+    const k = anda((a - de) / (ate - de), c.curva);
+    const v = (d: DeAte | undefined, padrao: number) => (d ? d[0] + (d[1] - d[0]) * k : padrao);
+    const f = c.noPonto && this.vivas.find((o) => o.c.tipo === 'imagem')?.pecas[0];
+    const s = () => (Math.random() - 0.5) * 2 * (this.gelo ? 0 : (c.sacode ?? 0));
+    const x = (f ? f.x + (c.noPonto![0] - 0.5) * f.displayWidth + v(c.x, 0) * f.displayWidth : v(c.x, 0.5) * w) + s();
+    const y = (f ? f.y + (c.noPonto![1] - 0.5) * f.displayHeight + v(c.y, 0) * f.displayHeight : v(c.y, 0.85) * h) + s();
+    const alto = v(c.zoom, 0.4) * (f ? f.displayHeight : h);
+    alvo.setPosition(x, y).setRotation(v(c.giro, 0)).setAlpha(v(c.alfa, 1));
+    if (caixa) caixa.setScale(alto / ALTO_DA_CAIXINHA);
+    else if (c.casa) {
+      this.peca(pecas[0], ...c.casa);
+      const t = alto / pecas[0].height;
+      pecas[0].setOrigin(0.5).setScale(c.vira ? -t : t, t);
+    } else pecas[0].setScale(((c.vira ? 1 : -1) * alto) / 340, alto / 340);
+  }
+
   /** Desenhos soltos em casas iguais: assets/cenas/pecas/<nome>.png. */
-  private peca(img: GameObjects.Image, nome: keyof typeof PECAS, n: number) {
-    const chave = chaveDe(`pecas/${nome}`);
+  private peca(img: GameObjects.Image, nome: string, n: number) {
+    const chave = chaveDe(nome.includes('/') ? nome : `pecas/${nome}`);
     if (!this.textures.exists(chave)) return;
     const t = this.textures.get(chave);
     if (!t.has('p0')) {
       const { width, height } = t.getSourceImage();
-      const [col, lin] = PECAS[nome];
+      const [col, lin] = PECAS[nome.split('/')[0]];
       for (let k = 0; k < col * lin; k++) t.add(`p${k}`, 0, ((k % col) * width) / col, (Math.floor(k / col) * height) / lin, width / col, height / lin);
     }
     if (img.texture.key !== chave || img.frame.name !== `p${n}`) img.setTexture(chave, `p${n}`);
@@ -968,6 +1053,14 @@ export class Cinema extends Scene {
         this.pintaDesaba(viva, a, v(c.x, 0.5) * w, v(c.y, 0.9) * h, v(c.zoom, 0.6) * h);
         continue;
       }
+      if (viva.mundo) {
+        viva.mundo.pinta(a, this.t, treme / h, !!this.gelo && !choque);
+        continue;
+      }
+      if (c.tipo === 'solta' || c.tipo === 'caixinha') {
+        this.pintaSolta(viva, a);
+        continue;
+      }
       if (c.tipo === 'textao') this.pintaTextao(viva, a, v(c.x, 0.05) * w, v(c.zoom, 1, a));
       if (c.tipo === 'carimbo') {
         this.pintaCarimbo(viva, a, v(c.x, 0.5) * w, v(c.y, 0.84) * h);
@@ -994,7 +1087,7 @@ export class Cinema extends Scene {
         const cobre = Math.max((w + 60) / img.width, (h + 60) / img.height) * v(c.zoom, 1, anda(a, c.curva));
         if (c.tipo === 'imagem') {
           img.setScale(cobre);
-          img.setPosition(x, y + Math.max(0, img.displayHeight - h) * (0.5 - (c.foco ?? 0.5)));
+          img.setPosition(x, y + Math.max(0, img.displayHeight - h) * (0.5 - (Array.isArray(c.foco) ? v(c.foco, 0.5, anda(a, c.curva)) : (c.foco ?? 0.5))));
         }
         else if (c.tipo === 'objeto') {
           const k = (v(c.zoom, 0.4) * h) / img.height;

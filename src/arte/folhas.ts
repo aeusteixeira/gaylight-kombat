@@ -2,7 +2,7 @@ import type { Scene } from 'phaser';
 import type { Personagem } from '../config/personagens';
 import { criaSilhueta } from './silhueta';
 
-export type Pose = 'parada' | 'andar' | 'soco' | 'chute' | 'especial' | 'defesa' | 'apanha' | 'caida' | 'vitoria' | 'conjura' | 'abalada' | 'entrada' | 'navalha' | 'show' | 'bafo' | 'cartao' | 'marmita' | 'ofendida' | 'pisao' | 'gata' | 'danca' | 'socao';
+export type Pose = 'parada' | 'andar' | 'soco' | 'chute' | 'especial' | 'defesa' | 'apanha' | 'caida' | 'vitoria' | 'conjura' | 'abalada' | 'entrada' | 'navalha' | 'show' | 'bafo' | 'cartao' | 'marmita' | 'ofendida' | 'pisao' | 'gata' | 'danca' | 'socao' | 'rasteira';
 /** Folhas do corpo transformado: g = Velha genio, s = Matilda serafim (gparada.png, ssoco.png...). */
 export type PoseDaForma = `${'g' | 's'}${'parada' | 'soco' | 'chute' | 'defesa' | 'apanha' | 'magia'}`;
 export type Camada = 'corpo' | 'efeito' | 'detalhe';

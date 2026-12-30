@@ -25,7 +25,7 @@ class Mola {
 }
 
 const NA_FORMA: Partial<Record<Pose, 'parada' | 'soco' | 'chute' | 'defesa' | 'apanha' | 'magia'>> = {
-  parada: 'parada', andar: 'parada', soco: 'soco', chute: 'chute', defesa: 'defesa', apanha: 'apanha', especial: 'magia', conjura: 'magia', bafo: 'magia', navalha: 'magia', cartao: 'magia', marmita: 'magia', ofendida: 'magia', pisao: 'magia', gata: 'magia', danca: 'magia', socao: 'soco', vitoria: 'magia',
+  parada: 'parada', andar: 'parada', soco: 'soco', chute: 'chute', rasteira: 'chute', defesa: 'defesa', apanha: 'apanha', especial: 'magia', conjura: 'magia', bafo: 'magia', navalha: 'magia', cartao: 'magia', marmita: 'magia', ofendida: 'magia', pisao: 'magia', gata: 'magia', danca: 'magia', socao: 'soco', vitoria: 'magia',
 };
 
 interface EfeitoVivo { img: GameObjects.Image; t: number; dura: number; ox: number; oy: number; de: number; ate: number }
@@ -241,6 +241,7 @@ export class Boneco {
         this.sy.tranco(fecha ? 0.8 : 0.87);
         this.giro.tranco(chute ? -0.08 : [0.1, -0.09, 0.2][l.passo]);
         this.dx.tranco(fecha ? 44 : 30);
+        if (l.botao === 'rasteira') this.giro.tranco(0);
         if (fecha) this.vy = 5;
         this.soltaEfeito('efeito', l.botao, chute || fecha ? 16 : 11, 0.45, fecha ? 1.35 : 1);
         if (chute) this.soltaEfeito('detalhe', 'chute', 18, 0.7, 1.15);
@@ -396,6 +397,16 @@ export class Boneco {
       // Se debate: puxa para um lado e para o outro sem sair do lugar.
       this.giro.alvo = Math.sin(l.t * 0.55) * 0.09;
       [forca, freio] = [0.4, 0.7];
+    } else if (l.estado === 'agachada') {
+      // Transformada nao tem este desenho: encolhe a pose de defesa.
+      if (this.formada) this.mostra('defesa');
+      else this.mostra('rasteira', this.lista('rasteira').length > 2 ? 1 : 0);
+      if (l.t === 1) {
+        this.sx.tranco(1.12);
+        this.sy.tranco(this.formada ? 0.7 : 0.88);
+      }
+      this.sy.alvo = (this.formada ? 0.72 : 1) + Math.sin(l.t * 0.12) * 0.012;
+      [forca, freio] = [0.5, 0.6];
     } else if (l.estado === 'defesa') {
       const n = this.lista('defesa').length;
       this.mostra('defesa', n < 3 ? 0 : this.levou > 0 ? n - 1 : Math.min(n - 2, l.t / 3));

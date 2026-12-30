@@ -5,16 +5,18 @@ import type { Acao } from '../config/personagens';
 export interface Comando {
   andar: -1 | 0 | 1;
   defesa: boolean;
+  baixo?: boolean; // agachada; com chute, rasteira
   apertos: Acao[]; // consumidos a cada passo da luta
 }
-export const comandoVazio = (): Comando => ({ andar: 0, defesa: false, apertos: [] });
+export const comandoVazio = (): Comando => ({ andar: 0, defesa: false, baixo: false, apertos: [] });
 
-type Tecla = 'esquerda' | 'direita' | 'defesa' | Acao;
-/** Uma jogadora por aparelho: letras ou setas, tanto faz. */
+type Tecla = 'esquerda' | 'direita' | 'defesa' | 'baixo' | Acao;
+/** Uma jogadora por aparelho: letras ou setas, tanto faz. Espaco tambem defende: cinco Shift seguidos abrem um aviso do Windows. */
 const TECLAS: Record<string, Tecla> = {
-  KeyA: 'esquerda', KeyD: 'direita', KeyS: 'defesa', KeyW: 'pulo', KeyF: 'soco', KeyG: 'chute',
+  KeyA: 'esquerda', KeyD: 'direita', KeyS: 'baixo', KeyW: 'pulo', KeyF: 'soco', KeyG: 'chute',
   KeyR: 'esp1', KeyT: 'esp2', KeyE: 'esp3', KeyQ: 'mana2', Digit1: 'mana1', Digit2: 'mana2', Digit3: 'forma', Numpad1: 'mana1', Numpad2: 'mana2', Numpad3: 'forma',
-  ArrowLeft: 'esquerda', ArrowRight: 'direita', ArrowDown: 'defesa', ArrowUp: 'pulo',
+  ArrowLeft: 'esquerda', ArrowRight: 'direita', ArrowDown: 'baixo', ArrowUp: 'pulo',
+  ShiftLeft: 'defesa', ShiftRight: 'defesa', Space: 'defesa',
 };
 
 export interface BotaoDeToque { tecla: Tecla; x: number; y: number; raio: number; apertado: boolean }
@@ -70,7 +72,7 @@ export class Controles {
       return;
     }
     this.ultimo.t = '';
-    if (t !== 'defesa') this.comandos[0].apertos.push(t);
+    if (t !== 'defesa' && t !== 'baixo') this.comandos[0].apertos.push(t);
   }
 
   private toque(e: TouchEvent) {
@@ -106,6 +108,7 @@ export class Controles {
     const tem = (t: Tecla) => this.presas.has(t) || this.botoes.some((b) => b.apertado && b.tecla === t);
     c.andar = (Number(tem('direita')) - Number(tem('esquerda'))) as -1 | 0 | 1;
     c.defesa = tem('defesa');
+    c.baixo = tem('baixo');
   }
 
   fim() {

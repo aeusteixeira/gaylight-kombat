@@ -522,7 +522,7 @@ if (!SO && guarda && existsSync(CENAS)) {
     rmSync(join(SAIDA, 'cenas'), { recursive: true, force: true });
     mkdirSync(join(SAIDA, 'cenas'));
   }
-  await Promise.all(imagens.map(([p, a]) => p === 'pecas' ? folhaDePecas(join(CENAS, p, a), join(SAIDA, 'cenas', `${p}-${basename(a, extname(a))}`)) : SOLTOS[p] ? soltos(join(CENAS, p, a), join(SAIDA, 'cenas', `${p}-${basename(a, extname(a))}`), SOLTOS[p]) : p === 'fundos' ? fundo(join(CENAS, p, a), basename(a, extname(a))) : p === 'cartas' ? carta(join(CENAS, p, a), join(SAIDA, 'cenas', `cartas-${basename(a, extname(a))}.webp`)) : p === 'rostos' ? rosto(join(CENAS, p, a), join(SAIDA, 'cenas', `rostos-${basename(a, extname(a))}.webp`)) : sharp(join(CENAS, p, a)).resize({ width: 1440, withoutEnlargement: true }).webp({ quality: 76, effort: 6 }).toFile(join(SAIDA, 'cenas', `${p}-${basename(a, extname(a))}.webp`))));
+  await Promise.all(imagens.map(([p, a]) => p === 'pecas' || p === 'poses' ? folhaDePecas(join(CENAS, p, a), join(SAIDA, 'cenas', `${p}-${basename(a, extname(a))}`)) : SOLTOS[p] ? soltos(join(CENAS, p, a), join(SAIDA, 'cenas', `${p}-${basename(a, extname(a))}`), SOLTOS[p]) : p === 'fundos' ? fundo(join(CENAS, p, a), basename(a, extname(a))) : p === 'cartas' ? carta(join(CENAS, p, a), join(SAIDA, 'cenas', `cartas-${basename(a, extname(a))}.webp`)) : p === 'rostos' ? rosto(join(CENAS, p, a), join(SAIDA, 'cenas', `rostos-${basename(a, extname(a))}.webp`)) : sharp(join(CENAS, p, a)).resize({ width: 1440, withoutEnlargement: true }).webp({ quality: 76, effort: 6 }).toFile(join(SAIDA, 'cenas', `${p}-${basename(a, extname(a))}.webp`))));
   console.log(imagens.length ? `cenas: ${imagens.length} imagem(ns)` : 'cenas: sem mudanca');
 }
 const grupos = new Map();

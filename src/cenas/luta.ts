@@ -7,7 +7,7 @@ import { imagemDoEfeito } from '../arte/folhas';
 import { BARRA, BEBADA, CHEGADA, PAREDE, TORRADA, SURDA, CARIMBADA, CHAO, ENTRADA, FLUIDEZ, GRITOS, IMPACTO, SANGUE, TELA, TONTA, VIAGEM, ZONZA } from '../config/ajustes';
 import { type Golpe, PERSONAGENS, type Personagem } from '../config/personagens';
 import type { IdDaCena } from '../config/cenas';
-import { carregaCena, carregaImagem, chaveDe, criaCaraDaPlanta, poePlanta } from './cinema';
+import { carregaCena, carregaImagem, chaveDe, ALTO_DA_CAIXINHA, criaCaixinha, criaCaraDaPlanta, poePlanta } from './cinema';
 import { Boneco } from '../luta/boneco';
 import { Controles } from '../luta/controles';
 import { Lutadora, separa } from '../luta/lutadora';
@@ -44,7 +44,7 @@ export class Luta extends Scene {
   private baloes: { g: GameObjects.Container; fundo: GameObjects.Graphics; texto: GameObjects.Text; meia: number; ate: number; vira: -1 | 0 | 1 }[] = [];
   private entrada = 0; // quadros da entrada; 0 = ja comecou
   private revanche = false;
-  private lixeira: GameObjects.Image | null = null; // o que ficou no lugar dela, quando nao e o vaso
+  private lixeira: GameObjects.Image | GameObjects.Container | null = null; // o que ficou no lugar dela, quando nao e o vaso
   private enfeite: Enfeite | null = null;
   private ato = 0; // o ultimo anunciado
   private seloTexto!: GameObjects.Text;
@@ -377,7 +377,12 @@ export class Luta extends Scene {
       em.x = 170 * quem.lado;
       this.bonecos[1].some();
       const { lembranca } = quem.p;
-      if (lembranca) {
+      if (lembranca === 'caixinha') {
+        const caixa = criaCaixinha(this, em.p).setPosition(em.x, CHAO + 8).setDepth(10).setScale(330 / ALTO_DA_CAIXINHA);
+        this.lixeira = caixa;
+        this.tweens.add({ targets: caixa, angle: { from: -3, to: 3 }, duration: 90, yoyo: true, repeat: 5, repeatDelay: 60 }); // ela ainda tenta sair
+      } else if (lembranca === 'taxi') this.voltaVazio(em.x);
+      else if (lembranca) {
         const { alto, sangra } = LEMBRANCAS[lembranca];
         const nome = [`objetos/${lembranca}-${em.p.id}`, `objetos/${lembranca}`].map(chaveDe).find((c) => this.textures.exists(c));
         if (nome) {
@@ -387,6 +392,8 @@ export class Luta extends Scene {
           this.tweens.add({ targets: this.lixeira, angle: { from: -4, to: 4 }, duration: 90, yoyo: true, repeat: 5, repeatDelay: 60 });
           if (sangra) this.derrama(em.x);
         }
+      }
+      if (lembranca) {
         this.time.delayedCall(350, () => this.vence(quem));
         return;
       }
@@ -394,6 +401,20 @@ export class Luta extends Scene {
       if (this.textures.exists(chave)) this.planta = { vaso: this.add.image(0, 0, chave).setDepth(10), cara: criaCaraDaPlanta(this, em.p).setDepth(10), x: em.x };
       this.time.delayedCall(350, () => this.vence(quem));
     });
+  }
+
+  /** O 69 volta sem passageira: entra, freia no lugar dela e buzina. */
+  private voltaVazio(x: number) {
+    const chave = chaveDe('pecas/taxi');
+    if (!this.textures.exists(chave)) return;
+    const t = this.textures.get(chave);
+    const { width, height } = t.getSourceImage();
+    if (!t.has('p0')) t.add('p0', 0, 0, 0, width / 4, height / 3);
+    const taxi = this.add.image(this.scale.width / 2 + 300, CHAO + 20, chave, 'p0').setOrigin(0.5, 0.88).setDepth(9);
+    taxi.setScale(300 / taxi.height);
+    this.lixeira = taxi;
+    toca('derrapa');
+    this.tweens.add({ targets: taxi, x: x + 40, duration: 620, ease: 'Cubic.Out', onComplete: () => toca('buzina') });
   }
 
   /** Atalho do treino: deixa a outra pronta para a finalizacao. */
@@ -811,7 +832,7 @@ export class Luta extends Scene {
     quem.enche(g.dano * BARRA.porDanoDado * (r === 'defendido' ? BARRA.naDefesa : 1));
     const alvo = this.bonecos[this.lutadoras.indexOf(em)];
     const x = voando?.x ?? em.x - quem.lado * em.p.largura * (quem.botao === 'chute' ? 0.05 : 0.5);
-    const y = voando?.y ?? CHAO - (quem.botao === 'chute' ? 235 : 215) - em.p.flutua - em.y + (Math.random() - 0.5) * 30;
+    const y = voando?.y ?? CHAO - (g.derruba ? 70 : quem.botao === 'chute' ? 235 : 215) - em.p.flutua - em.y + (Math.random() - 0.5) * 30;
     const sorteia = this.sorteia;
 
     if (r === 'defendido') {
@@ -852,9 +873,17 @@ export class Luta extends Scene {
     this.particulas[em.p.material].explode(forte ? 12 : 5, x, y);
     const gotas = (final ? SANGUE.final : forte ? SANGUE.forte : 0) + (SANGUE.forte ? (g.sangra ?? 0) : 0);
     if (gotas) this.particulas.sangue.explode(gotas, x, y);
-    if (forte || Math.random() < 0.45) this.grita(sorteia(forte ? GRITOS.forte : GRITOS.fraco), x, y - 105, forte ? 1 : 0.65, '#ffd23f');
+    if (em.quebrou) {
+      this.particulas.faisca.explode(22, x, CHAO - 210);
+      this.grita('CRAC! QUEBROU A DEFESA!', em.x, CHAO - 440, 0.62, '#8fe0ff');
+      toca('quebra');
+    } else if (forte || Math.random() < 0.45) this.grita(sorteia(forte ? GRITOS.forte : GRITOS.fraco), x, y - 105, forte ? 1 : 0.65, '#ffd23f');
     toca(final ? 'final' : forte ? 'pancada' : 'soco');
     navigator.vibrate?.(final ? 120 : forte ? 35 : 12);
+    if (g.derruba && !final) {
+      this.particulas.poeira.explode(8, em.x, CHAO - 6);
+      if (Math.random() < 0.6) this.time.delayedCall(320, () => !this.acabou && this.fala(quem, quem.p.falaDaRasteira, 1100));
+    }
     if (final) this.termina(quem);
     else if (forte) this.tirada(quem, em);
   }

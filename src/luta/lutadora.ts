@@ -1,8 +1,8 @@
-import { AEREO, BARRA, COMBATE, COMBO, FLUIDEZ, PAREDE, TONTA, VIAGEM } from '../config/ajustes';
+import { AEREO, BARRA, COMBATE, COMBO, FLUIDEZ, PAREDE, RASTEIRA, TONTA, VIAGEM } from '../config/ajustes';
 import type { Acao, Botao, Especial, Golpe, GolpeDeMana, Personagem } from '../config/personagens';
 import type { Comando } from './controles';
 
-export type Estado = 'livre' | 'golpe' | 'especial' | 'pulo' | 'aereo' | 'corre' | 'presa' | 'mana' | 'tonta' | 'viagem' | 'bebada' | 'carimbada' | 'surda' | 'torrada' | 'zonza' | 'entrada' | 'defesa' | 'apanha' | 'caida' | 'vitoria';
+export type Estado = 'livre' | 'golpe' | 'especial' | 'pulo' | 'aereo' | 'corre' | 'presa' | 'mana' | 'tonta' | 'viagem' | 'bebada' | 'carimbada' | 'surda' | 'torrada' | 'zonza' | 'entrada' | 'defesa' | 'agachada' | 'apanha' | 'caida' | 'vitoria';
 export type Resultado = 'acerto' | 'defendido' | 'final';
 
 /** Regras de uma lutadora. Nao sabe nada de imagem: quem desenha e o Boneco. */
@@ -41,6 +41,8 @@ export class Lutadora {
   sofridos = 0; // acertos seguidos sem conseguir reagir
   salva = 0; // quadros em que nada acerta
   levanta = false; // caiu mas ainda tem vida
+  private noChao: number = TONTA.levanta; // quadros ate levantar
+  quebrou = false; // a ultima pancada quebrou a defesa
   private travada = 0;
   private memoria: { botao: Acao; resta: number } | null = null;
 
@@ -63,7 +65,7 @@ export class Lutadora {
   ouve(c: Comando) {
     const botao = c.apertos.pop();
     c.apertos.length = 0;
-    if (botao) this.memoria = { botao, resta: COMBATE.memoriaDoBotao };
+    if (botao) this.memoria = { botao: botao === 'chute' && c.baixo && this.y === 0 ? 'rasteira' : botao, resta: COMBATE.memoriaDoBotao };
   }
 
   /** Da para usar este especial agora? O placar usa a mesma regra para apagar o botao. */
@@ -122,7 +124,7 @@ export class Lutadora {
 
   /** Acertou: o golpe pode virar outro mais forte. Soco, chute, especial, mana. */
   private podeEmendar(proxima: Acao) {
-    const nivel = (a: Acao) => (a === 'soco' ? 1 : a === 'chute' ? 2 : a.startsWith('esp') ? 3 : a.startsWith('mana') ? 4 : 0);
+    const nivel = (a: Acao) => (a === 'soco' ? 1 : a === 'chute' || a === 'rasteira' ? 2 : a.startsWith('esp') ? 3 : a.startsWith('mana') ? 4 : 0);
     if (this.estado === 'especial') return nivel(proxima) === 4;
     if (proxima === 'soco') return this.botao === 'soco' && this.passo < 2;
     return nivel(proxima) > nivel(this.botao);
@@ -161,7 +163,7 @@ export class Lutadora {
       this.vy = COMBATE.pulo;
       this.vx = andar * this.p.velocidade * 1.15;
       this.muda('pulo');
-    } else if (acao === 'soco' || acao === 'chute') {
+    } else if (acao === 'soco' || acao === 'chute' || acao === 'rasteira') {
       this.ultimo = acao;
       this.bate(acao);
     } else {
@@ -189,7 +191,7 @@ export class Lutadora {
   }
 
   private golpeDe(botao: Botao): Golpe {
-    return { ...this.p[botao], ...this.daForma?.[botao] };
+    return { ...this.p[botao], ...(botao === 'rasteira' ? undefined : this.daForma?.[botao]) };
   }
 
   private bate(botao: Botao) {
@@ -201,7 +203,7 @@ export class Lutadora {
     this.muda('golpe');
   }
 
-  private bateNoAr(botao: Botao) {
+  private bateNoAr(botao: 'soco' | 'chute') {
     const g = this.golpeDe(botao);
     this.memoria = null;
     this.bateuNoAr = true;
@@ -223,7 +225,7 @@ export class Lutadora {
     }
     this.errou = false;
     if (this.salva > 0) this.salva--;
-    if (['livre', 'defesa', 'pulo', 'corre'].includes(this.estado)) this.sofridos = 0;
+    if (['livre', 'defesa', 'agachada', 'pulo', 'corre'].includes(this.estado)) this.sofridos = 0;
     const passo = this.lerda > 0 ? VIAGEM.passo : 1;
     this.recargas = this.recargas.map((r) => Math.max(0, r - 1));
     this.yAntes = this.y;
@@ -241,9 +243,10 @@ export class Lutadora {
       if (this.t === g.preparo) this.vx = this.lado * g.avanco;
       const quer = this.memoria?.botao;
       const volta = (this.t - g.preparo - g.ativo) / g.retorno; // 0 a 1 no retorno
+      const errouFeio = !!g.derruba && !this.acertou; // rasteira no vazio: fica la embaixo ate o fim
       const mexe = c.andar !== 0 || c.defesa || quer === 'pulo' || quer === 'correE' || quer === 'correD';
       if (quer && this.acertou && this.t >= g.preparo + 2 && this.podeEmendar(quer) && this.disponivel(quer)) this.comeca(quer);
-      else if (volta >= 1 || (volta >= FLUIDEZ.soltaPernas && mexe) || (volta >= FLUIDEZ.soltaBraco && quer)) this.muda('livre');
+      else if (volta >= 1 || (!errouFeio && volta >= FLUIDEZ.soltaPernas && mexe) || (!errouFeio && volta >= FLUIDEZ.soltaBraco && quer)) this.muda('livre');
     }
     const e = this.especial;
     if (this.estado === 'especial' && e) {
@@ -269,15 +272,16 @@ export class Lutadora {
       }
       if (this.t >= m.preparo + m.ativo + m.retorno) this.muda('livre');
     }
-    if (this.estado === 'caida' && this.levanta && this.t >= TONTA.levanta) {
+    if (this.estado === 'caida' && this.levanta && this.t >= this.noChao) {
       this.levanta = false;
+      this.noChao = TONTA.levanta;
       this.muda('livre');
     }
     if (this.estado === 'pulo') {
       this.vx += (c.andar * this.p.velocidade * 1.15 * passo - this.vx) * 0.06;
       const quer = this.memoria?.botao;
       if (this.y === 0) this.muda('livre');
-      else if ((quer === 'soco' || quer === 'chute') && !this.bateuNoAr) this.bateNoAr(quer);
+      else if ((quer === 'soco' || quer === 'chute' || quer === 'rasteira') && !this.bateuNoAr) this.bateNoAr(quer === 'soco' ? 'soco' : 'chute');
     }
     if (this.estado === 'aereo' && this.y === 0) this.muda('livre'); // caiu: ja emenda no chao
     if (this.estado === 'corre') {
@@ -289,13 +293,16 @@ export class Lutadora {
     if (this.estado === 'apanha' && this.t >= this.travada) this.muda('livre');
     if (this.estado === 'defesa' && (!c.defesa || this.memoria) && this.t >= this.travada) this.muda('livre');
 
+    if (this.estado === 'agachada' && (!c.baixo || c.defesa || this.memoria)) this.muda('livre');
+
     if (this.estado === 'livre') {
       this.lado = outra.x >= this.x ? 1 : -1;
       if (this.memoria && this.y === 0) this.comeca(this.memoria.botao, c.andar);
       else if (c.defesa) {
         this.travada = 0;
         this.muda('defesa');
-      } else {
+      } else if (c.baixo) this.muda('agachada');
+      else {
         this.andando = c.andar * this.lado;
         const v = c.andar * this.p.velocidade * (this.andando < 0 ? COMBATE.andarParaTras : 1) * passo;
         this.vx += (v - this.vx) * 0.35;
@@ -309,15 +316,23 @@ export class Lutadora {
     this.x += this.vx;
   }
 
+  /** Embaixo: o soco passa por cima da cabeca. */
+  get baixa() {
+    return this.estado === 'agachada' || (this.estado === 'golpe' && !!this.golpe?.derruba);
+  }
+
   alcanca(outra: Lutadora, alcance = this.golpe?.alcance ?? 0) {
     const d = (outra.x - this.x) * this.lado;
-    if (outra.y > COMBATE.alturaQueDesvia) return false;
+    if (outra.y > (this.golpe?.derruba ? 12 : COMBATE.alturaQueDesvia)) return false;
+    if (outra.baixa && this.estado === 'golpe' && this.botao === 'soco') return false;
     return d > -20 && d - outra.p.largura <= alcance;
   }
 
   /** `poupa`: sem vida, fica zonza de pe em vez de cair, esperando a finalizacao. */
   recebe(g: Golpe, de: Pick<Lutadora, 'lado' | 'vx'>, poupa = false): Resultado {
-    const defendeu = this.estado === 'defesa' && this.lado === -de.lado;
+    const segurava = this.estado === 'defesa' && this.lado === -de.lado;
+    const defendeu = segurava && !g.derruba;
+    this.quebrou = segurava && !defendeu;
     // Cada acerto seguido tira um pouco menos; o do limite joga longe e da um respiro.
     const cansa = defendeu ? 1 : Math.max(COMBO.minimo, 1 - COMBO.perde * this.sofridos);
     if (!defendeu) this.sofridos++;
@@ -348,6 +363,13 @@ export class Lutadora {
       this.vx = de.lado * 11;
       this.muda('caida');
       return 'final';
+    }
+    if (g.derruba) {
+      this.levanta = true;
+      this.noChao = RASTEIRA.noChao;
+      this.salva = RASTEIRA.noChao + RASTEIRA.salva;
+      this.muda('caida');
+      return 'acerto';
     }
     this.travada = g.travado;
     if (chega) this.salva = COMBO.salva;

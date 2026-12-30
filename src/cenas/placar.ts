@@ -56,7 +56,8 @@ export class Placar extends Scene {
     this.forma = null;
     if (temToque()) this.criaBotoes(w);
     else {
-      const ajuda = texto(w / 2, 690, 'A D ANDA, 2X CORRE   W PULA   S DEFESA   F SOCO   G CHUTE' + (a.p.especiais ? '   R T E ESPECIAIS' : '') + (a.p.mana ? '   1 2 MANA' : '') + (a.p.frota ? '   3 ' + a.p.frota.nome : '') + (a.p.forma ? '   3 ' + a.p.forma.nome : ''), 13).setOrigin(0.5);
+      const ajuda = texto(w / 2, 690, 'A D ANDA, 2X CORRE   W PULA   SHIFT OU ESPAÇO DEFENDE   F SOCO   G CHUTE   S+G RASTEIRA' + (a.p.especiais ? '   R T E ESPECIAIS' : '') + (a.p.mana ? '   1 2 MANA' : '') + (a.p.frota ? '   3 ' + a.p.frota.nome : '') + (a.p.forma ? '   3 ' + a.p.forma.nome : ''), 13).setOrigin(0.5);
+      ajuda.setScale(Math.min(1, (w - 30) / ajuda.width));
       this.tweens.add({ targets: ajuda, alpha: 0.45, delay: 6000, duration: 800 });
       a.p.especiais?.forEach((_, i) => this.criaPoder(a, i, 72 + i * 100, 176, 38, 'RTE'[i]));
       a.p.mana?.forEach((_, i) => this.criaMana(a, i, 76 + i * 112, 276, 44 + i * 4, String(i + 1)));
@@ -127,20 +128,21 @@ export class Placar extends Scene {
 
   private criaBotoes(w: number) {
     const lista: [BotaoDeToque['tecla'], number, number, number, number, string][] = [
-      ['esquerda', 100, 610, 74, 0xffffff, '<'],
-      ['direita', 270, 610, 74, 0xffffff, '>'],
+      ['esquerda', 88, 560, 70, 0xffffff, '<'],
+      ['direita', 292, 560, 70, 0xffffff, '>'],
+      ['baixo', 190, 654, 56, 0xffffff, 'cima'],
       ['defesa', w - 385, 632, 66, 0x4dc3ff, 'DEFESA'],
       ['chute', w - 235, 590, 76, 0xff8a3d, 'CHUTE'],
       ['soco', w - 90, 500, 82, 0xff4d8d, 'SOCO'],
-      ['pulo', 185, 452, 62, 0xffffff, 'cima'],
+      ['pulo', 190, 462, 60, 0xffffff, 'cima'],
     ];
     this.luta.controles.botoes.length = 0;
     for (const [tecla, x, y, raio, cor, nome] of lista) {
       const b: BotaoDeToque = { tecla, x, y, raio, apertado: false };
       this.luta.controles.botoes.push(b);
       const disco = this.add.graphics().fillStyle(0x150a1e, 0.45).fillCircle(0, 0, raio).fillStyle(cor, 0.3).fillCircle(0, 0, raio - 6).lineStyle(5, cor, 0.95).strokeCircle(0, 0, raio - 4);
-      const t = this.add.text(2, 2, tecla === 'pulo' ? '>' : nome, { fontFamily: FONTE, fontSize: nome.length > 1 && tecla !== 'pulo' ? '17px' : '44px', color: '#fff', stroke: '#150a1e', strokeThickness: 6 }).setOrigin(0.5);
-      if (tecla === 'pulo') t.setAngle(-90);
+      const t = this.add.text(2, 2, nome === 'cima' ? '>' : nome, { fontFamily: FONTE, fontSize: nome.length > 1 && nome !== 'cima' ? '17px' : '44px', color: '#fff', stroke: '#150a1e', strokeThickness: 6 }).setOrigin(0.5);
+      if (nome === 'cima') t.setAngle(tecla === 'pulo' ? -90 : 90);
       this.botoes.push({ b, g: this.add.container(x, y, [disco, t]).setAlpha(0.8) });
     }
     const [eu] = this.luta.lutadoras;

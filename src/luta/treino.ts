@@ -19,7 +19,7 @@ export class Treino {
   pensa(eu: Lutadora, outra: Lutadora, c: Comando, ameaca: 'raiz' | 'voo' | null = null) {
     if (this.modo === 'manual') return;
     c.andar = 0;
-    c.defesa = false;
+    c.defesa = c.baixo = false;
     if (outra.estado === 'caida' || eu.fora || eu.estado === 'zonza') return;
     if ((eu.estado === 'livre' || eu.estado === 'defesa') && eu.t > DESCANSO) eu.vida = Math.min(eu.p.vida, eu.vida + 0.8);
     const nova = ameaca !== this.viu;
@@ -65,6 +65,8 @@ export class Treino {
       return;
     }
     if (!chegou) return;
-    c.apertos.push(Math.random() < 0.3 ? 'chute' : 'soco');
+    // Quem so se defende leva rasteira.
+    c.baixo = Math.random() < (outra.estado === 'defesa' ? 0.5 : 0.1);
+    c.apertos.push(c.baixo || Math.random() < 0.3 ? 'chute' : 'soco');
   }
 }

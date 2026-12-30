@@ -24,6 +24,9 @@ export const FLUIDEZ = {
   forte: 15, // empurrao a partir do qual o golpe conta como forte
 };
 
+/** Rasteira: quanto a outra fica no chao e a folga depois de levantar, em quadros. */
+export const RASTEIRA = { noChao: 58, salva: 24 };
+
 /** Golpe no ar: muda so isto em relacao ao golpe do chao. */
 export const AEREO = { preparo: 3, ativo: 14, avanco: 0, travadoMais: 6, empurrao: { soco: 6, chute: 10 } };
 

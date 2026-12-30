@@ -170,6 +170,12 @@ const SONS = {
     tom(520, 330, 0.07, 0.3, 'square');
     ruido('highpass', 3000, 1500, 0.05, 0.35);
   },
+  /** O escudo se partindo. */
+  quebra: () => {
+    ruido('highpass', 6500, 2200, 0.16, 0.9);
+    for (let i = 0; i < 6; i++) tom(2600 - i * 260, 1900 - i * 230, 0.07, 0.22, 'triangle', 0.03 + i * 0.035);
+    tom(190, 45, 0.25, 0.9);
+  },
   queda: () => {
     tom(110, 30, 0.4, 1.3);
     ruido('lowpass', 900, 120, 0.3, 1);
