@@ -81,7 +81,7 @@ export interface GolpeDeMana {
    *  controles trocados; esmagada pelo carimbo (ou pelo caminhao: amassa), tonta e cai; surda, respondendo HA? e cai;
    *  cai do ceu tostada, soltando fumaca; ou de pe e morta de cansaco, com os controles lentos (cansa). */
   depois: 'espirra' | 'viaja' | 'inverte' | 'carimba' | 'surda' | 'amassa' | 'torra' | 'cansa';
-  icone: 'olho' | 'xicara' | 'copo' | 'carimbo' | 'microfone' | 'lixeira' | 'trem' | 'ingresso' | 'conta' | 'carta' | 'bola' | 'balao' | 'cofre' | 'estrelas' | 'pincel' | 'espelho' | 'cavalo' | 'sino' | 'nuvem' | 'lua' | 'bar' | 'sol'; // desenho do botao
+  icone: 'olho' | 'xicara' | 'copo' | 'carimbo' | 'microfone' | 'lixeira' | 'trem' | 'ingresso' | 'conta' | 'carta' | 'bola' | 'balao' | 'cofre' | 'estrelas' | 'pincel' | 'espelho' | 'cavalo' | 'sino' | 'nuvem' | 'lua' | 'copinho' | 'sol'; // desenho do botao
   som?: Som; // ao avancar; sem isto, maraca
   falas?: { ela: string; eu: string };
   perdeu?: string; // cena com duelo: o que a outra diz quando ganha
@@ -284,8 +284,8 @@ export const PERSONAGENS = {
     ],
     mana: [
       {
-        nome: 'TÁ TUDO RODANDO', cena: 'ta-rodando', custo: 50, pose: 'vitoria', quadros: [0, 0, 3], depois: 'inverte', icone: 'bar', som: 'copo',
-        falas: { ela: 'ONDE É PRA CIMA?', eu: 'EU TÔ ÓTIMA.' }, errou: ['DERRAMOU!', 'MAIS PRA MIM!'],
+        nome: 'TÁ FRAQUINHO', cena: 'ta-rodando', custo: 50, pose: 'vitoria', quadros: [0, 0, 3], depois: 'inverte', icone: 'copinho', som: 'copo',
+        falas: { ela: 'DESCEU QUEIMANDO!', eu: 'NEM ERA DA FORTE.' }, errou: ['NÃO QUER? SOBRA MAIS.', 'DERRAMOU!'],
         preparo: 14, ativo: 14, retorno: 26, alcance: 170, avanco: 17, dano: 18,
       },
       {

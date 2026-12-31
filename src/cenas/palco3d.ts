@@ -169,13 +169,15 @@ export class Palco3d {
       const alfa = e.alfa * some * chama;
       img.setVisible(a >= de && (a < ate || ate >= 1) && alfa > 0.01);
       if (!img.visible) continue;
-      if (ator.anima) img.setFrame(`p${ator.anima.casas[Math.floor(t / ator.anima.ms) % ator.anima.casas.length]}`, false, false);
+      const q = Math.min(1, Math.max(0, (a - de) / (ate - de)));
+      const casas = ator.anima?.casas;
+      if (casas) img.setFrame(`p${casas[ator.anima!.uma ? Math.min(casas.length - 1, Math.floor(q * casas.length)) : Math.floor(t / ator.anima!.ms) % casas.length]}`, false, false);
       let s = (e.alto * h * p.k) / (ator.pose ? 340 : img.height);
       if (ator.cobre) s = Math.max(s, (2 * Math.max(p.x, w - p.x)) / img.width);
-      const q = Math.min(1, Math.max(0, (a - de) / (ate - de)));
       const roda = ator.rodopia ? Math.cos((ator.rodopia.freia ? 1 - q : q) ** 2 * ator.rodopia.voltas * Math.PI * 2) : 1;
       img.setPosition(p.x, p.y).setAlpha(alfa).setRotation(e.giro - cam.giro).setDepth(-e.z);
-      img.setScale(s * roda * (ator.vira ? -1 : 1) * (larga && copia % 2 ? -1 : 1), s);
+      const folego = ator.respira && !parado ? Math.sin(t * ator.respira.ritmo + e.z) * ator.respira.quanto : 0;
+      img.setScale(s * roda * (1 - folego) * (ator.vira ? -1 : 1) * (larga && copia % 2 ? -1 : 1), s * (1 + folego));
     }
 
     (this.mundo.campos ?? []).forEach((f, i) => {

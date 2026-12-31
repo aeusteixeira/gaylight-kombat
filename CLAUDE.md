@@ -14,3 +14,4 @@ Toda cena de especial, supremo e fatality tem que ser cinematográfica e em para
 - Impacto com congelado, tremor e poeira. Trilha no tempo da cena.
 - Uma piada por plano, que dá para entender sem ler.
 - Modelo a seguir: `src/config/cenas/pangare.ts`.
+- Quem cria ou refaz cena é o agente **cineasta** (`.claude/agents/cineasta.md`): estuda, decide item por item, gera as imagens com o máximo de desenhos por folha, monta e revisa quadro a quadro.

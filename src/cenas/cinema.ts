@@ -213,7 +213,7 @@ const COFRES = [11, 10, 11, 10, 9].flatMap((n, f) => Array.from({ length: n }, (
   const x = 0.5 + ((i - (n - 1) / 2) / n) * 1.08 + (((i * 7 + f * 3) % 5) - 2) * 0.008;
   return { x, y: 0.7 + f * 0.065 + ((i * 5 + f) % 3) * 0.008, tam: 0.72 + f * 0.1, vez: Math.min(1, Math.abs(x - 0.5) * 1.1 + ((i * 11 + f * 17) % 23) / 50), sorte: ((i * 37 + f * 53) % 89) / 89 };
 }));
-const PECAS: Record<string, readonly [number, number]> = { orbita: [4, 3], puxa: [4, 2], vcenas: [4, 4], vcoisas: [4, 4], vmonstro: [4, 4], vlugar: [6, 5], susto: [4, 1], poses: [3, 3], taxi: [4, 3], cofre: [4, 3], nuvem: [3, 3], explosao: [3, 2], ursa: [4, 2], ursao: [2, 1], esmagadas: [2, 1], arrasto: [5, 1], cha: [4, 1], xama: [3, 1], eras1: [4, 3], eras2: [4, 3], seres: [4, 3], vidas: [4, 2], bebem: [3, 2], queda: [3, 2], fantasia: [3, 2], sombra: [4, 1], clareira: [4, 2], fogo: [4, 2], ancestrais: [4, 2], velhinha: [4, 1], punho: [2, 1], chama: [3, 1], rio: [1, 1], final: [3, 2], giro: [4, 1], caretas: [5, 1], sonhos: [4, 2], corre: [6, 3], travessia: [4, 3], olhinhos: [3, 1], roupas1: [6, 3], augusto: [6, 3], sinuca: [5, 1], mesao: [4, 2], duelo: [4, 4], sino: [3, 1], metrao: [4, 3], metrao2: [4, 4], malva: [4, 4], furo: [3, 1], pisa: [3, 3], show: [4, 3], elenco: [4, 4], noite: [4, 3], ninja: [4, 4], dojo: [6, 4], ninja2: [4, 4], novelo: [4, 3], cinema: [4, 4], tecno: [4, 4], pangare: [4, 2], pangare2: [4, 4], miau: [2, 1], roupas2: [6, 3] }; // colunas e linhas de cada folha de pecas
+const PECAS: Record<string, readonly [number, number]> = { orbita: [4, 3], puxa: [4, 2], vcenas: [4, 4], vcoisas: [4, 4], vmonstro: [4, 4], vlugar: [6, 5], vporre: [4, 4], vestrago: [4, 4], vfrente: [4, 4], porre: [5, 2], susto: [4, 1], poses: [3, 3], taxi: [4, 3], cofre: [4, 3], nuvem: [3, 3], explosao: [3, 2], ursa: [4, 2], ursao: [2, 1], esmagadas: [2, 1], arrasto: [5, 1], cha: [4, 1], xama: [3, 1], eras1: [4, 3], eras2: [4, 3], seres: [4, 3], vidas: [4, 2], bebem: [3, 2], queda: [3, 2], fantasia: [3, 2], sombra: [4, 1], clareira: [4, 2], fogo: [4, 2], ancestrais: [4, 2], velhinha: [4, 1], punho: [2, 1], chama: [3, 1], rio: [1, 1], final: [3, 2], giro: [4, 1], caretas: [5, 1], sonhos: [4, 2], fumo: [4, 4], corre: [6, 3], travessia: [4, 3], olhinhos: [3, 1], roupas1: [6, 3], augusto: [6, 3], sinuca: [5, 1], mesao: [4, 2], duelo: [4, 4], sino: [3, 1], metrao: [4, 3], metrao2: [4, 4], malva: [4, 4], furo: [3, 1], pisa: [3, 3], show: [4, 3], elenco: [4, 4], noite: [4, 3], ninja: [4, 4], dojo: [6, 4], ninja2: [4, 4], novelo: [4, 3], cinema: [4, 4], tecno: [4, 4], pangare: [4, 2], pangare2: [4, 4], miau: [2, 1], roupas2: [6, 3] }; // colunas e linhas de cada folha de pecas
 /** Frota: o lugar de cada taxi atras do primeiro (em larguras) e a faixa da rua (-1 no fundo, 1 na frente). Ja na ordem de pintar, menos o primeiro. */
 const BANDO = [[0, 0], [-0.55, -1], [-1.75, -1], [-2.95, -1], [-1.2, 0], [-2.35, 0], [-0.62, 1], [-1.85, 1], [-3, 1]];
 /** Explosao: casa da folha, para onde vai (em telas), quanto sobe, tamanho e giro. */
@@ -316,6 +316,7 @@ export class Cinema extends Scene {
     this.palco = this.add.container(0, 0);
     this.veu = this.add.rectangle(w / 2, h / 2, w * 1.2, h * 1.2, 0x000000).setAlpha(0);
     this.frente = this.add.graphics();
+    if (this.roteiro.vinheta) this.add.image(w / 2, h / 2, this.beiras()).setDisplaySize(w * 1.02, h * 1.02).setAlpha(this.roteiro.vinheta);
     this.faixas = [0, 1].map(() => this.add.rectangle(w / 2, 0, w * 1.2, h, 0x000000));
     this.texto = this.add.text(w / 2, h - this.faixa - 58, '', { fontFamily: FONTE, fontSize: '46px', color: this.roteiro.texto?.cor ?? '#d8ff9a', stroke: this.roteiro.texto?.contorno ?? '#0b2413', strokeThickness: 14, align: 'center', lineSpacing: 12 }).setOrigin(0.5);
     this.titulo = this.add.text(w / 2, h * 0.36, '', { fontFamily: FONTE, fontSize: '104px', color: '#ff3b3b', stroke: '#1a0408', strokeThickness: 26 }).setOrigin(0.5);
@@ -812,9 +813,9 @@ export class Cinema extends Scene {
 
   /** Letras numa caixinha: comentario da live, AO VIVO, SEM SINAL. */
   private recado(r: NonNullable<Mundo['atores'][number]['recado']>) {
-    const chave = `recado-${r.cor}-${r.texto}`;
+    const chave = `recado-${r.cor}-${r.texto}${r.contorno ?? ''}`;
     if (!this.textures.exists(chave)) {
-      const mede = this.add.text(0, 0, r.texto, { fontFamily: FONTE, fontSize: '28px', color: r.cor });
+      const mede = this.add.text(0, 0, r.texto, { fontFamily: FONTE, fontSize: '28px', color: r.cor, ...(r.contorno ? { stroke: r.contorno, strokeThickness: 8 } : {}) });
       const [w, h] = [Math.ceil(mede.width) + 32, 60];
       const tela = this.textures.createCanvas(chave, w, h)!;
       const c = tela.context;
@@ -824,6 +825,21 @@ export class Cinema extends Scene {
       mede.destroy();
     }
     return this.add.image(0, 0, chave).setOrigin(r.meio ? 0.5 : 0, 0.5);
+  }
+
+  /** As beiras escuras da lente. */
+  private beiras() {
+    if (!this.textures.exists('beiras')) {
+      const tela = this.textures.createCanvas('beiras', 320, 144)!;
+      const c = tela.context;
+      c.scale(320 / 144, 1);
+      const g = c.createRadialGradient(72, 66, 34, 72, 66, 96);
+      for (const [em, a] of [[0, 0], [0.45, 0.22], [1, 0.95]]) g.addColorStop(em, `rgba(6,2,20,${a})`);
+      c.fillStyle = g;
+      c.fillRect(0, 0, 144, 144);
+      tela.refresh();
+    }
+    return 'beiras';
   }
 
   /** Bola de luz que se apaga nas beiras, somada ao que esta embaixo. */
@@ -1546,11 +1562,13 @@ export class Cinema extends Scene {
         }
       }
     }
-    this.veu.setFillStyle(p.veu?.cor ?? 0).setAlpha(v(p.veu?.alfa, 0));
+    const [entra, sai] = p.escuro ?? [0, 0];
+    const breu = Math.max(entra ? 1 - this.t / entra : 0, sai ? 1 - (p.dura - this.t) / sai : 0);
+    this.veu.setFillStyle(p.veu?.cor ?? 0).setAlpha(breu > 0 ? Math.min(1, breu) : v(p.veu?.alfa, 0));
     // O titulo cai de cima, bate e fica.
     const cai = Math.min(1, this.t / 170);
     this.titulo.setPosition(w / 2, h * 0.36).setAlpha(cai).setScale(1.7 - 0.7 * cai + Math.max(0, 1 - Math.abs(this.t - 230) / 60) * 0.06);
-    for (const o of [this.placa, this.nome, this.texto]) o.setVisible(this.t >= (p.falaEm ?? 0));
+    for (const o of [this.placa, this.nome, this.texto]) o.setVisible(this.t >= (p.falaEm ?? 0) && this.t < (p.falaAte ?? Infinity));
     if (p.nome) this.texto.setPosition(74, this.roteiro.baixo ? 628 : 584).setAlpha(Math.min(1, Math.max(0, (this.t - 120) / 120))).setScale(1);
     else this.texto.setPosition((p.textoEm?.x ?? 0.5) * w, p.textoEm?.y ? p.textoEm.y * h : this.roteiro.rodape ? h - this.roteiro.rodape / 2 : h - this.faixa - 58).setAlpha(Math.min(1, Math.max(0, (this.t - 180) / 160))).setScale(this.roteiro.rodape ? 1 : 1 + 0.05 * a);
 

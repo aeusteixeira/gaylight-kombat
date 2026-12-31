@@ -25,7 +25,7 @@ export interface Ator {
   cara?: 0 | 1 | 2 | 3; // assets/cenas/cha/<id>.png: 0 bebendo, 1 sem entender, 2 levando o soco, 3 ja viveu isso
   vida?: number; // assets/cenas/vidas/<id>.png: quem a adversaria ja foi, 0 a 7 na ordem das eras
   esmagada?: 0 | 1; // assets/cenas/esmagadas/<id>.png: 0 com dor, 1 pior ainda
-  recado?: { texto: string; cor: string; fundo?: string; meio?: true }; // letras numa caixinha; x marca o comeco dela, ou o meio
+  recado?: { texto: string; cor: string; fundo?: string; meio?: true; contorno?: string }; // letras numa caixinha; x marca o comeco dela, ou o meio
   chaves: Chave[]; // alto: altura em telas a distancia 1
   pe?: boolean; // x, y marcam os pes, e nao o meio
   repete?: number; // faixa: quantas copias para cada lado
@@ -37,7 +37,8 @@ export interface Ator {
   sacode?: number;
   vira?: boolean;
   tinta?: number;
-  anima?: { casas: number[]; ms: number }; // peca que se mexe: troca de casa a cada `ms`
+  anima?: { casas: number[]; ms: number; uma?: boolean }; // peca que se mexe: troca de casa a cada `ms`; uma: passa por todas uma vez so, durante `quando`
+  respira?: { quanto: number; ritmo: number }; // estica e encolhe de leve a partir do pe, para o desenho parado parecer vivo
   luz?: number; // em vez de desenho: clarao redondo desta cor, tremendo como fogo
   esfuma?: 'esquerda' | 'direita' | 'beiras'; // na tela, este lado vai se desmanchando ate ficar transparente (e o pe tambem, um pouco); beiras: so as bordas
 }
@@ -152,6 +153,7 @@ export interface Plano {
   ambiente?: string; // som sem fim (assets/sons/<nome>.mp3); segue pelos planos seguidos que pedem o mesmo
   borrao?: boolean; // entra com a camera virando depressa, em vez de corte seco
   luta?: number; // 0 a 1: quanto da luta parada aparece atras
+  escuro?: [entra: number, sai: number]; // passagem de cinema: vem do escuro em tantos ms, e volta para ele nos ultimos tantos
   veu?: { cor: number; alfa: DeAte }; // cor por cima de tudo. Sem branco e sem pisca-pisca.
   palpebras?: boolean; // a tela se abre do meio, como um olho
   sons?: { em: number; som: Som; nota?: number }[]; // em = ms desde o comeco do plano
@@ -160,6 +162,7 @@ export interface Plano {
   textoDela?: Record<string, string>; // no lugar de `texto`: um para cada adversaria, pelo id
   deNovo?: string; // no lugar de `texto` quando esta cena ja passou nesta luta
   textoEm?: { x?: number; y?: number; tam?: number }; // em fracao da tela; sem isto, embaixo no meio
+  falaAte?: number; // ms em que a legenda sai, para a cena seguir calada
   falaEm?: number; // ms ate o balao aparecer, para a fala nao entregar a piada antes
   nome?: { texto: string; cor: number }; // quem fala: o texto vai num balao, com esta plaquinha na esquerda
   lugar?: string; // plaquinha com o nome do lugar, no alto a direita
@@ -179,6 +182,7 @@ export interface Cena {
   faixa?: number; // altura das faixas pretas; sem isto, 84
   baixo?: boolean; // balao de fala fininho, de uma ou duas linhas: sobra mais tela para a cena
   rodape?: number; // faixa de baixo mais alta que a de cima, com o texto dentro dela
+  vinheta?: number; // 0 a 1: beiras da imagem mais escuras, como lente de cinema
   livre?: boolean; // fora da luta: PULAR desde a primeira vez, e o toque adianta para o proximo plano
   texto?: { cor: string; contorno: string };
   planos: Plano[];

@@ -8,8 +8,8 @@ export function iconeDaMana(cena: Scene, tipo: GolpeDeMana['icone'], raio: numbe
   // O cavalo robo com cara de tedio: a mesma cara que aparece na cena.
   const cavalo = tipo === 'cavalo' && peca(cena, 'pangare', 4);
   const sino = tipo === 'sino' && peca(cena, 'duelo', 4);
-  const casa = tipo === 'bar' ? peca(cena, 'vlugar', 22) : tipo === 'sol' && peca(cena, 'vlugar', 20);
-  if (casa) return cena.add.image(0, -raio * 0.24, ...casa).setScale((raio * 1.75) / 440).setRotation(tipo === 'bar' ? 0.45 : 0);
+  const casa = tipo === 'copinho' ? peca(cena, 'vcoisas', 7) : tipo === 'sol' && peca(cena, 'vlugar', 20);
+  if (casa) return cena.add.image(0, -raio * 0.24, ...casa).setScale((raio * 1.75) / 440).setRotation(tipo === 'copinho' ? 0.2 : 0);
   const desenho = tipo === 'nuvem' ? peca(cena, 'metrao', 6) : tipo === 'lua' && peca(cena, 'malva', 6);
   if (desenho) return cena.add.image(0, tipo === 'nuvem' ? -raio * 0.55 : -raio * 0.3, ...desenho).setScale((raio * (tipo === 'nuvem' ? 2 : 1.7)) / 440);
   if (sino) return cena.add.image(0, -raio * 0.14, ...sino).setScale((raio * 1.4) / 400);
@@ -33,7 +33,7 @@ export function iconeDaMana(cena: Scene, tipo: GolpeDeMana['icone'], raio: numbe
     bloco(0xb5622f, -4.2, -3.2, 8.4, 5.4); bloco(0xb5622f, -3.2, 2, 6.4, 1.2);
     bloco(0xd98a4e, -4.2, -1, 8.4, 0.9); bloco(0x3a1d10, -3.6, -3, 7.2, 1.4);
     for (const s of [-1.8, 1.4]) { bloco(0xfff6df, s, -5.6, 0.8, 1.2); bloco(0xfff6df, s + 0.8, -6.9, 0.8, 1.3); bloco(0xfff6df, s, -8, 0.8, 1.1); }
-  } else if (tipo === 'copo') {
+  } else if (tipo === 'copo' || tipo === 'copinho') {
     // Copo americano cheio, com colarinho.
     bloco(0x150a1e, -4, -7, 8, 10.6);
     bloco(0xffb627, -3.2, -4.4, 6.4, 7.2); bloco(0xffd97a, -2.4, -4.4, 1, 7.2); bloco(0xffd97a, 1.2, -4.4, 0.8, 7.2);

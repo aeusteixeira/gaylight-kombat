@@ -72,28 +72,32 @@ const SONS = {
     [6, 'one huge orchestral hit then lazy cowboy lounge ending', 'slow upright bass', 'brushed snare', 'low twangy guitar', 'warm and funny', 'final soft chord', 'instrumental'],
   ] },
   // Especiais da VELHA (src/config/cenas/especiais-da-velha.ts), no tempo das cenas.
-  'musica-rodando': { tipo: 'musica', s: 15, acerto: "atrim=start=0.2,asetpts=PTS-STARTPTS,alimiter=limit=0.9:level=false", partes: [
-    [3, 'lazy tipsy bar waltz', 'warm accordion', 'upright bass', 'brushed drums', 'slightly out of balance', 'low register', 'instrumental'],
-    [4.7, 'the same waltz swaying faster and faster like a ship in a storm', 'tuba', 'rolling snare', 'comic panic', 'instrumental'],
-    [4.3, 'big heavy circus brass falling down', 'huge low drum hits', 'loudest part', 'instrumental'],
-    [3.3, 'calms down to the lazy tipsy waltz', 'accordion and upright bass', 'one final low soft hit', 'instrumental'],
+  // Mudo em 6.25-7.5 (depois do gole) e em 25.6-27.8 (a ultima garrafa balancando).
+  'musica-rodando': { tipo: 'musica', s: 35.95, acerto: "atrim=start=0.2,asetpts=PTS-STARTPTS,volume=0:enable='between(t,6.25,7.5)+between(t,25.6,27.8)',alimiter=limit=0.9:level=false", partes: [
+    [7.7, 'calm lazy tipsy bar waltz', 'warm accordion in low register', 'upright bass', 'brushed drums', 'instrumental'],
+    [6.8, 'the same waltz getting drunk, stumbling and swaying, growing', 'tuba', 'clumsy low drum hits', 'comic', 'instrumental'],
+    [4.6, 'sweet slow romantic low accordion and cello, then a low creaking tension rising', 'instrumental'],
+    [6.5, 'one gigantic low drum hit, then comic chase with heavy low hits one after another', 'tuba', 'low brass', 'loudest part', 'instrumental'],
+    [4.45, 'one huge final low hit then a slow dizzy comic slide down', 'low strings', 'tuba', 'instrumental'],
+    [6.1, 'calm lazy tipsy bar waltz again', 'warm low accordion and upright bass', 'one final low soft chord', 'instrumental'],
   ] },
-  'musica-fogo': { tipo: 'musica', s: 21, acerto: "atrim=start=0.2,asetpts=PTS-STARTPTS,volume=0:enable='between(t,11.6,12.7)',alimiter=limit=0.9:level=false", partes: [
-    [3, 'lazy blues', 'slow upright bass', 'finger snaps', 'low muted guitar', 'cool and funny', 'instrumental'],
-    [5.6, 'epic adventurous climb', 'each bar bigger than the last', 'low brass and marching drums', 'instrumental'],
-    [3.6, 'sneaky night', 'low tiptoe bass', 'soft drums', 'instrumental'],
-    [5.6, 'full volume furious rock storm', 'pounding drums from the first beat', 'distorted electric guitar riff', 'low brass', '170 BPM', 'loudest part', 'instrumental'],
-    [3.4, 'lazy blues again', 'slow upright bass', 'finger snaps', 'warm final chord', 'instrumental'],
+  'musica-fogo': { tipo: 'musica', s: 38.9, acerto: "atrim=start=0.2,asetpts=PTS-STARTPTS,alimiter=limit=0.9:level=false", partes: [
+    [4.2, 'lazy cinematic blues', 'slow upright bass', 'finger snaps', 'low muted guitar', 'instrumental'],
+    [10.2, 'epic adventurous climb into space', 'each bar bigger than the last', 'low brass', 'marching drums', 'orchestral', 'instrumental'],
+    [9.2, 'sudden near silence', 'sneaky night', 'low tiptoe bass', 'soft brushed drums', 'long pauses', 'instrumental'],
+    [6.4, 'full volume furious rock storm', 'pounding drums from the first beat', 'distorted guitar riff', 'low brass', '170 BPM', 'loudest part', 'instrumental'],
+    [4.1, 'one gigantic final hit then slow comic falling low strings', 'instrumental'],
+    [5, 'lazy blues again', 'slow upright bass', 'finger snaps', 'warm final chord', 'instrumental'],
   ] },
-  'musica-partida': { tipo: 'musica', s: 40, acerto: "atrim=start=0.2,asetpts=PTS-STARTPTS,volume=0:enable='between(t,18.6,19.2)+between(t,23,23.8)',alimiter=limit=0.9:level=false", partes: [
-    [4.8, 'late night dark synth drone', 'slow heartbeat kick', 'low pulsing bass', 'tension', 'instrumental'],
-    [5, 'foggy haunted forest', 'low cellos', 'deep wind', 'distant slow piano in low register', 'horror movie suspense', 'instrumental'],
-    [3.5, 'monster growing', 'three rising low brass stabs', 'rumbling drums', 'instrumental'],
-    [3, 'terrifying fast chase', 'pounding drums like a racing heart', 'aggressive low strings', '170 BPM', 'loud', 'instrumental'],
-    [6.8, 'sneaky tiptoe horror comedy', 'pizzicato low strings', 'bassoon', 'long tense silence between notes', 'instrumental'],
-    [6.5, 'heavy monster party groove', 'huge drums', 'distorted bass', 'maracas', 'comic and brutal', 'loudest part', 'instrumental'],
-    [3.8, 'one gigantic orchestral explosion then falling low strings', 'instrumental'],
-    [6.6, 'dizzy funny hangover ending', 'slow tuba', 'soft bass', 'then low synth drone with slow heartbeat', 'instrumental'],
+  'musica-partida': { tipo: 'musica', s: 62.4, acerto: "atrim=start=0.2,asetpts=PTS-STARTPTS,alimiter=limit=0.9:level=false", partes: [
+    [9.4, 'late night dark synth drone', 'slow heartbeat kick', 'low pulsing bass', 'tension slowly growing', 'instrumental'],
+    [4.9, 'foggy haunted forest', 'low cellos', 'deep wind', 'distant slow low piano', 'horror movie suspense', 'instrumental'],
+    [7.9, 'monster growing', 'three rising low brass stabs', 'rumbling drums', 'ends huge and orchestral', 'instrumental'],
+    [8.8, 'terrifying fast chase', 'pounding drums like a racing heart', 'aggressive low strings', '170 BPM', 'loud', 'instrumental'],
+    [4.4, 'sudden near silence', 'one low held cello note', 'slow heartbeat', 'horror suspense', 'instrumental'],
+    [8, 'heavy monster party groove', 'huge drums', 'distorted bass', 'maracas', 'comic and brutal', 'loudest part', 'instrumental'],
+    [7.4, 'gigantic orchestral explosion', 'soaring low brass flying to the moon', 'one huge impact', 'then falling low strings', 'instrumental'],
+    [11.8, 'dizzy funny hangover ending', 'slow tuba', 'soft bass', 'then low synth drone with slow heartbeat', 'final low note', 'instrumental'],
   ] },
   // Especiais da PEPE: MALVADONA (voz sem palavra nenhuma, musica nossa) e DOIS METRAO.
   'musica-malvadona': { tipo: 'musica', s: 18, acerto: "atrim=start=0.2,asetpts=PTS-STARTPTS,volume='1.8+1.4*clip((t-8.6)/1.8,0,1)-1.2*clip((t-10.7)/0.1,0,1)+3*clip((t-12)/1.6,0,1)':eval=frame,alimiter=limit=0.9:level=false", partes: [

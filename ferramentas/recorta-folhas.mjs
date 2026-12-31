@@ -514,6 +514,11 @@ const carta = (arquivo, destino) => sharp(arquivo).resize(630, 840, { fit: 'cove
 const fundo = (arquivo, nome) => Promise.all([
   sharp(arquivo).resize(480, 270, { fit: 'cover' }).webp({ quality: 74, effort: 6 }).toFile(join(SAIDA, 'cenas', `miniaturas-${nome}.webp`)),
 ]);
+/** Faixa bem comprida (mata, chao, fumaca) guarda a altura: com 1440 de largura ela chegava achatada e borrada no jogo. */
+const comum = async (de, para) => {
+  const { width, height } = await sharp(de).metadata();
+  await sharp(de).resize({ width: width / height > 6 ? 4096 : 1440, withoutEnlargement: true }).webp({ quality: 76, effort: 6 }).toFile(para);
+};
 const CENAS = 'assets/cenas';
 if (!SO && guarda && existsSync(CENAS)) {
   const imagens = readdirSync(CENAS, { withFileTypes: true }).filter((e) => e.isDirectory())
@@ -524,7 +529,7 @@ if (!SO && guarda && existsSync(CENAS)) {
     rmSync(join(SAIDA, 'cenas'), { recursive: true, force: true });
     mkdirSync(join(SAIDA, 'cenas'));
   }
-  await Promise.all(imagens.map(([p, a]) => p === 'mapas' ? sharp(join(CENAS, p, a)).resize({ width: 1672, withoutEnlargement: true }).webp({ quality: 76, alphaQuality: 90, effort: 6 }).toFile(join(SAIDA, 'cenas', `mapas-${basename(a, extname(a))}.webp`)) : p === 'pecas' || p === 'poses' || p === 'caretas' ? folhaDePecas(join(CENAS, p, a), join(SAIDA, 'cenas', `${p}-${basename(a, extname(a))}`)) : SOLTOS[p] ? soltos(join(CENAS, p, a), join(SAIDA, 'cenas', `${p}-${basename(a, extname(a))}`), SOLTOS[p]) : p === 'fundos' ? fundo(join(CENAS, p, a), basename(a, extname(a))) : p === 'cartas' ? carta(join(CENAS, p, a), join(SAIDA, 'cenas', `cartas-${basename(a, extname(a))}.webp`)) : p === 'rostos' ? rosto(join(CENAS, p, a), join(SAIDA, 'cenas', `rostos-${basename(a, extname(a))}.webp`)) : sharp(join(CENAS, p, a)).resize({ width: 1440, withoutEnlargement: true }).webp({ quality: 76, effort: 6 }).toFile(join(SAIDA, 'cenas', `${p}-${basename(a, extname(a))}.webp`))));
+  await Promise.all(imagens.map(([p, a]) => p === 'mapas' ? sharp(join(CENAS, p, a)).resize({ width: 1672, withoutEnlargement: true }).webp({ quality: 76, alphaQuality: 90, effort: 6 }).toFile(join(SAIDA, 'cenas', `mapas-${basename(a, extname(a))}.webp`)) : p === 'pecas' || p === 'poses' || p === 'caretas' || p === 'porre' ? folhaDePecas(join(CENAS, p, a), join(SAIDA, 'cenas', `${p}-${basename(a, extname(a))}`)) : SOLTOS[p] ? soltos(join(CENAS, p, a), join(SAIDA, 'cenas', `${p}-${basename(a, extname(a))}`), SOLTOS[p]) : p === 'fundos' ? fundo(join(CENAS, p, a), basename(a, extname(a))) : p === 'cartas' ? carta(join(CENAS, p, a), join(SAIDA, 'cenas', `cartas-${basename(a, extname(a))}.webp`)) : p === 'rostos' ? rosto(join(CENAS, p, a), join(SAIDA, 'cenas', `rostos-${basename(a, extname(a))}.webp`)) : comum(join(CENAS, p, a), join(SAIDA, 'cenas', `${p}-${basename(a, extname(a))}.webp`))));
   console.log(imagens.length ? `cenas: ${imagens.length} imagem(ns)` : 'cenas: sem mudanca');
 }
 const grupos = new Map();
