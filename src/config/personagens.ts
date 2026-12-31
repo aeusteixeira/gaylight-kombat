@@ -35,7 +35,7 @@ interface EspecialBase {
   retorno: number;
   recarga: number; // espera ate poder usar de novo
   naoRepete?: boolean; // so volta depois de usar outro golpe
-  som: 'flash' | 'miau' | 'pisao' | 'sopro' | 'maraca' | 'raiz' | 'arremesso' | 'megafone' | 'cadeiras' | 'papel' | 'tiro' | 'trava' | 'corte' | 'solta' | 'bafo' | 'baforada';
+  som: 'flash' | 'miau' | 'pisao' | 'sopro' | 'maraca' | 'raiz' | 'arremesso' | 'megafone' | 'cadeiras' | 'papel' | 'tiro' | 'trava' | 'corte' | 'solta' | 'bafo' | 'baforada' | 'tacada';
   fala?: string | string[]; // o que ela grita ao soltar; com varias, sorteia
   icone?: [peca: 'abraco' | 'puxa', casa: number]; // desenho do botao, quando nao e o efeito
   canto?: string; // gravacao que entra junto: assets/sons/<canto>.mp3
@@ -48,8 +48,15 @@ export type Especial = EspecialBase & (
     bicho?: { gruda: number; arranha: number; grito: string[] };
     /** come: vida que ela recupera ao soltar. */
     come?: number;
+    /** leque: quantos saem, um atras do outro, cada um com um quadro do efeito. quica: vezes que volta da beirada. */
+    leque?: number; quica?: number;
+    /** laco: se pegar sem defesa, prende por estes quadros e arrasta a outra ate a frente de quem jogou. */
+    laco?: number;
     /** pula: vai quicando esta altura. sorteia: um destes a cada vez, com a fala dele, no lugar de efeito e fala. */
     pula?: number; sorteia?: { efeito: string; fala: string }[] }
+  /** parede: sobe na frente dele e fica `dura` quadros. Segura `aguenta` golpes da outra, e magia tambem; quem fez chuta,
+   *  e ela tomba em cima da outra com `golpe`. Pula por cima quem quiser. */
+  | { tipo: 'parede'; dura: number; aguenta: number; golpe: Golpe }
   /** abraco: o urso senta atras dela; quem bater leva `golpe` dele e a cura acaba. */
   | { tipo: 'cura'; cura: number; duracao: number; abraco?: { golpe: Golpe; eu: string; ela: string } }
   /** presa e escapou: o que a outra grita. resposta: o que ela diz com a outra presa.
@@ -70,11 +77,13 @@ export interface GolpeDeMana {
    *  controles trocados; esmagada pelo carimbo (ou pelo caminhao: amassa), tonta e cai; surda, respondendo HA? e cai;
    *  cai do ceu tostada, soltando fumaca; ou de pe e morta de cansaco, com os controles lentos (cansa). */
   depois: 'espirra' | 'viaja' | 'inverte' | 'carimba' | 'surda' | 'amassa' | 'torra' | 'cansa';
-  icone: 'olho' | 'xicara' | 'copo' | 'carimbo' | 'microfone' | 'lixeira' | 'trem' | 'ingresso' | 'conta' | 'carta' | 'bola' | 'balao' | 'cofre' | 'estrelas'; // desenho do botao
+  icone: 'olho' | 'xicara' | 'copo' | 'carimbo' | 'microfone' | 'lixeira' | 'trem' | 'ingresso' | 'conta' | 'carta' | 'bola' | 'balao' | 'cofre' | 'estrelas' | 'pincel' | 'espelho' | 'cavalo' | 'sino' | 'nuvem' | 'lua'; // desenho do botao
   som?: Som; // ao avancar; sem isto, maraca
   falas?: { ela: string; eu: string };
+  perdeu?: string; // cena com duelo: o que a outra diz quando ganha
   selo?: string; // carimba: o que fica escrito nela; sem isto, APROVADO
   errou: string[];
+  borra?: true; // a outra fica maquiada ate o fim do round: no retrato e soltando po
   cena: IdDaCena;
   preparo: number;
   ativo: number; // quadros avancando atras dela
@@ -145,22 +154,26 @@ export interface Personagem {
   forma?: Forma;
   /** Supremo que e so cena, no lugar da forma: a frota de taxis. Barra cheia, uma vez por luta. */
   frota?: GolpeDeMana;
+  /** Desenho do botao desse supremo. */
+  selo?: 'taxi' | 'bola8';
   /** Cena de finalizacao, quando a outra fica zonza sem vida. */
   fatality?: IdDaCena;
   /** O que ela deixa no lugar da outra depois da fatality (assets/cenas/objetos/<nome>-<adversaria>.png ou <nome>.png).
    *  Sem isto, o vaso. */
-  lembranca?: 'lixeira' | 'formada' | 'garrafa' | 'caixinha' | 'taxi' | 'buraco';
+  lembranca?: 'lixeira' | 'formada' | 'garrafa' | 'caixinha' | 'taxi' | 'buraco' | 'bola' | 'novelo';
   /** Fala isto ao entrar. Sem `chega`, desce flutuando. joga: ja esta la, de olho no videogame.
    *  cambaleia: vem de lado quase caindo. leque: ja esta la, escondida atras do leque.
    *  filma: vem gravando, bate a cabeca no alto da tela e pede desculpa. */
   entrada?: string;
   chega?: 'joga' | 'cambaleia' | 'leque' | 'filma';
+  /** O amor da vida dela: contra essa pessoa, a entrada e a vitoria sao outras. */
+  par?: { id: string; entrada: string; vitoria: string };
   /** Solta de vez em quando, quando leva ou acerta golpe forte: [ela, resposta da outra, ela de novo].
    *  PIIII toca a censura. bichinho: aparece tapando os olhos quando a frase acaba em reticencias. */
   tiradas?: { leva: [string, string?, string?][]; acerta: [string, string?, string?][]; bichinho?: string };
   /** O que fala quando ganha, e quem vem comemorar (assets/cenas/bichos/<nome>.png).
    *  show: volta montada (pose show), com holofote e chuva de glitter. */
-  vitoria?: { fala: string; bichos?: string; show?: boolean };
+  vitoria?: { fala: string; bichos?: string; show?: boolean; torre?: boolean }; // torre: sobe num andaime feito na hora
 }
 
 export const PERSONAGENS = {
@@ -363,6 +376,7 @@ export const PERSONAGENS = {
     fatality: 'a-palestra',
     lembranca: 'formada',
     entrada: 'PARA DE ME OLHAR. MENTIRA, CONTINUA.',
+    par: { id: 'soriri', entrada: 'ESPOSA! HOJE EU TE PEGO DE JEITO.', vitoria: 'EM CASA EU COMPENSO.' },
     chega: 'leque',
     vitoria: { fala: 'OBRIGADA, EU SEI.', show: true },
   },
@@ -475,13 +489,13 @@ export const PERSONAGENS = {
     ],
     mana: [
       {
-        nome: 'TROCA', cena: 'troca-justa', custo: 50, pose: 'conjura', quadros: [0, 1, 2], depois: 'viaja', icone: 'carta', som: 'papel',
-        falas: { ela: 'ISSO É UMA BATATA?!', eu: 'É RARA, JURO.' }, errou: ['SEM TROCA!', 'JÁ TENHO ESSA!'],
-        preparo: 14, ativo: 14, retorno: 26, alcance: 200, avanco: 16, dano: 18, rouba: 10,
+        nome: 'DOIS METRÃO', cena: 'dois-metrao', custo: 50, pose: 'conjura', quadros: [0, 1, 2], depois: 'amassa', icone: 'nuvem', som: 'vento',
+        falas: { ela: 'EU TAVA AQUI!', eu: 'DESCULPA. NÃO TE VI.' }, errou: ['BATI A CABEÇA.', 'NÃO TE VI AÍ EMBAIXO!'],
+        preparo: 14, ativo: 14, retorno: 26, alcance: 200, avanco: 16, dano: 26,
       },
       {
-        nome: 'MUSICAL', cena: 'musical-do-colegio', custo: 100, pose: 'danca', quadros: [0, 1, 2], depois: 'cansa', icone: 'bola', som: 'plateia',
-        falas: { ela: 'POR QUE EU SEI A COREOGRAFIA?!', eu: 'TODO MUNDO SABE.' }, errou: ['DESAFINOU!', 'PERDEU O PASSO!'],
+        nome: 'MALVADONA', cena: 'malvadona', custo: 100, pose: 'danca', quadros: [0, 1, 2], depois: 'amassa', icone: 'lua', som: 'plateia',
+        falas: { ela: 'EU NEM TINHA FALA!', eu: 'MAS VOCÊ ARRASOU DE ÁRVORE.' }, errou: ['DESAFINOU!', 'PERDEU A DEIXA!'],
         preparo: 14, ativo: 14, retorno: 26, alcance: 200, avanco: 16, dano: 34,
       },
     ],
@@ -490,9 +504,10 @@ export const PERSONAGENS = {
       clarao: { dano: 12, preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, empurrao: 26, pausa: 10, travado: 44 },
       falas: { ela: 'ISSO É UM GATO?!', eu: 'É A NIQUI MIAU. RESPEITA A DIVA.' }, fim: 'FOI COMER E DORMIR.',
     },
-    fatality: 'na-embalagem',
-    lembranca: 'caixinha',
+    fatality: 'novelo-mortal',
+    lembranca: 'novelo',
     entrada: 'TÔ GRAVANDO. AGE NATURAL.',
+    par: { id: 'augusto', entrada: 'VEM, AMOR. SÓ NA BASE.', vitoria: 'TE AMO. PRINTEI.' },
     chega: 'filma',
     vitoria: { fala: 'PRINTEI.' },
   },
@@ -556,6 +571,74 @@ export const PERSONAGENS = {
     fatality: 'corrida-sem-volta',
     lembranca: 'taxi',
     entrada: 'OI, GENTE! DESCULPA A DEMORA.',
+    par: { id: 'papareli', entrada: 'AMOR, VOCÊ TROUXE O CASACO?', vitoria: 'AMOR, O JANTAR É ÀS OITO!' },
     vitoria: { fala: 'DEIXA QUE MEU PAI PAGA.' },
+  },
+  augusto: {
+    id: 'augusto',
+    nome: 'AUGUSTO',
+    altura: 345,
+    largura: 122,
+    vida: 100,
+    velocidade: 5.9,
+    flutua: 0,
+    balanco: 0.02,
+    material: 'glitter',
+    cor: 0x3fc4b4,
+    tiradas: {
+      leva: [['CUIDADO COM A PALETA!'], ['ESSE ÓCULOS É CARO!', 'TIRA!', 'AÍ EU NÃO VEJO.'], ['ANOTADO. VOU ERRAR O SEU DELINEADO.'], ['EM MAUÁ ISSO É BOM DIA.']],
+      acerta: [['CORRIGI O CONTORNO.'], ['ERA SÓ ESFUMAR.', 'ESFUMAR O QUÊ?!', 'VOCÊ.'], ['PASSA GELO E DEPOIS PRIMER.'], ['TÁ COM OLHEIRA, HEIN?', 'FOI VOCÊ!', 'DE NADA.']],
+    },
+    nariz: { x: 48, y: 262 },
+    silhueta: {},
+    soco: { dano: 6, preparo: 4, ativo: 3, retorno: 11, alcance: 225, avanco: 12, empurrao: 11, pausa: 5, travado: 18 },
+    socoFinal: { dano: 11, preparo: 8, retorno: 24, avanco: 16, empurrao: 27, pausa: 10, travado: 24 },
+    chute: { dano: 11, preparo: 11, ativo: 4, retorno: 22, alcance: 300, avanco: 8, empurrao: 24, pausa: 8, travado: 25 }, // o taco: mais longe e mais lento
+    rasteira: { dano: 8, preparo: 13, ativo: 5, retorno: 30, alcance: 285, avanco: 7, empurrao: 12, pausa: 7, travado: 24, derruba: true },
+    falaDaRasteira: 'OLHA O TACO!',
+    especiais: [
+      {
+        nome: 'PÓ', tipo: 'projetil', efeito: 'po', pose: 'especial', impacto: 2, som: 'sopro', fala: ['SELA ESSA CARA!', 'FECHA A BOCA!', 'PÓ TRANSLÚCIDO!'],
+        preparo: 20, retorno: 18, recarga: 340, velocidade: 14, dura: 15, altura: 235, tamanho: 0.95,
+        golpe: { dano: 6, preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, empurrao: 8, pausa: 7, travado: 24, cega: 110 },
+      },
+      {
+        // O laco de selecao: pegou, arrasta a outra ate a frente dele, pronta para o combo.
+        nome: 'LAÇO', tipo: 'projetil', efeito: 'laco', pose: 'marmita', impacto: 1, som: 'arremesso', fala: ['SELECIONEI.', 'VEM CÁ, CAMADA.', 'ARRASTA E SOLTA.'],
+        preparo: 24, retorno: 24, recarga: 300, velocidade: 23, dura: 32, altura: 190, tamanho: 1.05, laco: 46,
+        golpe: { dano: 5, preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, empurrao: 0, pausa: 7, travado: 22 },
+      },
+      {
+        // Defesa que vira ataque: segura dois golpes da outra, e qualquer batida dele derruba a parede em cima dela.
+        nome: 'CONSTRÓI', tipo: 'parede', efeito: 'parede', pose: 'cartao', impacto: 1, som: 'trava', fala: ['LEVANTEI UM PUXADINHO.', 'OBRA PRONTA.', 'NÃO PRECISOU DE ALVARÁ.'],
+        preparo: 16, retorno: 16, recarga: 420, dura: 300, aguenta: 2,
+        golpe: { dano: 14, preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, empurrao: 14, pausa: 11, travado: 27, derruba: true },
+      },
+    ],
+    mana: [
+      {
+        // Jogado: no JA!, quem apertar primeiro ganha. Perdeu, metade do dano volta para ele.
+        nome: 'DUELO', cena: 'duelo', custo: 50, pose: 'ofendida', quadros: [0, 0, 1], depois: 'amassa', icone: 'sino', som: 'vento',
+        falas: { ela: 'BLÉÉÉIM...', eu: 'JÁ COMEÇOU?' }, perdeu: 'DORMIU NO PONTO!', errou: ['VOLTOU A DORMIR.', 'ERROU A RUA.'],
+        preparo: 14, ativo: 14, retorno: 26, alcance: 180, avanco: 17, dano: 26,
+      },
+      {
+        nome: 'PANGARÉ 2.0', cena: 'pangare', custo: 100, pose: 'danca', quadros: [0, 1, 1], depois: 'amassa', icone: 'cavalo', som: 'flash',
+        falas: { ela: 'ESSE CAVALO MORDE?', eu: 'SÓ ATUALIZA.' }, errou: ['ACABOU A TINTA.', 'SAIU UM CACHORRO.'],
+        preparo: 14, ativo: 14, retorno: 26, alcance: 180, avanco: 17, dano: 34,
+      },
+    ],
+    frota: {
+      nome: 'A LENDA DE MAUÁ', cena: 'lenda-de-maua', custo: 100, pose: 'conjura', quadros: [0, 0, 0], depois: 'torra', icone: 'cofre',
+      falas: { ela: 'EU AINDA TÔ GIRANDO!', eu: 'ISSO FOI DEVAGAR.' }, errou: [],
+      preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, dano: 44,
+    },
+    selo: 'bola8',
+    fatality: 'bola-oito',
+    lembranca: 'bola',
+    entrada: 'ALGUÉM VIU A PEPE?',
+    chega: 'joga',
+    par: { id: 'pepe', entrada: 'VAI DEVAGAR, AMOR.', vitoria: 'BORROU, AMOR. DEIXA QUE EU RETOCO.' },
+    vitoria: { fala: 'A VISTA DAQUI É BOA.', torre: true },
   },
 } satisfies Record<string, Personagem>;

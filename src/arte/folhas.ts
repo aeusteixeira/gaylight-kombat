@@ -3,7 +3,7 @@ import type { Personagem } from '../config/personagens';
 import { COISAS } from '../config/thaluxo';
 import { criaSilhueta } from './silhueta';
 
-export type Pose = 'selfie' | 'furia' | 'muque' | 'bronze' | 'encanto' | 'parada' | 'andar' | 'soco' | 'chute' | 'especial' | 'defesa' | 'apanha' | 'caida' | 'vitoria' | 'conjura' | 'abalada' | 'entrada' | 'navalha' | 'show' | 'bafo' | 'cartao' | 'marmita' | 'ofendida' | 'pisao' | 'gata' | 'danca' | 'socao' | 'rasteira';
+export type Pose = 'selfie' | 'furia' | 'muque' | 'bronze' | 'encanto' | 'parada' | 'andar' | 'soco' | 'chute' | 'especial' | 'defesa' | 'apanha' | 'caida' | 'vitoria' | 'conjura' | 'abalada' | 'entrada' | 'navalha' | 'show' | 'bafo' | 'cartao' | 'marmita' | 'ofendida' | 'pisao' | 'gata' | 'danca' | 'socao' | 'rasteira' | 'taco' | 'sopra';
 /** Folhas do corpo transformado: g = Velha genio, s = Matilda serafim (gparada.png, ssoco.png...). */
 export type PoseDaForma = `${'g' | 's'}${'parada' | 'soco' | 'chute' | 'defesa' | 'apanha' | 'magia'}`;
 export type Camada = 'corpo' | 'efeito' | 'detalhe';
@@ -60,7 +60,7 @@ export function imagemDoEfeito(cena: Scene, id: string, nome: string): [string, 
 }
 
 /** Uma casa de uma folha solta de assets/cenas/pecas, contando do 0. Nulo se a folha nao carregou. */
-const CASAS = { abraco: [5, 1], puxa: [4, 2] } as const;
+const CASAS = { abraco: [5, 1], puxa: [4, 2], pangare: [4, 2], duelo: [4, 4], metrao: [4, 3], malva: [4, 4] } as const;
 export function peca(cena: Scene, nome: keyof typeof CASAS, casa: number): [string, string] | null {
   const chave = `cena-pecas-${nome}`;
   if (!cena.textures.exists(chave)) return null;

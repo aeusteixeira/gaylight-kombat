@@ -2,17 +2,18 @@
 // Quem joga diz a propria parte; as outras cinco falam da torcida (`de`).
 import { type Capitulo, type Id, type Linha, ela, eu, voz } from './roteiro';
 
-const PREMIO: Record<Id, string> = {
+type DoRitual = Exclude<Id, 'augusto'>; // ele chegou depois: so aparece no final quando e quem joga
+const PREMIO: Record<DoRitual, string> = {
   matilda: 'ELE ME PROMETEU DEZ LITROS.', velha: 'PRA MIM, BAR LIBERADO.', papareli: 'PRA MIM, UM TEATRO LOTADO.',
   leo: 'PRA MIM, UM AR-CONDICIONADO.', pepe: 'PRA MIM, UMA CARTA RARA.', soriri: 'PRA MIM, DESCULPAS POR ESCRITO.',
 };
 const POR_VOCE: Record<Id, string> = {
   matilda: 'POR VOCÊ? EU VIM PELOS DEZ LITROS.', velha: 'POR VOCÊ? EU VIM PELO BAR.', papareli: 'POR VOCÊ? EU VIM PELO APLAUSO.',
-  leo: 'POR VOCÊ? EU VIM PELO VENTINHO, LIXO.', pepe: 'POR VOCÊ? EU VIM PELA CARTA.', soriri: 'POR VOCÊ? EU VIM POR EDUCAÇÃO.',
+  leo: 'POR VOCÊ? EU VIM PELO VENTINHO, LIXO.', pepe: 'POR VOCÊ? EU VIM PELA CARTA.', soriri: 'POR VOCÊ? EU VIM POR EDUCAÇÃO.', augusto: 'POR VOCÊ? EU VIM BUSCAR A PEPE.',
 };
 const COBRA: Record<Id, string> = {
   matilda: 'E OS MEUS DEZ LITROS?', velha: 'E O MEU BAR LIBERADO?', papareli: 'E O MEU TEATRO LOTADO?',
-  leo: 'E O MEU AR-CONDICIONADO, CARALHO?', pepe: 'E A MINHA CARTA?', soriri: 'E AS MINHAS DESCULPAS?',
+  leo: 'E O MEU AR-CONDICIONADO, CARALHO?', pepe: 'E A MINHA CARTA?', soriri: 'E AS MINHAS DESCULPAS?', augusto: 'E O MEU TACO DE OURO?',
 };
 
 export function ultimoCapitulo(id: Id): Capitulo {
@@ -23,7 +24,8 @@ export function ultimoCapitulo(id: Id): Capitulo {
     antes: [
       voz('VOCÊ VENCEU TODAS! AGORA... TCHAU!', 'tchau'),
       { ...eu('TCHAU, NADA. CADÊ O CHÁ?'), cara: 'careta' },
-      ...(Object.keys(PREMIO) as Id[]).map((q): Linha => ({ ...diz(q, PREMIO[q]), mostra: 'sonho' })),
+      ...(Object.keys(PREMIO) as DoRitual[]).map((q): Linha => ({ ...diz(q, PREMIO[q]), mostra: 'sonho' })),
+      ...(id === 'augusto' ? [eu('PRA MIM, UM TACO DE OURO. E A PEPE.')] : []),
       { ...diz('leo', 'PERAÍ. ELE PROMETEU COISA PRA TODO MUNDO?', true), mostra: 'espanto' },
       voz('CALMA, MENINAS! ...QUER DIZER, MORTAIS.', 'calma'),
       { ...diz('velha', 'ESSA CORTINA TÁ DE TÊNIS BRANCO.'), de: 'velha', mostra: 'tenis' },

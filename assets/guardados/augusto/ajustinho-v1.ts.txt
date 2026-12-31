@@ -1,0 +1,111 @@
+import type { Ator, Cena, Chave, Plano } from './tipos';
+
+/** SÓ UM AJUSTINHO, do Augusto: a luta vira um arquivo aberto, a cliente pede, a outra paga, e no fim ele posta a foto de verdade daquela luta. */
+
+/** Casas de pecas/tecno.png: 7 ele na cadeira, 8 laco, 9 setinha, 10 logo, 11 arquivo, 12 celular, 13 estouro de pixel, 14 maozinha, 15 painel. */
+const T = (n: number, chaves: Chave[], mais: Partial<Ator> = {}): Ator => ({ peca: ['tecno', n], chaves, ...mais });
+/** O programa aberto. No meio dele fica a prancheta quadriculada, de x -0.5 a 0.5. */
+const ARQUIVO: Ator = { imagem: 'augusto/arquivo', cobre: true, chaves: [{ em: 0, z: 2, alto: 2.3 }] };
+const letras = (texto: string, x: number, y: number, alto: number, mais: Partial<Ator> = {}, fundo = '#2a2340'): Ator => ({ recado: { texto, cor: '#ffffff', fundo, meio: true }, chaves: [{ em: 0, x, y, z: 1, alto }], ...mais });
+const CLIENTE = { texto: 'CLIENTE', cor: 0xd8407a };
+const AUGUSTO = { texto: 'AUGUSTO', cor: 0x1f8c80 };
+/** A foto que a luta tirou na hora da pancada (Luta.fotografa). */
+const foto = (chaves: Chave[], mais: Partial<Ator> = {}): Ator => ({ imagem: 'luta/foto', chaves, ...mais });
+const errada = (n: number, chaves: Chave[], mais: Partial<Ator> = {}): Ator => ({ peca: ['erradas/{ela}', n], chaves, ...mais });
+const ela = (chaves: Chave[], mais: Partial<Ator> = {}): Ator => ({ pose: 'apanha', chaves, ...mais });
+const mundo = (camera: Chave[], atores: Ator[], mais: Partial<NonNullable<Plano['camadas'][number]['mundo']>> = {}): Plano['camadas'] => [{ tipo: 'mundo', mundo: { mao: 0.006, camera, atores, ...mais } }];
+
+/** Os nomes que todo arquivo acaba tendo. */
+const FINAIS: [string, number, number, number][] = [['FINAL', -0.3, 0.16, -0.08], ['FINAL_2', 0.3, 0.1, 0.1], ['FINAL_AGORA_VAI', -0.14, 0.02, -0.05], ['FINAL_ESSE_MESMO', 0.14, -0.1, 0.07], ['FINAL_JURO', -0.02, -0.22, -0.04]];
+/** Quem briga com quem: para onde cada copia sai da nuvem, e quando. */
+const BRIGA: [number, number, number, number][] = [[0, -0.62, -0.16, 0.1], [1, 0.62, -0.12, 0.26], [2, -0.5, 0.2, 0.42], [3, 0.54, 0.18, 0.58], [0, 0.1, -0.36, 0.72]];
+const CURTIDAS: [string, number, number][] = [['1 CURTIDA', 0.16, 0.36], ['690 CURTIDAS', 0.36, 0.52], ['69 MIL', 0.52, 0.66], ['6,9 MILHÕES', 0.66, 1]];
+
+export const AJUSTINHO: Cena = {
+  id: 'ajustinho', faixa: 44, baixo: true, texto: { cor: '#e8fbff', contorno: '#14243c' },
+  planos: [
+    {
+      // A luta congelada encolhe e cabe dentro do programa.
+      dura: 1700, calaMusica: true, sons: [{ em: 0, som: 'flash' }, { em: 620, som: 'trava' }],
+      camadas: mundo([{ em: 0, z: 0 }, { em: 1, z: 0.05 }], [ARQUIVO,
+        foto([{ em: 0, z: 1, alto: 1.05 }, { em: 0.14 }, { em: 0.42, x: -0.02, y: -0.04, alto: 0.44, curva: 'bate' }]),
+        T(9, [{ em: 0, x: 0.9, y: 0.7, z: 0.95, alto: 0.16 }, { em: 0.42 }, { em: 0.62, x: 0.34, y: 0.16, curva: 'bate' }, { em: 0.7, alto: 0.13 }, { em: 0.76, alto: 0.16 }]),
+        { peca: ['caretas/augusto', 1], chaves: [{ em: 0, x: -1.4, y: 0.16, z: 0.98, alto: 0.66 }, { em: 0.5 }, { em: 0.68, x: -0.62, curva: 'bate' }] }]),
+      nome: AUGUSTO, texto: 'PRONTO. TÁ PERFEITO. ENVIEI.', textoEm: { tam: 25 },
+    },
+    {
+      // O celular apita. Ele ja sabe.
+      dura: 1900, sons: [{ em: 260, som: 'plim' }, { em: 1200, som: 'desgosto' }],
+      camadas: mundo([{ em: 0, x: 0.1, z: 0 }, { em: 1, x: -0.06, z: 0.1 }], [ARQUIVO,
+        ela([{ em: 0, x: 0, y: 0.36, z: 1.5, alto: 0.9 }], { pe: true, quadro: 0, sacode: 0.002 }),
+        T(7, [{ em: 0, x: -0.6, y: 0.1, z: 1, alto: 0.66 }], { balanca: { quanto: 0.006, ritmo: 0.004 } }),
+        T(12, [{ em: 0, x: 0.52, y: 1.2, z: 0.95, alto: 0.78 }, { em: 0.12 }, { em: 0.28, y: 0.06, curva: 'bate' }], { balanca: { quanto: 0.006, ritmo: 0.03 } }),
+        { recado: { texto: 'AMEI!!!', cor: '#ffffff', fundo: '#d8407a', meio: true }, quando: [0.3, 1], chaves: [{ em: 0.3, x: 0.52, y: -0.12, z: 0.94, alto: 0.02 }, { em: 0.38, alto: 0.06, curva: 'bate' }] },
+        { recado: { texto: 'MAS...', cor: '#ffffff', fundo: '#d8407a', meio: true }, quando: [0.56, 1], chaves: [{ em: 0.56, x: 0.52, y: 0, z: 0.94, alto: 0.02 }, { em: 0.64, alto: 0.06, curva: 'bate' }] }]),
+      nome: CLIENTE, texto: 'AMEI! SÓ UM AJUSTINHO.', textoEm: { tam: 27 },
+    },
+    {
+      // A setinha traz a logo, e a logo e pesada.
+      dura: 1650, borrao: true, tremor: [2, 16], congela: { em: 800, dura: 150 }, sons: [{ em: 100, som: 'vento' }, { em: 800, som: 'pancada' }, { em: 840, som: 'grave' }],
+      camadas: mundo([{ em: 0, y: -0.1, z: 0 }, { em: 0.48, y: 0.06, z: 0.04 }, { em: 1, z: 0.16 }], [ARQUIVO,
+        ela([{ em: 0, y: 0.3, z: 1.2, alto: 0.74 }], { pe: true, quadro: 0, quando: [0, 0.5], sacode: 0.005 }), { esmagada: 0, quando: [0.5, 1], sacode: 0.003, chaves: [{ em: 0.5, y: 0.23, z: 1.2, alto: 0.36 }] },
+        T(10, [{ em: 0, x: 0.3, y: -0.9, z: 1.1, alto: 0.3 }, { em: 0.28, x: 0, y: -0.5, alto: 0.6 }, { em: 0.36, y: -0.54 }, { em: 0.5, y: -0.1, alto: 0.66, curva: 'acelera' }, { em: 0.6, y: -0.15, giro: 0.05, curva: 'bate' }, { em: 0.72, y: -0.12, giro: 0 }]),
+        T(9, [{ em: 0, x: 0.42, y: -0.8, z: 1, alto: 0.17 }, { em: 0.28, x: 0.24, y: -0.3 }, { em: 0.5, x: 0.5, y: -0.1 }, { em: 1, x: 0.62, y: -0.16 }])]),
+      nome: CLIENTE, texto: 'AUMENTA A LOGO?', textoEm: { tam: 30 },
+    },
+    {
+      // Mais vivo: as cores se separam e ela solta fumaca. As cores andam devagar, sem piscar.
+      dura: 1600, tremor: [1, 9], sons: [{ em: 120, som: 'trava' }, { em: 700, som: 'grave' }, { em: 1080, som: 'pancada' }],
+      camadas: mundo([{ em: 0, x: -0.12, z: 0.05, giro: -0.03 }, { em: 1, x: 0.08, z: 0.22, giro: 0.03 }], [ARQUIVO,
+        { luz: 0xff4ad0, chaves: [{ em: 0, y: 0, z: 1.4, alto: 0.4 }, { em: 1, alto: 1.9 }] },
+        ...([[0x20f0ff, -1, 0.04], [0xff30c0, 1, -0.02], [0xfff02a, 0, -0.07]] as const).map(([tinta, l, sobe]): Ator => ela([{ em: 0, y: 0.38, z: 1.21, alto: 0.78, alfa: 0 }, { em: 0.3, x: l * 0.05, alfa: 0.75 }, { em: 0.66, x: l * 0.16, y: 0.38 + sobe }, { em: 1, x: l * 0.26 }], { pe: true, quadro: 1, tinta, sacode: 0.003 })),
+        ela([{ em: 0, y: 0.38, z: 1.2, alto: 0.78 }, { em: 0.66 }, { em: 0.74, alto: 0.84, curva: 'bate' }], { pe: true, quadro: 1, sacode: 0.008 }),
+        T(13, [{ em: 0.64, y: 0, z: 1.1, alto: 0.2 }, { em: 0.82, alto: 1.2, curva: 'bate' }, { em: 1, alto: 1.35, alfa: 0 }], { quando: [0.64, 1] })]),
+      nome: CLIENTE, texto: 'DEIXA MAIS VIVO!', textoEm: { tam: 30 },
+    },
+    {
+      // Quatro opcoes, nenhuma certa.
+      dura: 2000, borrao: true, sons: [0, 1, 2, 3].map((i) => ({ em: 240 + i * 240, som: 'puf' as const })),
+      camadas: mundo([{ em: 0, z: -0.06 }, { em: 1, z: 0.12 }], [ARQUIVO,
+        ...[0, 1, 2, 3].flatMap((n): Ator[] => { const x = -0.57 + n * 0.38; const em = 0.1 + n * 0.12; return [
+          T(15, [{ em, x, y: -0.04, z: 1.1, alto: 0.1, giro: 0 }, { em: em + 0.08, alto: 0.44, curva: 'bate' }], { quando: [em, 1] }),
+          errada(n, [{ em, x, y: -0.06, z: 1.05, alto: 0.1 }, { em: em + 0.1, alto: 0.54, curva: 'bate' }], { quando: [em, 1], balanca: { quanto: 0.008, ritmo: 0.006 + n * 0.001, giro: 0.03 } }),
+          letras(`OPÇÃO ${n + 1}`, x * 0.93, 0.22, 0.045, { quando: [em + 0.05, 1] })]; }),
+        T(9, [{ em: 0.55, x: 0.9, y: 0.6, z: 0.9, alto: 0.15 }, { em: 0.72, x: -0.4, y: 0.1 }, { em: 0.86, x: 0.5, y: 0.02 }, { em: 1, x: 0.1, y: 0.14 }], { quando: [0.55, 1] })]),
+      nome: CLIENTE, texto: 'FAZ COM IA, É RAPIDINHO.', textoEm: { tam: 27 },
+    },
+    {
+      // Todas para dentro da mesma nuvem de pancada.
+      dura: 1900, tremor: [5, 13], borrao: true, sons: [...[60, 330, 610, 900, 1180].map((em, i) => ({ em, som: (i % 2 ? 'pancada' : 'soco') as 'pancada' | 'soco' }))],
+      camadas: mundo([{ em: 0, x: -0.1, z: 0.16, giro: -0.04 }, { em: 0.5, x: 0.1, giro: 0.04 }, { em: 1, x: 0, z: 0, giro: 0 }], [ARQUIVO,
+        ...BRIGA.map(([n, x, y, em], i): Ator => errada(n, [{ em, x: x * 0.2, y: y * 0.2, z: 1.2, alto: 0.4 }, { em: em + 0.12, x, y, alto: 0.6, giro: i % 2 ? 1.2 : -1.2, curva: 'bate' }, { em: em + 0.26, x: x * 0.1, y: 0, giro: 0, alto: 0.4 }], { quando: [em, em + 0.26] })),
+        ...([[-0.2, 0.06, 0.8, 0.02], [0.22, 0.02, 0.76, -0.02], [0, -0.1, 0.86, 0.03]] as const).map(([x, y, alto, g], i): Ator => ({ peca: ['nuvem', 4], sacode: 0.02, balanca: { quanto: 0.03, ritmo: 0.02 + i * 0.004, giro: g * 4 }, chaves: [{ em: 0, x, y, z: 1.1, alto: 0.2 }, { em: 0.1, alto, curva: 'bate' }] })),
+        ela([{ em: 0, x: 0, y: 0.26, z: 1.08, alto: 0.6 }, { em: 1, giro: 0.3 }], { quadro: 1, sacode: 0.02, balanca: { quanto: 0.05, ritmo: 0.03, giro: 0.3 } }),
+        T(13, [{ em: 0.3, x: -0.3, y: -0.2, z: 1.05, alto: 0.1 }, { em: 0.44, alto: 0.6, curva: 'bate' }, { em: 0.52, alfa: 0 }], { quando: [0.3, 0.52] }), T(13, [{ em: 0.62, x: 0.34, y: 0.1, z: 1.05, alto: 0.1 }, { em: 0.76, alto: 0.6, curva: 'bate' }, { em: 0.86, alfa: 0 }], { quando: [0.62, 0.86] }),
+        { peca: ['caretas/augusto', 1], chaves: [{ em: 0, x: -1.4, y: 0.18, z: 0.98, alto: 0.6 }, { em: 0.35 }, { em: 0.5, x: -0.66, curva: 'bate' }] }]),
+      nome: AUGUSTO, texto: 'FICOU ÓTIMO. NENHUMA PRESTA.', textoEm: { tam: 25 },
+    },
+    {
+      // FINAL, FINAL_2, FINAL_AGORA_VAI... cada versao e mais uma em cima dela.
+      dura: 2000, tremor: [3, 12], sons: FINAIS.map((_, i) => ({ em: 220 + i * 260, som: (i === 4 ? 'pancada' : 'papel') as 'pancada' | 'papel' })),
+      camadas: mundo([{ em: 0, y: 0.16, z: 0.16 }, { em: 0.7, y: 0, z: 0 }, { em: 1, z: 0.05 }], [ARQUIVO, { esmagada: 1, sacode: 0.003, chaves: [{ em: 0, y: 0.25, z: 1.15, alto: 0.34 }] },
+        ...FINAIS.flatMap(([texto, x, y, giro], i): Ator[] => { const em = 0.02 + i * 0.13; const cai = (alto: number, z: number, dy: number): Chave[] => [{ em, x, y: -1.1, z, alto, giro: giro * 3 }, { em: em + 0.09, y: y + dy, giro, curva: 'acelera' }]; return [
+          T(11, cai(0.36, 1.1 - i * 0.02, -0.02), { quando: [em, 1] }),
+          { recado: { texto, cor: '#ffffff', fundo: i === 4 ? '#d81e3c' : '#2a5ad0', meio: true }, quando: [em, 1], chaves: cai(0.07, 1.09 - i * 0.02, 0.06) }]; })]),
+      nome: CLIENTE, texto: 'SABE QUE EU PREFERI A PRIMEIRA?', textoEm: { tam: 25 },
+    },
+    {
+      // E ele posta a foto real da luta. Cada mil curtidas, uma pancada.
+      dura: 2900, borrao: true, fundo: 0x1a1030, tremor: [0, 14], congela: { em: 1920, dura: 160 },
+      sons: [{ em: 120, som: 'flash' }, { em: 470, som: 'soco' }, { em: 1040, som: 'soco' }, { em: 1510, som: 'pancada' }, { em: 1920, som: 'explode' }, { em: 1980, som: 'plateia' }],
+      camadas: mundo([{ em: 0, z: 0.3 }, { em: 0.16, z: 0, curva: 'bate' }, { em: 0.36, z: 0.04 }, { em: 0.52, z: 0.09 }, { em: 0.66, z: 0.16 }, { em: 1, z: 0.1 }], [{ imagem: 'augusto/arquivo', cobre: true, tinta: 0x55486e, chaves: [{ em: 0, z: 2, alto: 2.3 }] },
+        { luz: 0xff5aa8, chaves: [{ em: 0, z: 1.5, alto: 1 }, { em: 1, alto: 2.6 }] },
+        letras('  ', 0, 0, 0, { chaves: [{ em: 0, x: 0, y: -0.02, z: 1.12, alto: 0.8, giro: -0.03 }], recado: { texto: '  ', cor: '#ffffff', fundo: '#fff6ea', meio: true } }),
+        foto([{ em: 0, y: -0.06, z: 1.1, alto: 0.56, giro: -0.03 }, { em: 0.16 }, { em: 0.18, alto: 0.6, curva: 'bate' }, { em: 0.3, alto: 0.56 }, { em: 0.36 }, { em: 0.38, alto: 0.61, curva: 'bate' }, { em: 0.48, alto: 0.56 }, { em: 0.52 }, { em: 0.54, alto: 0.63, curva: 'bate' }, { em: 0.62, alto: 0.56 }, { em: 0.66 }, { em: 0.69, alto: 0.62, curva: 'bate' }]),
+        ...CURTIDAS.map(([texto, de, ate], i): Ator => ({ recado: { texto, cor: '#ffffff', fundo: '#d81e5c', meio: true }, quando: [de, ate], chaves: [{ em: de, x: 0, y: 0.3, z: 1, alto: 0.03 }, { em: de + 0.05, alto: 0.08 + i * 0.012, curva: 'bate' }] })),
+        ...Array.from({ length: 12 }, (_, i): Ator => { const em = 0.18 + i * 0.06; const l = i % 2 ? 1 : -1; return { peca: ['cinema', 11], quando: [em, Math.min(1, em + 0.34)], balanca: { quanto: 0.02, ritmo: 0.008 }, chaves: [{ em, x: l * (0.5 + (i % 4) * 0.1), y: 0.5, z: 0.95, alto: 0.08 }, { em: em + 0.34, y: -0.55, alto: 0.16 + (i % 3) * 0.04, curva: 'reta' }] }; }),
+        T(14, [{ em: 0, x: 0.5, y: 0.9, z: 0.9, alto: 0.3 }, { em: 0.13, x: 0.3, y: 0.34, curva: 'bate' }, { em: 0.16, y: 0.29 }, { em: 0.2, y: 0.36 }, { em: 0.34, x: 0.5, y: 0.9 }], { quando: [0, 0.34] })]),
+      titulo: 'VIRALIZOU',
+    },
+  ],
+};

@@ -133,6 +133,7 @@ export class Palco3d {
     const { width: w, height: h } = this.cena.scale;
     if (this.mundo.ritmo) a = noRitmo(this.mundo.ritmo, a);
     const cam = em(this.mundo.camera, a, CAMERA);
+    const eixo = cam.x; // antes de tremer
     // Mao de quem filma: um balanco que quase nao se percebe.
     const solta = this.mundo.mao ?? 0.006;
     cam.x += Math.sin(t * 0.0011) * solta + (parado ? 0 : (Math.random() - 0.5) * treme);
@@ -158,6 +159,8 @@ export class Palco3d {
         e.y += (Math.random() - 0.5) * ator.sacode;
       }
       const passo = larga ? (e.alto * larga) * 0.996 : 0;
+      if (ator.junto) e.x += eixo;
+      if (ator.semFim && passo) e.x += Math.round((cam.x - e.x) / (2 * passo)) * 2 * passo; // de dois em dois: a copia do lado e espelhada
       const p = projeta(e.x + passo * copia, e.y, e.z);
       // Quem chega na lente some aos poucos, em vez de estourar na tela.
       const some = Math.min(1, Math.max(0, (p.d - PERTO) / 0.16));

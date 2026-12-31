@@ -1,10 +1,17 @@
 import type { GameObjects, Scene } from 'phaser';
 import type { GolpeDeMana, Personagem } from '../config/personagens';
-import { imagemDoEfeito } from './folhas';
+import { imagemDoEfeito, peca } from './folhas';
 import { pintaOlho } from './olhos';
 
 /** Desenhos dos botoes de mana e de supremo: usados na luta e na ficha da tela de escolha. */
-export function iconeDaMana(cena: Scene, tipo: GolpeDeMana['icone'], raio: number) {
+export function iconeDaMana(cena: Scene, tipo: GolpeDeMana['icone'], raio: number): GameObjects.Graphics | GameObjects.Image {
+  // O cavalo robo com cara de tedio: a mesma cara que aparece na cena.
+  const cavalo = tipo === 'cavalo' && peca(cena, 'pangare', 4);
+  const sino = tipo === 'sino' && peca(cena, 'duelo', 4);
+  const desenho = tipo === 'nuvem' ? peca(cena, 'metrao', 6) : tipo === 'lua' && peca(cena, 'malva', 6);
+  if (desenho) return cena.add.image(0, tipo === 'nuvem' ? -raio * 0.55 : -raio * 0.3, ...desenho).setScale((raio * (tipo === 'nuvem' ? 2 : 1.7)) / 440);
+  if (sino) return cena.add.image(0, -raio * 0.14, ...sino).setScale((raio * 1.4) / 400);
+  if (cavalo) return cena.add.image(0, -raio * 0.14, ...cavalo).setScale((raio * 1.55) / (cena.textures.getFrame(...cavalo)?.height ?? 420));
   const icone = cena.add.graphics();
   const u = raio / 10;
   const bloco = (c: number, bx: number, by: number, bw: number, bh: number) => icone.fillStyle(c).fillRect(bx * u, by * u, bw * u, bh * u);
@@ -66,6 +73,13 @@ export function iconeDaMana(cena: Scene, tipo: GolpeDeMana['icone'], raio: numbe
     bloco(0x150a1e, -5.8, -8.2, 11.6, 11.4); bloco(0x6a7288, -5, -7.4, 10, 9.4); bloco(0x9aa3b5, -5, -7.4, 10, 1.2); bloco(0x4a5268, -3.8, -5.6, 7.6, 6.6);
     icone.fillStyle(0x150a1e).fillCircle(0, -2.3 * u, 2.7 * u).fillStyle(0xffd23f).fillCircle(0, -2.3 * u, 2 * u).fillStyle(0x150a1e).fillCircle(0, -2.3 * u, 0.8 * u);
     bloco(0x150a1e, -4.6, 3, 2.4, 1.2); bloco(0x150a1e, 2.2, 3, 2.4, 1.2);
+  } else if (tipo === 'pincel') {
+    bloco(0x150a1e, -1.8, -1.6, 3.6, 7); bloco(0xb5622f, -1, -1, 2, 5.8); bloco(0x150a1e, -2.6, -3.4, 5.2, 2.6); bloco(0xcfd6e6, -1.8, -2.8, 3.6, 1.4);
+    icone.fillStyle(0x150a1e).fillEllipse(0, -5.8 * u, 7.4 * u, 6.8 * u).fillStyle(0xffb0d8).fillEllipse(0, -5.8 * u, 5.9 * u, 5.3 * u); bloco(0xff5aa8, -2, -8, 4, 1.4);
+  } else if (tipo === 'espelho') {
+    // Espelho de camarim com lampadas em volta.
+    icone.fillStyle(0x150a1e).fillCircle(0, -2.6 * u, 6.4 * u).fillStyle(0xff8ac8).fillCircle(0, -2.6 * u, 5.6 * u).fillStyle(0xd8f4ff).fillCircle(0, -2.6 * u, 3.7 * u); bloco(0xffffff, -1.8, -4.8, 1.2, 3);
+    for (let i = 0; i < 8; i++) icone.fillStyle(0xfff0a0).fillCircle(Math.cos((i * Math.PI) / 4) * 4.7 * u, -2.6 * u + Math.sin((i * Math.PI) / 4) * 4.7 * u, 0.8 * u);
   } else {
     // Carimbo: cabo, base e a tinta pingando.
     bloco(0x150a1e, -2.6, -8, 5.2, 6); bloco(0x150a1e, -5.8, -2.6, 11.6, 5.4);
@@ -76,8 +90,8 @@ export function iconeDaMana(cena: Scene, tipo: GolpeDeMana['icone'], raio: numbe
 }
 
 /** Disco de raio 54 com o desenho do supremo. */
-export function iconeDaForma(cena: Scene, tipo: NonNullable<Personagem['forma']>['tipo'] | 'taxi'): [GameObjects.Graphics, GameObjects.Image | null] {
-  const [escura, cor, clara] = { luz: [0x3a2408, 0xffe27a, 0xfff6c8], fumaca: [0x21143a, 0xb49ae0, 0xe8def8], peca: [0x3a0612, 0xd02848, 0xffd23f], laje: [0x0a2a5a, 0x4ab8ff, 0xfff066], gata: [0x3a0a34, 0xff7ab8, 0xffd0e4], taxi: [0x2a2408, 0xffd23f, 0xfff6df] }[tipo];
+export function iconeDaForma(cena: Scene, tipo: NonNullable<Personagem['forma']>['tipo'] | 'taxi' | 'bola8'): [GameObjects.Graphics, GameObjects.Image | null] {
+  const [escura, cor, clara] = { luz: [0x3a2408, 0xffe27a, 0xfff6c8], fumaca: [0x21143a, 0xb49ae0, 0xe8def8], peca: [0x3a0612, 0xd02848, 0xffd23f], laje: [0x0a2a5a, 0x4ab8ff, 0xfff066], gata: [0x3a0a34, 0xff7ab8, 0xffd0e4], taxi: [0x2a2408, 0xffd23f, 0xfff6df], bola8: [0x06281a, 0x2f9a5c, 0xd8ffe8] }[tipo];
   const disco = cena.add.graphics().fillStyle(escura, 0.8).fillCircle(0, 0, 58).fillStyle(cor, 0.45).fillCircle(0, 0, 54).lineStyle(6, clara, 1).strokeCircle(0, 0, 54);
   let icone: GameObjects.Image | null = null;
   const bloco = (c: number, bx: number, by: number, bw: number, bh: number) => disco.fillStyle(c).fillRect(bx, by, bw, bh);
@@ -102,6 +116,9 @@ export function iconeDaForma(cena: Scene, tipo: NonNullable<Personagem['forma']>
     disco.fillStyle(0x150a1e).fillTriangle(-32, -20, -26, -48, -6, -30).fillTriangle(32, -20, 26, -48, 6, -30).fillEllipse(0, -12, 68, 50);
     disco.fillStyle(0xff8ab4).fillTriangle(-26, -26, -23, -40, -13, -31).fillTriangle(26, -26, 23, -40, 13, -31).fillTriangle(-5, -6, 5, -6, 0, 0);
     disco.fillStyle(0x9ae04a).fillEllipse(-15, -15, 20, 16).fillEllipse(15, -15, 20, 16).fillStyle(0x150a1e).fillEllipse(-15, -15, 6, 15).fillEllipse(15, -15, 6, 15);
+  } else if (tipo === 'bola8') {
+    disco.fillStyle(0x150a1e).fillCircle(0, -8, 32).fillStyle(0xfff6df).fillCircle(0, -10, 16).fillStyle(0x8a80a8).fillEllipse(-14, -28, 12, 7);
+    disco.lineStyle(5, 0x150a1e).strokeCircle(0, -15, 4.5).strokeCircle(0, -5, 5.5);
   } else if (tipo === 'taxi') {
     const [textura, quadro] = imagemDoEfeito(cena, 'soriri', 'taxi1');
     icone = cena.add.image(0, -9, textura, quadro);

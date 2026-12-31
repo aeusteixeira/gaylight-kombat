@@ -29,12 +29,17 @@ export const FICHAS: Record<string, Ficha> = {
   },
   pepe: {
     frase: 'Dois metrão de meme. Você não vai entender.',
-    golpes: ['Cega e troca os lados do controle dela.', 'Joga a Niqui Miau, que gruda e arranha.', 'Calça 48. O chão sente.', 'Troca a carta da batata pela sua vida.', 'O treino vira musical e ela dança sem querer.', 'A gata volta gigante e bate junto.'],
-    fatality: 'NUNCA TIRAR DA EMBALAGEM',
+    golpes: ['Cega e troca os lados do controle dela.', 'Joga a Niqui Miau, que gruda e arranha.', 'Calça 48. O chão sente.', 'Cresce até as nuvens. E não olha onde pisa.', 'O musical da bruxa. Você faz a árvore.', 'Laser na testa. A gata é do tamanho da cidade.'],
+    fatality: 'ARTE NINJA: NOVELO MORTAL',
   },
   soriri: {
     frase: 'Pede desculpa antes, durante e depois de bater.',
     golpes: ['Leque de notas na cara. Fica com o troco.', 'Come, cura e ainda joga o pote.', 'Corta com o cartão black do pai.', 'Entende tudo errado e explode de raiva.', 'Compra um céu inteiro de cofres.', 'Chama a frota do 69. Cinco estrelas!'],
     fatality: 'CORRIDA SEM VOLTA',
+  },
+  augusto: {
+    frase: 'De Mauá. Designer sem paciência, saca a caneta.',
+    golpes: ['Sopra pó na cara dela. Ela luta às cegas.', 'Seleciona com o laço e arrasta ela até você.', 'Levanta uma parede que segura golpe. Chuta, ela cai na outra.', 'Duelo! Apareceu JÁ, aperta. Quem perde leva o sino.', 'Desenha um cavalo. O cavalo leva ela pra Mauá.', 'Ela vira a bola 8. O bar inteiro em silêncio.'],
+    fatality: 'BOLA 8 NA CAÇAPA',
   },
 };

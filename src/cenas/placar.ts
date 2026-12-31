@@ -26,7 +26,7 @@ export class Placar extends Scene {
   private forma: { l: Lutadora; b: BotaoDeToque; g: GameObjects.Container } | null = null;
   private mana: { l: Lutadora; i: number; g: GameObjects.Container; capa: GameObjects.Graphics; raio: number; visto: number }[] = [];
   private poderes: { l: Lutadora; i: number; g: GameObjects.Container; capa: GameObjects.Graphics; raio: number; visto: number; pronto: boolean }[] = [];
-  private retratos: { g: GameObjects.Container; rosto: GameObjects.Image | null; x: number; vida: number; treme: number }[] = [];
+  private retratos: { g: GameObjects.Container; rosto: GameObjects.Image | null; x: number; vida: number; treme: number; borrado?: boolean }[] = [];
   private bolinha: { base: GameObjects.Graphics; bola: GameObjects.Graphics } | null = null;
   private relogio!: GameObjects.Text;
   private pausa!: GameObjects.Container;
@@ -159,6 +159,17 @@ export class Placar extends Scene {
     this.retratos.push({ g, rosto, x, vida: l.vida, treme: 0 });
   }
 
+  /** Depois da maquiagem do Augusto, o retrato fica borrado ate o fim do round. */
+  private borraRetrato(i: number) {
+    const r = this.retratos[i];
+    const chave = chaveDe(`maquiadas/${this.luta.lutadoras[i].p.id}`);
+    if (r.borrado || !this.textures.exists(chave)) return;
+    r.borrado = true;
+    r.rosto?.setVisible(false);
+    const nova = this.add.image(0, 44, chave).setOrigin(0.5, 1).setFlipX(i === 1);
+    r.g.add(nova.setScale(84 / nova.height));
+  }
+
   /** No meio das barras, o relogio. No celular, a pausa embaixo dele; no PC e o ESC, como todo mundo espera. */
   private criaPausa(w: number) {
     const placa = (m: number) => [[-56 + m, 6 + m], [56 - m, 6 + m], [44 - m, 74 - m], [-44 + m, 74 - m]].map(([x, y]) => ({ x: w / 2 + x, y }));
@@ -255,7 +266,7 @@ export class Placar extends Scene {
   /** So aparece quando da para virar: barra cheia e ainda nao usou nesta luta. No PC, o desenho com a tecla. */
   private criaForma(l: Lutadora, x: number, y: number, toque: boolean) {
     const b: BotaoDeToque = { tecla: 'forma', x, y, raio: 0, apertado: false };
-    const { tipo, nome } = l.p.forma ?? { tipo: 'taxi' as const, nome: '69' };
+    const { tipo, nome } = l.p.forma ?? { tipo: l.p.selo ?? ('taxi' as const), nome: l.p.selo ? 'MAUÁ' : '69' };
     const [disco, icone] = iconeDaForma(this, tipo);
     const t = this.add.text(1, 36, toque ? nome : '3', { fontFamily: FONTE, fontSize: toque ? '16px' : '22px', color: '#fff6c8', stroke: '#150a1e', strokeThickness: 7 }).setOrigin(0.5);
     this.forma = { l, b, g: this.add.container(x, y, icone ? [disco, icone, t] : [disco, t]).setVisible(false) };
@@ -421,6 +432,7 @@ export class Placar extends Scene {
   private mexeRetratos(dt: number) {
     this.luta.lutadoras.forEach((l, i) => {
       const r = this.retratos[i];
+      if (l.borrada) this.borraRetrato(i);
       if (l.vida < r.vida) r.treme = 1;
       r.vida = l.vida;
       r.treme = Math.max(0, r.treme - dt * 0.004);

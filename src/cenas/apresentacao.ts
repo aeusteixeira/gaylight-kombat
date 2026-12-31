@@ -8,7 +8,7 @@ import { carregaImagem, chaveDe } from './cinema';
 
 const FONTE = '"Press Start 2P"';
 /** Onde ficam os olhos em assets/cenas/cartas/<id>.png, em fracao da imagem. */
-const OLHOS: Record<string, [number, number]> = { matilda: [0.43, 0.232], velha: [0.47, 0.252], papareli: [0.42, 0.257], leo: [0.42, 0.157], pepe: [0.48, 0.25], soriri: [0.52, 0.155] };
+const OLHOS: Record<string, [number, number]> = { matilda: [0.43, 0.232], velha: [0.47, 0.252], papareli: [0.42, 0.257], leo: [0.42, 0.157], pepe: [0.48, 0.25], soriri: [0.52, 0.155], augusto: [0.46, 0.197] };
 /** Em quadros da entrada: passeio pelo cenario, a primeira, a segunda, e as duas se encarando ate `fim`. */
 export const APRESENTA = { eu: 60, ela: 190, encara: 314, fim: 426 };
 

@@ -216,6 +216,19 @@ const SONS = {
     tom(70, 38, 0.45, 0.9);
     ruido('lowpass', 420, 160, 0.45, 0.9);
   },
+  // Sinuca: a tacada, o giz, a bola rolando e caindo na cacapa.
+  tacada: () => {
+    tom(1300, 850, 0.05, 0.5, 'triangle');
+    tom(1000, 700, 0.05, 0.3, 'triangle', 0.09);
+    ruido('lowpass', 700, 200, 0.07, 0.6);
+  },
+  giz: () => {
+    for (const e of [0, 0.26, 0.52]) ruido('bandpass', 2600, 1700, 0.14, 0.25, e);
+  },
+  rola: () => ruido('lowpass', 260, 180, 1.4, 0.7),
+  cacapa: () => {
+    for (const [i, e] of [0, 0.22, 0.38, 0.5].entries()) tom(240 - i * 25, 110, 0.12, 0.5 - i * 0.1, 'triangle', e);
+  },
   copo: () => {
     tom(2100, 2050, 0.35, 0.28);
     tom(3150, 3080, 0.22, 0.16);
@@ -270,6 +283,11 @@ const SONS = {
   buzina: () => {
     for (const e of [0, 0.34]) for (const n of [311, 370, 466]) tom(n, n * 0.985, e ? 0.5 : 0.24, 0.24, 'sawtooth', e);
   },
+  desfia: () => { for (let i = 0; i < 26; i++) ruido('bandpass', 500 + i * 40, 420 + i * 30, 0.05, 0.3, i * i * -0.0011 + i * 0.105); },
+  agulhas: () => { for (let i = 0; i < 22; i++) tom(i % 2 ? 620 : 540, 300, 0.03, 0.22, 'square', i * 0.085); },
+  furacao: () => { ruido('lowpass', 300, 1100, 1.2, 0.7); ruido('bandpass', 500, 240, 1.4, 0.4, 0.4); },
+  fanfarra: () => { for (const [n, d, v] of [[262, 1.6, 0.2], [330, 1.6, 0.18], [392, 1.6, 0.18], [523, 1.8, 0.2]]) tom(n, n, d, v, 'sawtooth'); },
+  sino: () => { for (const [n, d, v] of [[82, 2.6, 0.5], [164, 2, 0.34], [196, 1.6, 0.2], [247, 1.1, 0.14]]) tom(n, n * 0.99, d, v, 'sine'); ruido('lowpass', 900, 200, 0.12, 0.4); },
   gongo: () => { for (const e of [0, 0.3, 0.6]) { tom(660, 655, 0.7, 0.4, 'triangle', e); tom(1580, 1570, 0.4, 0.16, 'sine', e); } },
   tique: () => { tom(1320, 1300, 0.07, 0.34, 'square'); ruido('highpass', 4000, 3000, 0.03, 0.2); },
   sinal: () => {

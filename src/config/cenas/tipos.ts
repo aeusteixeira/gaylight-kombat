@@ -14,7 +14,7 @@ export interface Chave { em: number; x?: number; y?: number; z?: number; giro?: 
 
 /** Quem esta na cena em profundidade. Escolha um desenho: `imagem`, `peca`, `pose` ou `vitima`. */
 export interface Ator {
-  imagem?: string;
+  imagem?: string; // {ela} vira o id da adversaria
   peca?: [folha: string, n: number]; // assets/cenas/pecas/<folha>.png, casa n
   pose?: Pose; // corpo da adversaria na folha de luta
   quadro?: number; // qual desenho da pose, contando do 0
@@ -25,9 +25,12 @@ export interface Ator {
   cara?: 0 | 1 | 2 | 3; // assets/cenas/cha/<id>.png: 0 bebendo, 1 sem entender, 2 levando o soco, 3 ja viveu isso
   vida?: number; // assets/cenas/vidas/<id>.png: quem a adversaria ja foi, 0 a 7 na ordem das eras
   esmagada?: 0 | 1; // assets/cenas/esmagadas/<id>.png: 0 com dor, 1 pior ainda
+  recado?: { texto: string; cor: string; fundo?: string; meio?: true }; // letras numa caixinha; x marca o comeco dela, ou o meio
   chaves: Chave[]; // alto: altura em telas a distancia 1
   pe?: boolean; // x, y marcam os pes, e nao o meio
   repete?: number; // faixa: quantas copias para cada lado
+  semFim?: boolean; // com `repete`: as copias acompanham a camera, e a faixa nunca acaba
+  junto?: boolean; // x conta a partir da camera: corre junto com ela
   quando?: [number, number];
   balanca?: { quanto: number; ritmo: number; giro?: number };
   cobre?: boolean; // fundo: cresce se preciso para nunca sobrar borda dos lados
@@ -135,6 +138,7 @@ export interface Camada {
 }
 
 export interface Plano {
+  duelo?: true; // espera o JA! (hora sorteada) e quem apertar primeiro; depois segue para um dos finais de `duelo` da cena
   dura: number; // ms
   camadas: Camada[];
   fundo?: number;
@@ -156,6 +160,7 @@ export interface Plano {
   textoDela?: Record<string, string>; // no lugar de `texto`: um para cada adversaria, pelo id
   deNovo?: string; // no lugar de `texto` quando esta cena ja passou nesta luta
   textoEm?: { x?: number; y?: number; tam?: number }; // em fracao da tela; sem isto, embaixo no meio
+  falaEm?: number; // ms ate o balao aparecer, para a fala nao entregar a piada antes
   nome?: { texto: string; cor: number }; // quem fala: o texto vai num balao, com esta plaquinha na esquerda
   lugar?: string; // plaquinha com o nome do lugar, no alto a direita
   precisa?: string; // sem esta imagem de assets/cenas, o plano nem aparece
@@ -167,6 +172,8 @@ export interface Plano {
 
 /** Uma cena inteira. O dano e o que acontece depois ficam no golpe da personagem. */
 export interface Cena {
+  /** Cena jogada: depois do plano com `duelo`, entra `ganha` se quem soltou o golpe foi mais rapido, ou `perde`. */
+  duelo?: { ganha: Plano[]; perde: Plano[] };
   id: string;
   musica?: Musica; // comeca com a cena e se apaga aos poucos depois dela (src/som/musicas.ts)
   faixa?: number; // altura das faixas pretas; sem isto, 84

@@ -85,29 +85,3 @@ export const DONA_DO_MORRO: Cena = {
 };
 
 /** A gata da Pepe, do tamanho que ela acha que tem. */
-export const NIQUI_MIAU: Cena = {
-  id: 'niqui-miau',
-  faixa: 36,
-  texto: { cor: '#ffd0e4', contorno: '#5a0a34' },
-  planos: [
-    {
-      dura: 2500,
-      fundo: 0x1a0e3c,
-      camadas: [{ tipo: 'imagem', imagem: 'pepe/invoca', foco: 0, zoom: [1.35, 1.02] }],
-      veu: { cor: 0x000000, alfa: [0.9, 0] },
-      tremor: [8, 1],
-      sons: [{ em: 0, som: 'grave' }, { em: 900, som: 'miau' }],
-      texto: 'PSPSPSPS... VEM COM A MÃE!',
-      textoEm: { tam: 28 },
-    },
-    {
-      dura: 1900,
-      fundo: 0x3c062c,
-      camadas: [{ tipo: 'imagem', imagem: 'pepe/ruge', foco: 0, zoom: [1.02, 1.2] }],
-      tremor: [6, 18],
-      sons: [{ em: 0, som: 'rugido' }],
-      texto: 'NIQUI MIAU!',
-      textoEm: { tam: 46 },
-    },
-  ],
-};

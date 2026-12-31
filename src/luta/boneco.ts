@@ -24,6 +24,8 @@ class Mola {
   }
 }
 
+/** Altura de cada andar da torre da vitoria do Augusto. */
+export const ANDAIME = 88;
 const NA_FORMA: Partial<Record<Pose, 'parada' | 'soco' | 'chute' | 'defesa' | 'apanha' | 'magia'>> = {
   parada: 'parada', andar: 'parada', soco: 'soco', chute: 'chute', rasteira: 'chute', defesa: 'defesa', apanha: 'apanha', especial: 'magia', conjura: 'magia', bafo: 'magia', navalha: 'magia', cartao: 'magia', marmita: 'magia', ofendida: 'magia', pisao: 'magia', gata: 'magia', danca: 'magia', socao: 'soco', vitoria: 'magia',
 };
@@ -68,6 +70,7 @@ export class Boneco {
   colo = 0; // sentada no urso: sobe um pouco
   /** Pose forcada, por cima do que ela estiver fazendo: a selfie do Thaluxo. */
   posa: [Pose, number] | null = null;
+  chutaParede = false; // o golpe desta vez e so para derrubar a parede dele: nem olha
   subida = 0; // quanto ja subiu em meditacao na vitoria
   private vultos: { img: GameObjects.Image; resta: number }[] = [];
   aoCair: (() => void) | null = null;
@@ -272,6 +275,10 @@ export class Boneco {
     this.inclinada = Math.max(0, Math.min(1, this.inclinada + (voando ? 0.07 : -0.12)));
 
     if (this.posa) this.mostra(...this.posa);
+    else if (this.chutaParede && l.estado === 'golpe' && l.golpe) {
+      this.mostra(l.t < l.golpe.preparo * 0.6 ? 'parada' : 'pisao');
+      if (l.t === l.golpe.preparo) this.dx.tranco(16);
+    }
     else if (l.estado === 'golpe' && l.golpe) {
       const g = l.golpe;
       const fim = g.preparo + g.ativo + g.retorno;
@@ -478,6 +485,7 @@ export class Boneco {
     } else if (l.estado === 'vitoria') {
       const pose = l.p.vitoria?.show && this.lista('show')[0].startsWith('corpo_show') ? 'show' : 'vitoria';
       if (l.t < 130 || !this.encanta(l.t - 130)) this.mostra(pose, (this.relogio / (pose === 'show' ? 24 : 11)) % this.lista(pose).length);
+      if (l.p.vitoria?.torre) this.subida += ((l.t < 14 ? 0 : l.t < 34 ? ANDAIME : ANDAIME * 2) - this.subida) * 0.28;
       if (l.p.flutua) this.subida += (34 - this.subida) * 0.03;
       this.sy.alvo = 1 + Math.sin(this.relogio * 0.16) * 0.045;
       this.sx.alvo = 1 - Math.sin(this.relogio * 0.16) * 0.03;

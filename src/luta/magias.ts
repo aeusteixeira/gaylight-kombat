@@ -5,7 +5,9 @@ import { imagemDoEfeito, peca } from '../arte/folhas';
 import type { Lutadora } from './lutadora';
 
 type Imagem = GameObjects.Image;
-interface Voo { de: Lutadora; em: Lutadora; g: Golpe; img: Imagem; id: string; x: number; antes: number; lado: 1 | -1; v: number; y: number; t: number; fim: number; gira: number; tamanho: number; dura: number; fumaca: boolean; pula: number; acertou: boolean; bicho?: { gruda: number; arranha: number; grito: string[] }; preso: number }
+interface Voo { de: Lutadora; em: Lutadora; g: Golpe; img: Imagem; id: string; x: number; antes: number; lado: 1 | -1; v: number; y: number; t: number; fim: number; gira: number; tamanho: number; dura: number; fumaca: boolean; pula: number; acertou: boolean; bicho?: { gruda: number; arranha: number; grito: string[] }; preso: number; quica: number; quadro?: number; tabelou?: boolean; eco?: boolean; laco?: number; corda?: GameObjects.Graphics }
+/** Parede: `cai` conta desde que ele derrubou. `lados`: de que lado dela cada uma esta; so pulando se troca. */
+interface Parede { de: Lutadora; em: Lutadora; g: Golpe; img: Imagem; id: string; x: number; lado: 1 | -1; t: number; dura: number; aguenta: number; treme: number; cai: number; caida: boolean; fim: number; lados: Map<Lutadora, number> }
 interface Raiz { de: Lutadora; em: Lutadora; e: Especial; img: Imagem; id: string; t: number; pegou: boolean; fim: number; mata?: Puxada }
 /** A viagem por baixo da terra: `t` conta desde que a raiz fechou. */
 interface Puxada { t: number; de: number; ate: number; buraco: Imagem; monte: Imagem; tatu: Imagem }
@@ -13,15 +15,20 @@ interface Colo { de: Lutadora; img: Imagem; bracos: Imagem; t: number; fim: numb
 interface Nuvem { de: Lutadora; bolas: Imagem[]; id: string; t: number; fim: number }
 
 export interface Avisos {
-  acerta: (de: Lutadora, em: Lutadora, g: Golpe, x: number, y: number, lado: 1 | -1) => void;
+  acerta: (de: Lutadora, em: Lutadora, g: Golpe, x: number, y: number, lado: 1 | -1, tabelou?: boolean) => void;
   rastro: (x: number, y: number) => void;
+  tabela: (x: number, y: number) => void;
   arranha: (em: Lutadora, dano: number, grito?: string[]) => void;
   prendeu: (de: Lutadora, em: Lutadora, e: Especial & { tipo: 'prisao' }) => void;
   terra: (x: number, forte: boolean) => void;
+  selecionou: (em: Lutadora) => void;
+  parede: (x: number, como: 'sobe' | 'segura' | 'racha' | 'quebra' | 'empurra' | 'caiu') => void;
   cuspiu: (de: Lutadora, em: Lutadora, e: Especial & { tipo: 'prisao' }) => void;
   escapou: (em: Lutadora, gritos: string[]) => void;
 }
 
+/** Da parede, em quadros e pixels: quanto demora para subir e para tombar, o quanto e alta e grossa. */
+const PAREDE_DELE = { sobe: 16, tomba: 13, alto: 300, meia: 44, fina: 0.64, some: 30 };
 const BROTA = 26; // quadros entre a terra mexer e o cipo fechar: e o tempo de pular
 const SOME = 16;
 /** Tempos do puxao, em quadros: afunda, viaja, voa. Depois fica tonta com o tatu na cabeca. */
@@ -36,6 +43,7 @@ export class Magias {
   private raizes: Raiz[] = [];
   private nuvens: Nuvem[] = [];
   private colos: Colo[] = [];
+  private paredes: Parede[] = [];
 
   constructor(private cena: Scene, private avisa: Avisos) {}
 
@@ -53,8 +61,15 @@ export class Magias {
     const { id } = de.p;
     if (e.tipo === 'projetil') {
       if (e.come) de.vida = Math.min(de.p.vida, de.vida + e.come);
-      const x = de.x + de.lado * 150;
-      this.voos.push({ de, em, g: e.golpe, img: this.nova(id, `${e.efeito}1`, 18), id: `${id}/${e.efeito}`, x, antes: x, lado: de.lado, v: e.velocidade, y: CHAO - (e.altura ?? 262), t: 0, fim: 0, gira: e.gira ?? 0, tamanho: e.tamanho ?? 1, dura: e.dura ?? Infinity, fumaca: !!e.fumaca, pula: e.pula ?? 0, acertou: false, bicho: e.bicho, preso: 0 });
+      for (let i = 0; i < (e.leque ?? 1); i++) {
+      const x = de.x + de.lado * (150 - i * 95);
+      this.voos.push({ de, em, g: e.golpe, img: this.nova(id, `${e.efeito}1`, 18), id: `${id}/${e.efeito}`, x, antes: x, lado: de.lado, v: e.velocidade, y: CHAO - (e.altura ?? 262) + (i % 2 ? 34 : i * -17), t: 0, fim: 0, gira: e.gira ?? 0, tamanho: e.tamanho ?? 1, dura: e.dura ?? Infinity, fumaca: !!e.fumaca, pula: e.pula ?? 0, acertou: false, bicho: e.bicho, preso: 0, quica: e.quica ?? 0, eco: !!(e.quica || e.leque), laco: e.laco, corda: e.laco ? this.cena.add.graphics().setDepth(17) : undefined, quadro: e.leque ? 1 + (i % 4) : undefined });
+      }
+    } else if (e.tipo === 'parede') {
+      for (const p of this.paredes) if (p.de === de) p.fim ||= 1; // uma por vez
+      const x = Math.max(-PAREDE + 40, Math.min(PAREDE - 40, de.x + de.lado * (de.p.largura + 92)));
+      this.paredes.push({ de, em, g: e.golpe, id: `${id}/${e.efeito}`, img: this.nova(id, `${e.efeito}1`, 12).setOrigin(0.5, 1), x, lado: de.lado, t: 0, dura: e.dura, aguenta: e.aguenta, treme: 0, cai: 0, caida: false, fim: 0, lados: new Map([[de, -de.lado], [em, (em.x - de.x) * de.lado > 0 ? de.lado : -de.lado]]) });
+      this.avisa.parede(x, 'sobe');
     } else if (e.tipo === 'cura') {
       de.cura = { resta: e.duracao, porQuadro: e.cura / e.duracao };
       const urso = e.abraco && peca(this.cena, 'abraco', 0);
@@ -67,7 +82,97 @@ export class Magias {
 
   /** Tudo que esta solto se desfaz sem acertar ninguem. */
   dissolve() {
-    for (const o of [...this.voos, ...this.raizes, ...this.nuvens, ...this.colos]) o.fim ||= 1;
+    for (const o of [...this.voos, ...this.raizes, ...this.nuvens, ...this.colos, ...this.paredes]) o.fim ||= 1;
+  }
+
+  /** A parede de pe na frente dela, dentro do alcance, antes de chegar em `outra`. */
+  private naFrente(l: Lutadora, alcance: number, outra?: Lutadora) {
+    return this.paredes.find((p) => {
+      const d = (p.x - l.x) * l.lado;
+      return !p.fim && !p.cai && l.y < PAREDE_DELE.alto * 0.5 && d > 0 && d <= alcance + 30 && !(outra && (outra.x - l.x) * l.lado < d && (outra.x - l.x) * l.lado > 0);
+    });
+  }
+
+  /** Bateu e tinha parede no meio? Quem fez derruba em cima da outra; a outra so racha. */
+  seguraGolpe(l: Lutadora, outra: Lutadora, alcance = l.golpe?.alcance ?? 0) {
+    const p = this.naFrente(l, alcance, outra);
+    if (!p) return false;
+    if (p.de === l) {
+      p.cai = 1;
+      p.lado = l.lado;
+      this.avisa.parede(p.x, 'empurra');
+    } else this.racha(p, 1);
+    return true;
+  }
+
+  /** O golpe que esta comecando vai so derrubar a parede dele? */
+  vaiDerrubar(l: Lutadora, outra: Lutadora) {
+    return this.naFrente(l, l.golpe?.alcance ?? 0, outra)?.de === l;
+  }
+
+  private racha(p: Parede, quanto: number) {
+    p.aguenta -= quanto;
+    p.treme = 12;
+    if (p.aguenta <= 0) p.fim = 1;
+    this.avisa.parede(p.x, p.fim ? 'quebra' : 'racha');
+  }
+
+  /** O que a maquina ve: a parede da outra no caminho, ou a dela pronta para derrubar. */
+  paredeDe(l: Lutadora, outra: Lutadora): 'dela' | 'minha' | null {
+    const p = this.naFrente(l, 260, outra);
+    return !p ? null : p.de !== l ? 'dela' : Math.abs(outra.x - p.x) < 330 ? 'minha' : null;
+  }
+
+  private passoParede(p: Parede) {
+    p.t++;
+    if (p.treme) p.treme--;
+    if (p.fim) return void p.fim++;
+    if (p.cai) {
+      p.cai++;
+      if (p.cai === PAREDE_DELE.tomba) {
+        this.avisa.parede(p.x + p.lado * PAREDE_DELE.alto * 0.5, 'caiu');
+        const d = (p.em.x - p.x) * p.lado;
+        // Embaixo dela na hora em que chega ao chao: so o pulo escapa.
+        if (!p.em.fora && p.em.salva <= 0 && p.em.y < 70 && d > -20 && d < PAREDE_DELE.alto + p.em.p.largura * 0.6) this.avisa.acerta(p.de, p.em, p.g, p.em.x, CHAO - 150, p.lado);
+      }
+      if (p.cai > PAREDE_DELE.tomba + PAREDE_DELE.some) p.fim = 1;
+      return;
+    }
+    if (p.t >= p.dura) {
+      p.fim = 1;
+      this.avisa.parede(p.x, 'quebra');
+      return;
+    }
+    // Ninguem atravessa. Por cima da: quem pula muda de lado.
+    for (const [l, lado] of p.lados) {
+      const passou = Math.sign(l.x - p.x) || lado;
+      if (l.y > PAREDE_DELE.alto * 0.36 || l.fora || Math.abs(l.x - p.x) > 260) { p.lados.set(l, passou); continue; }
+      const falta = l.p.largura * 0.62 + PAREDE_DELE.meia - (l.x - p.x) * lado;
+      if (falta <= 0) continue;
+      l.x = Math.max(-PAREDE, Math.min(PAREDE, l.x + lado * (p.t < PAREDE_DELE.sobe ? Math.min(falta, 14) : falta)));
+      if (l.vx * lado < 0) l.vx = 0;
+    }
+  }
+
+  private desenhaParede(p: Parede, a: number) {
+    const [id, nome] = p.id.split('/');
+    const queda = p.cai ? Math.min(1, (p.cai - 1 + a) / (PAREDE_DELE.tomba - 1)) ** 2.2 : 0;
+    const quebrou = p.fim && !p.cai;
+    const deitou = p.cai >= PAREDE_DELE.tomba;
+    this.poe(p.img, id, `${nome}${deitou ? 6 : quebrou ? 5 : p.t < 6 ? 1 : p.t < 12 ? 2 : p.aguenta < 2 ? 4 : 3}`);
+    const s = (PAREDE_DELE.alto / 320) * (p.t < PAREDE_DELE.sobe ? 0.86 + 0.14 * Math.min(1, p.t / 10) : 1);
+    if (deitou) {
+      // No chao: o desenho deitado, com um quique curto.
+      const depois = p.cai - PAREDE_DELE.tomba + a;
+      const quica = Math.abs(Math.sin(depois * 0.4)) * Math.max(0, 1 - depois / 14) * 22;
+      p.img.setPosition(p.x + p.lado * PAREDE_DELE.alto * 0.5, CHAO + 16 - quica).setScale(s * p.lado, s).setRotation(0).setDepth(8).setAlpha(1 - p.fim / SOME).setVisible(true);
+      return;
+    }
+    const giro = queda * Math.PI * 0.44;
+    const infla = quebrou ? 1 + p.fim * 0.02 : 1;
+    // Tomba apoiada no canto: sobe o que a base entraria no chao.
+    p.img.setPosition(p.x + (p.treme ? Math.sin(p.treme * 2.6) * p.treme * 0.7 : 0) + p.lado * queda * 26, CHAO + 12 - (quebrou ? 40 : 0) - Math.sin(giro) * 62)
+      .setScale(s * p.lado * infla * (quebrou ? 1 : PAREDE_DELE.fina), s * infla).setRotation(p.lado * giro).setDepth(p.cai ? 19 : 12).setAlpha(1 - p.fim / SOME).setVisible(true);
   }
 
   /** O urso esta abracando? Entao quem bate leva o tapa dele. */
@@ -150,12 +255,22 @@ export class Magias {
   }
 
   passo() {
+    for (const p of this.paredes) this.passoParede(p);
     for (const v of this.voos) {
       v.t++;
       v.antes = v.x;
       if (v.fim) {
         v.fim++;
         v.x += v.lado * 2;
+        continue;
+      }
+      if (v.preso > 0 && v.laco) {
+        // Selecionada: vem arrastada ate a frente dele. Apanhou ou acabou o tempo, solta.
+        v.preso--;
+        const alvo = v.de.x + v.lado * (v.de.p.largura + v.em.p.largura + 48);
+        if ((v.em.x - alvo) * v.lado > 0) v.em.x += (alvo - v.em.x) * 0.15;
+        v.x = v.em.x;
+        if (v.em.estado !== 'presa') v.fim = 1;
         continue;
       }
       if (v.preso > 0 && v.bicho) {
@@ -172,18 +287,39 @@ export class Magias {
         continue;
       }
       v.x += v.lado * v.v;
+      const muro = this.paredes.find((p) => p.de === v.em && !p.fim && !p.cai && (p.x - v.antes) * v.lado >= 0 && (p.x - v.x) * v.lado <= 0);
+      if (muro) { // a magia da outra morre na parede
+        v.x = muro.x - v.lado * 30;
+        v.fim = 1;
+        this.racha(muro, 1);
+        continue;
+      }
+      if (v.eco && v.t > 4 && v.t % 2 === 0) { // o rastro: copias dela se apagando
+        const c = this.cena.add.image(v.img.x, v.img.y, v.img.texture.key, v.img.frame.name).setOrigin(v.img.originX, v.img.originY).setScale(v.img.scaleX, v.img.scaleY).setRotation(v.img.rotation).setDepth(v.img.depth - 0.1).setAlpha(0.42);
+        this.cena.tweens.add({ targets: c, alpha: 0, scaleY: v.img.scaleY * 0.55, duration: 230, onComplete: () => c.destroy() });
+      }
       if (v.fumaca && v.t % 3 === 0) this.avisa.rastro(v.x - v.lado * 110, v.y + (Math.random() - 0.5) * 70);
       if (!v.acertou && !v.em.fora && Math.abs(v.em.x - v.x) < v.em.p.largura + 40) {
         v.acertou = true;
         v.fim = 1;
         v.img.setDepth(9); // passa por ela e se desfaz atras: a careta aparece
-        this.avisa.acerta(v.de, v.em, v.g, v.em.x - v.lado * v.em.p.largura * 0.4, v.y, v.lado);
+        this.avisa.acerta(v.de, v.em, v.g, v.em.x - v.lado * v.em.p.largura * 0.4, v.y, v.lado, v.tabelou);
+        if (v.laco && v.em.estado === 'apanha' && v.em.prende(v.laco)) {
+          v.fim = 0;
+          v.preso = v.laco;
+          this.avisa.selecionou(v.em);
+        }
         if (v.bicho && v.em.estado === 'apanha' && v.em.prende(v.bicho.gruda)) {
           v.fim = 0;
           v.preso = v.bicho.gruda;
           v.img.setDepth(19);
           this.avisa.arranha(v.em, 0, v.bicho.grito);
         }
+      } else if (v.quica > 0 && Math.abs(v.x) > PAREDE - 20 && Math.sign(v.x) === v.lado) { // bateu na tabela e volta
+        v.quica--;
+        v.tabelou = true;
+        v.lado = -v.lado as 1 | -1;
+        this.avisa.tabela(v.x, v.y);
       } else if (Math.abs(v.x) > PAREDE + 260 || v.t >= v.dura || v.t > 240) v.fim = 1;
     }
     for (const r of this.raizes) {
@@ -222,7 +358,8 @@ export class Magias {
       else if (!c.de.cura || c.de.fora) c.fim = 1;
     }
     this.colos = this.varre(this.colos, (c) => { c.img.destroy(); c.bracos.destroy(); });
-    this.voos = this.varre(this.voos, (v) => v.img.destroy());
+    this.paredes = this.varre(this.paredes, (p) => p.img.destroy());
+    this.voos = this.varre(this.voos, (v) => { v.img.destroy(); v.corda?.destroy(); });
     this.raizes = this.varre(this.raizes, (r) => [r.img, r.mata?.buraco, r.mata?.monte, r.mata?.tatu].forEach((o) => o?.destroy()));
     this.nuvens = this.varre(this.nuvens, (n) => n.bolas.forEach((b) => b.destroy()));
   }
@@ -231,16 +368,55 @@ export class Magias {
     return lista.filter((o) => o.fim <= SOME || (apaga(o), false));
   }
 
+  /** A corda de luz da caneta ate o laco e, com a outra dentro, a selecao pontilhada andando e a setinha que puxa. */
+  private desenhaLaco(v: Voo, a: number) {
+    const g = v.corda!.clear();
+    const some = 1 - v.fim / SOME;
+    const { em, de } = v;
+    const x = v.antes + (v.x - v.antes) * a;
+    const mao = { x: de.x + v.lado * (v.preso ? 160 : 185), y: CHAO - (v.preso ? 188 : 214) - de.y };
+    const [w, alto] = [em.p.largura * 2 + 60, em.p.altura + 46];
+    const base = CHAO - em.y - em.p.flutua + 14;
+    const ponta = v.preso ? { x: em.x - v.lado * w / 2, y: base - alto * 0.5 } : { x: x - v.lado * 70, y: v.y };
+    const barriga = v.preso ? 6 : 46;
+    if ((ponta.x - mao.x) * v.lado > 12) for (const [grossa, cor, alfa] of [[15, 0x150a1e, 1], [9, 0x20c8e8, 1], [3, 0xe0ffff, 1]] as const) {
+      g.lineStyle(grossa, cor, alfa * some).beginPath().moveTo(mao.x, mao.y);
+      for (let i = 1; i <= 12; i++) {
+        const p = i / 12;
+        g.lineTo(mao.x + (ponta.x - mao.x) * p, mao.y + (ponta.y - mao.y) * p + Math.sin(p * Math.PI) * barriga + Math.sin(p * 9 + v.t * 0.7) * 5 * (1 - p));
+      }
+      g.strokePath();
+    }
+    if (!v.preso) return;
+    const [x0, y0] = [em.x - w / 2, base - alto];
+    const traco = 18;
+    const corre = (v.t * 1.6) % (traco * 2);
+    const lados: [number, number, number, number, number][] = [[x0, y0, 1, 0, w], [x0 + w, y0, 0, 1, alto], [x0 + w, y0 + alto, -1, 0, w], [x0, y0 + alto, 0, -1, alto]];
+    for (const [cor, larga] of [[0x150a1e, 11], [0x5ff0ff, 5]] as const) {
+      g.lineStyle(larga, cor);
+      for (const [lx, ly, dx, dy, tam] of lados) for (let s = corre - traco * 2; s < tam; s += traco * 2) {
+        const [i, f] = [Math.max(0, s), Math.min(tam, s + traco)];
+        if (f > i) g.lineBetween(lx + dx * i, ly + dy * i, lx + dx * f, ly + dy * f);
+      }
+    }
+    for (const px of [0, 0.5, 1]) for (const py of [0, 0.5, 1]) if (px !== 0.5 || py !== 0.5) g.fillStyle(0x150a1e).fillRect(x0 + w * px - 11, y0 + alto * py - 11, 22, 22).fillStyle(0xffffff).fillRect(x0 + w * px - 7, y0 + alto * py - 7, 14, 14);
+    const seta = (cor: number, k: number) => g.fillStyle(cor).fillPoints([[0, 0], [0, 17], [4, 13.6], [7, 20], [10.4, 18.4], [7.4, 12.4], [12.6, 12]].map(([px, py]) => ({ x: em.x + 26 + (px - 5) * k, y: base - alto * 0.34 + (py - 9) * k })), true);
+    seta(0x150a1e, 5); seta(0xffffff, 3.7);
+  }
+
   desenha(a: number) {
     const parte = (id: string) => id.split('/') as [string, string];
     for (const v of this.voos) {
       const [id, nome] = parte(v.id);
       const some = v.fim / SOME;
-      this.poe(v.img, id, `${nome}${v.fim ? 4 : v.preso ? 3 : v.bicho ? 1 + (Math.floor(v.t / 6) % 2) : v.t < 5 ? 1 : v.pula ? 2 + (Math.floor(v.t / 7) % 2) : v.t < 10 || v.gira ? 2 : 3}`);
+      this.poe(v.img, id, `${nome}${v.quadro ? v.quadro : v.fim ? 4 : v.preso ? 3 : v.bicho ? 1 + (Math.floor(v.t / 6) % 2) : v.t < 5 ? 1 : v.pula ? 2 + (Math.floor(v.t / 7) % 2) : v.t < 10 || v.gira ? 2 : 3}`);
+      if (v.corda) this.desenhaLaco(v, a);
       const cresce = (Math.min(1, 0.45 + v.t * 0.06) + some * 0.35) * v.tamanho;
       v.img.setPosition(v.antes + (v.x - v.antes) * a, v.y + Math.sin(v.t * (v.preso ? 1.4 : 0.35)) * (v.bicho && !v.preso ? 9 : 5) - (v.fim ? 0 : Math.abs(Math.sin(v.t * 0.2)) * v.pula)).setScale(v.lado * cresce, cresce).setAlpha(1 - some).setVisible(true);
+      if (v.laco && v.preso) v.img.setVisible(false);
       v.img.setRotation(v.fim ? 0 : (v.t + a) * v.gira * Math.PI * 2 * v.lado);
     }
+    for (const p of this.paredes) this.desenhaParede(p, a);
     for (const c of this.colos) this.desenhaColo(c);
     for (const r of this.raizes) {
       if (r.mata) {

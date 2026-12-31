@@ -63,6 +63,68 @@ const SONS = {
     [4.8, 'suddenly very quiet and awkward', 'soft low marimba drops', 'gentle warm pads', 'long comic pauses', 'spa mood', 'instrumental'],
     [4.8, 'frantic comic cartoon chase', 'spooky low church organ', 'galloping drums', 'chiptune bleeps', '160 BPM', 'loudest part', 'big sudden final stop', 'instrumental'],
   ] },
+  // PANGARE 2.0 (src/config/cenas/pangare.ts), no tempo da cena: rabisco, nasce o cavalo, galope, placa, silencio, coice, assento.
+  // `acerto` e para a gravacao de agora: explode em 3,3 s, cala na placada (9,1 s) e volta no coice (13,9 s).
+  'musica-pangare': { tipo: 'musica', s: 22, acerto: "atrim=start=0.2,asetpts=PTS-STARTPTS,aselect='not(between(t,10,10.6))',asetpts=N/SR/TB,volume=0:enable='between(t,9.1,13.9)',alimiter=limit=0.9:level=false", partes: [
+    [3.2, 'lonely old west showdown', 'one low twangy baritone guitar', 'soft wind', 'dry sparse percussion', 'lazy and funny', 'low register', 'instrumental'],
+    [9.3, 'explodes into a galloping epic western movie theme', 'galloping snare and timpani', 'twangy surf guitar melody', 'heroic low brass', 'wordless male choir', 'modern electronic bass underneath', '150 BPM', 'loudest part', 'instrumental'],
+    [3.5, 'sudden stop, near silence', 'one low held double bass note', 'a single dry wood block tick', 'comic suspense', 'instrumental'],
+    [6, 'one huge orchestral hit then lazy cowboy lounge ending', 'slow upright bass', 'brushed snare', 'low twangy guitar', 'warm and funny', 'final soft chord', 'instrumental'],
+  ] },
+  // Especiais da PEPE: MALVADONA (voz sem palavra nenhuma, musica nossa) e DOIS METRAO.
+  'musica-malvadona': { tipo: 'musica', s: 18, acerto: "atrim=start=0.2,asetpts=PTS-STARTPTS,volume='1.8+1.4*clip((t-8.6)/1.8,0,1)-1.2*clip((t-10.7)/0.1,0,1)+3*clip((t-12)/1.6,0,1)':eval=frame,alimiter=limit=0.9:level=false", partes: [
+    [3.5, 'grand theatrical musical overture', 'mysterious low strings', 'timpani', 'magical and glamorous', 'no vocals'],
+    [4, 'building show tune', 'rising brass', 'marching drums', 'powerful female voice humming low', 'wordless'],
+    [3, 'everything stops', 'huge drum roll growing louder and louder', 'suspense', 'no vocals'],
+    [6, 'gigantic final note', 'powerful female chest voice holding one long wordless ah', 'full orchestra and choir', 'triumphant', 'big final orchestral crash ending'],
+  ] },
+  // NOVELO MORTAL (src/config/cenas/novelo-mortal.ts), no tempo da cena: telhado, clone, furacao, silencio, desfia, trico.
+  'musica-novelo': { tipo: 'musica', s: 28, partes: [
+    [5.7, 'mysterious ninja night', 'low bamboo flute', 'deep slow taiko drum', 'plucked koto', 'moonlight tension', 'low register', 'instrumental'],
+    [4.2, 'sneaky comic tiptoe', 'plucked shamisen', 'wood blocks', 'tension rising', 'instrumental'],
+    [3.9, 'explodes into a furious ninja chase', 'thundering taiko ensemble', 'distorted electric guitar and fast shamisen riff', '170 BPM', 'loudest part', 'instrumental'],
+    [4.5, 'sudden stop, near silence', 'one dry wood block tick', 'one low held string note', 'comic suspense', 'instrumental'],
+    [3, 'frantic accelerating shamisen spinning faster and faster', 'rolling small drums', 'comic', 'instrumental'],
+    [6.2, 'cozy lazy grandma lullaby', 'soft koto', 'warm upright bass', 'gentle and funny', 'one deep soft gong at the end', 'instrumental'],
+  ] },
+  'musica-trico': { tipo: 'musica', s: 9, partes: [
+    [6, 'cozy funny japanese living room tune', 'soft plucked koto melody', 'warm upright bass', 'brushed drums', 'starts immediately at full volume', 'low register', 'instrumental'],
+    [3, 'same cozy tune resolves', 'one big deep soft gong final hit', 'instrumental'],
+  ] },
+  'musica-laser': { tipo: 'musica', s: 13, partes: [
+    [5.5, 'sneaky jazzy cat burglar tune', 'tiptoe upright bass', 'finger snaps', 'muted trumpet', 'night city', 'playful', 'instrumental'],
+    [3, 'tension rising fast', 'low drums and brass crescendo', 'instrumental'],
+    [4, 'after one big low hit', 'lazy bored slow jazz bass', 'very quiet', 'comic', 'instrumental'],
+  ] },
+  'musica-metrao': { tipo: 'musica', s: 19, acerto: "atrim=start=0.2,asetpts=PTS-STARTPTS,aselect='not(between(t,10.2,13))',asetpts=N/SR/TB", partes: [
+    [5.5, 'epic orchestral rise', 'low heavy brass and huge drums', 'each bar bigger than the last', 'adventure movie score', 'instrumental'],
+    [4.5, 'sudden calm above the clouds', 'soft low choir', 'gentle wind', 'harp', 'instrumental'],
+    [4, 'sneaky comic pizzicato strings', 'bassoon', 'tension growing', 'instrumental'],
+    [4.5, 'explosive brass and drums whirlwind', 'then short funny tuba ending', 'instrumental'],
+  ] },
+  // DUELO (src/config/cenas/duelo.ts): a primeira cala antes da espera; a outra serve para os dois finais e tem a pancada em 4,6 s.
+  'musica-duelo': { tipo: 'musica', s: 9, acerto: 'atrim=start=1,asetpts=PTS-STARTPTS', partes: [
+    [5.3, 'spaghetti western standoff', 'slow low twangy baritone guitar', 'deep wordless male choir', 'heavy slow drum', 'tense', 'low register', 'instrumental'],
+    [3.2, 'fades to near silence', 'one low held double bass note', 'instrumental'],
+  ] },
+  'musica-duelo-fim': { tipo: 'musica', s: 10, acerto: "aselect='not(between(t,3,4.5))',asetpts=N/SR/TB,volume='if(gt(t,4.9),3,1)':eval=frame,alimiter=limit=0.9:level=false", partes: [
+    [4.6, 'instant fast silly western chase', 'galloping snare', 'twangy surf guitar', 'plucky banjo', 'low tuba', '160 BPM', 'comic', 'instrumental'],
+    [4.6, 'one huge orchestral hit then lazy sleepy cowboy ending', 'slow upright bass', 'low twangy guitar', 'funny and relaxed', 'final soft chord', 'instrumental'],
+  ] },
+  // A LENDA DE MAUA e BOLA 8 (src/config/cenas/sinuca-gigante.ts), no tempo de cada cena.
+  'musica-lenda': { tipo: 'musica', s: 19, acerto: "atrim=start=0.4,asetpts=PTS-STARTPTS,aselect='not(between(t,7.5,8.3))',asetpts=N/SR/TB", partes: [
+    [3.2, 'smoky pool hall suspense', 'solo upright bass walking slowly', 'soft finger snaps', 'low register', 'instrumental'],
+    [4.6, 'giant ominous reveal', 'huge low brass swells', 'slow timpani', 'tense pizzicato strings', 'then almost silence at the end', 'instrumental'],
+    [6.9, 'explodes into a furious big band chase', 'galloping swing drums', 'roaring low trombones and baritone sax riff', 'electric bass', '170 BPM', 'loudest part', 'instrumental'],
+    [4, 'one last big band hit then cool lazy bar jazz ending', 'brushed drums', 'upright bass', 'funny and relaxed', 'final soft chord', 'instrumental'],
+  ] },
+  'musica-bola8': { tipo: 'musica', s: 17, acerto: 'atrim=start=1.1,asetpts=PTS-STARTPTS', partes: [
+    [4.8, 'dark epic pool hall doom', 'slow heavy drums', 'low brass', 'growing tension', 'instrumental'],
+    [3, 'held breath suspense', 'one low trembling double bass note', 'sparse ticking wood block', 'instrumental'],
+    [3, 'wild falling rollercoaster', 'fast tumbling toms', 'crazy low piano runs', 'galloping big band', 'loudest part', 'instrumental'],
+    [6.2, 'sudden stop, sad comic emptiness', 'lonely muted trombone low register', 'soft upright bass', 'bored and funny', 'final soft chord', 'instrumental'],
+  ] },
+  sinuca: lugar('Small beauty salon and billiard bar at night: soft hairdryer far away, billiard balls clicking, low chatter, a distant train passing.'),
   umbral: lugar('Endless misty empty plain at night: low soft wind, very distant gentle sighs, a far away creaking tree, sad and calm, no screams.'),
   fogueira: { ...lugar('Close campfire at night: warm wood crackling and popping, soft low roar of flames, no crickets, no wind.'), s: 14 },
   bar: lugar('Busy small Brazilian bar at night: chatter, glasses clinking, pool balls, laughter.'),
@@ -75,8 +137,10 @@ const SONS = {
   'pancada-1': golpe('Huge exaggerated heavy kick impact with deep bass.', 0.8), 'pancada-2': golpe('Massive crunchy knockout blow impact.', 0.8),
   defesa: golpe('A sword hits a wooden shield once, loud solid block.', 1), quebra: golpe('Guard shattered: crack with breaking wood and glass.', 0.9), queda: golpe('Heavy body falling flat on the floor.', 0.8),
   vento: golpe('Fast arm swing whoosh.', 0.5), pulo: golpe('Short cartoon jump whoosh.', 0.5),
-  plateia: golpe('Small crowd going wild, cheering and laughing at a fight.', 2.5), gongo: golpe('Boxing ring bell, three rings.', 1.8),
+  plateia: golpe('Small crowd going wild, cheering and laughing at a fight.', 2.5), desfia: golpe('Cartoon sweater unravelling very fast, yarn zipping off a spinning spool, soft low whirr getting faster, then a small plop.', 2.4), agulhas: golpe('Knitting needles clicking absurdly fast, dry light wooden ticks.', 2), furacao: golpe('Two powerful whirlwinds drilling past, deep roaring spinning wind.', 2), fanfarra: golpe('Grand theatre musical finale: full brass and strings orchestra hits a triumphant final chord with cymbal roll, big last hit, crowd cheering.', 4), sino: golpe('One huge deep bronze church bell struck hard once, very low pitch, long rumbling ring.', 3), gongo: golpe('Boxing ring bell, three rings.', 1.8),
   buzina: golpe('Old taxi horn, two cheerful honks.', 0.8), explode: golpe('Big cartoon explosion with debris.', 2), tiro: golpe('Comic revolver gunshot.', 0.8),
+  tacada: golpe('One hard billiard cue strike, two pool balls clack loudly.', 0.7), giz: golpe('Billiard chalk rubbed on a cue tip, three short dry squeaky twists.', 1),
+  rola: golpe('A heavy pool ball rolling fast on felt over wood, low rumble.', 1.6), cacapa: golpe('Pool ball falls in the pocket and rolls down a wooden chute, hollow knock.', 1.4),
   rebobina: golpe('Time rewinding very fast, reversed whoosh, tape rewind, rising pitch.', 1.6),
   sininho: golpe('One single soft celesta music box note, warm, gentle, magical, long smooth reverb tail, no melody.', 2),
   plim: golpe('Cute cartoon hollow wooden bonk on a head, then one tiny glass bell ding.', 1.2),

@@ -62,7 +62,7 @@ export class Selecao extends Scene {
     });
     for (const f of FUNDOS) carregaImagem(this, `miniaturas/${f}`);
     carregaImagem(this, 'menu/rua');
-    for (const n of ['abraco', 'puxa']) carregaImagem(this, `pecas/${n}`);
+    for (const n of ['abraco', 'puxa', 'pangare', 'duelo', 'metrao', 'malva']) carregaImagem(this, `pecas/${n}`);
   }
 
   create() {
@@ -295,7 +295,7 @@ export class Selecao extends Scene {
       const disco = this.add.graphics().fillStyle(cor, 0.35).fillCircle(0, 0, r).lineStyle(4, cor, 1).strokeCircle(0, 0, r);
       return this.add.container(x, y, [disco, iconeDaMana(this, p.mana![i - 3].icone, r).setY(r * 0.18)]);
     }
-    const [disco, img] = iconeDaForma(this, p.forma?.tipo ?? 'taxi');
+    const [disco, img] = iconeDaForma(this, p.forma?.tipo ?? p.selo ?? 'taxi');
     return this.add.container(x, y, img ? [disco, img] : [disco]).setScale(r / 54);
   }
 

@@ -29,7 +29,7 @@ export class Viagens {
     for (const t of this.torcida) {
       const p: Personagem = PERSONAGENS[t.id];
       const alto = (p.altura / 340) * 178;
-      if (tem) {
+      if (tem && ORDEM.includes(t.id)) {
         const tx = this.cena.textures.get(chave);
         const { width, height } = tx.getSourceImage();
         const casa = ORDEM.indexOf(t.id);

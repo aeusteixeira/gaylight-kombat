@@ -13,12 +13,14 @@ export class Treino {
   private guarda = 0;
   private recua = 0;
   private apanhou = 0;
+  private parede: 'dela' | 'minha' | null = null;
   private viu: 'raiz' | 'voo' | null = null;
 
   /** calma: no modo historia as primeiras rivais pensam mais antes de bater. 1 = a do versus; 2 = metade da pressa. */
   constructor(public modo: Modo = 'parada', private calma = 1) {}
 
-  pensa(eu: Lutadora, outra: Lutadora, c: Comando, ameaca: 'raiz' | 'voo' | null = null) {
+  pensa(eu: Lutadora, outra: Lutadora, c: Comando, ameaca: 'raiz' | 'voo' | null = null, parede: 'dela' | 'minha' | null = null) {
+    this.parede = parede;
     if (this.modo === 'manual') return;
     c.andar = 0;
     c.defesa = c.baixo = false;
@@ -80,6 +82,14 @@ export class Treino {
     const prontos = [0, 1, 2].filter((i) => eu.pronto(i));
     if (chegou && prontos.length && eu.estado === 'livre' && Math.random() < (d > 245 ? 0.7 : 0.25)) {
       c.apertos.push(`esp${prontos[Math.floor(Math.random() * prontos.length)] + 1}` as Acao);
+      return;
+    }
+    // Parede no caminho: quebra ou pula. Parede dela com a outra atras: derruba.
+    if (this.parede && eu.estado === 'livre') {
+      if (chegou || Math.random() < 0.035) {
+        c.andar = eu.lado;
+        c.apertos.push(this.parede === 'dela' && Math.random() < 0.3 ? 'pulo' : 'chute');
+      }
       return;
     }
     if (d > 245) {

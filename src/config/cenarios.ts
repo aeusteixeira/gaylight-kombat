@@ -13,7 +13,7 @@ export interface Cenario {
   /** Quem assiste: base do desenho na tela, altura e onde fica cada uma. */
   plateia: { y: number; altura: number; x: number[] };
   /** O que se mexe sozinho e reage aos golpes fortes. */
-  vivo?: 'bar' | 'mata' | 'camarim' | 'calcadao' | 'ovo' | 'sede';
+  vivo?: 'bar' | 'mata' | 'camarim' | 'calcadao' | 'ovo' | 'sede' | 'sinuca';
   /** O que quebra quando alguem cai em cima, leva um golpe forte do lado ou o dedo toca: casa em pecas/quebra. */
   quebra: { casa: number; x: number; altura: number; grito: string }[];
   /** O que passa na frente da camera, embaixo: casas em pecas/frente. */
@@ -59,6 +59,11 @@ export const CENARIOS = {
     nome: 'SEDE DO 69 TÁXI', sobre: 'Tudo limpo, tudo pago. Avalia com cinco estrelas!', casa: 'soriri', piso: 0.761, vivo: 'sede', plateia: { y: 528, altura: 175, x: [-330, -120, 120, 330] },
     placa: { nome: '69 TÁXI', cor: '#1a1020', x: 0.5, y: 0.198, tam: 38 },
     quebra: [{ casa: 12, x: -625, altura: 235, grito: 'O BOLO, NÃO!' }, { casa: 10, x: 630, altura: 215, grito: 'DESCULPA, PNEU!' }], frente: [10, 11],
+  },
+  sinuca: {
+    nome: 'SALÃO & SINUCA MAUÁ', sobre: 'Corta, escova e mata no canto. O trem passa atrás.', casa: 'augusto', piso: 0.705, vivo: 'sinuca', plateia: { y: 528, altura: 185, x: [-330, -120, 120, 330] },
+    placa: { nome: 'SALÃO & SINUCA', cor: '#7affd8', x: 0.5, y: 0.12, tam: 24 },
+    quebra: [{ casa: 0, x: 625, altura: 190, grito: 'QUEM VAI PAGAR A FICHA?' }, { ...CAIXA_DE_SOM, x: -640 }], frente: [7, 0],
   },
 } satisfies Record<string, Cenario>;
 

@@ -19,6 +19,9 @@ function casa(cena: Scene, folha: string, n: number) {
   return cena.add.image(0, 0, chave, `c${n}`).setOrigin(0.5, 1);
 }
 
+/** Quem assiste no salao e o pessoal do bar. */
+const GENTE_DE: Partial<Record<IdDoCenario, string>> = { sinuca: 'bar' };
+
 export function carregaFundo(cena: Scene, id: IdDoCenario) {
   for (const n of ['quebra', 'frente']) carregaImagem(cena, `pecas/${n}`);
   if ((CENARIOS[id] as Cenario).placa) carregaImagem(cena, `placas/${id}`);
@@ -26,7 +29,7 @@ export function carregaFundo(cena: Scene, id: IdDoCenario) {
   if (id === 'sede') carregaImagem(cena, 'pecas/taxi');
   if ((CENARIOS[id] as Cenario).passantes) carregaImagem(cena, 'pecas/gente');
   for (const camada of ['longe', 'meio']) carregaImagem(cena, `mapas/${id}-${camada}`);
-  for (let i = 1; i <= 4; i++) carregaImagem(cena, `plateia/${id}${i}`);
+  for (let i = 1; i <= 4; i++) carregaImagem(cena, `plateia/${GENTE_DE[id] ?? id}${i}`);
 }
 
 /** Cenario da luta: o fundo, a plateia que pula e o que se mexe em volta. */
@@ -75,7 +78,7 @@ export class Fundo {
     this.criaObjetos();
     const { y, altura, x } = this.c.plateia;
     x.forEach((px, i) => {
-      const nome = chaveDe(`plateia/${id}${i + 1}`);
+      const nome = chaveDe(`plateia/${GENTE_DE[id] ?? id}${i + 1}`);
       if (!cena.textures.exists(nome)) return;
       const img = cena.add.image(px, y, nome).setOrigin(0.5, 1).setDepth(1);
       img.setScale(altura / img.height).setTint(0xc4bccb);
@@ -91,6 +94,7 @@ export class Fundo {
     if (this.c.vivo === 'bar') this.bar();
     if (this.c.vivo === 'ovo') this.ovo();
     if (this.c.vivo === 'sede') this.sede();
+    if (this.c.vivo === 'sinuca') this.sinuca();
     if (this.c.vivo === 'camarim') this.camarim();
     if (this.c.vivo === 'calcadao') this.calcadao((BOTECO.largura * cena.textures.get(chave).getSourceImage().height) / cena.textures.get(chave).getSourceImage().width);
   }
@@ -99,7 +103,7 @@ export class Fundo {
   anoitece() {
     const { cena } = this;
     // [camada de longe, camada de perto]
-    const [la, ca] = ({ mata: [0x7f96cc, 0x93a6cc], bar: [0x8a6ab0, 0xb48cc0], camarim: [0xa07ad8, 0xcaa0e8], calcadao: [0xff9a5e, 0xe8a48c], ovo: [0xff8f8f, 0xf0b0b4], sede: [0x7a80c8, 0xb0b4e0] } as const)[this.c.vivo ?? 'bar'];
+    const [la, ca] = ({ mata: [0x7f96cc, 0x93a6cc], bar: [0x8a6ab0, 0xb48cc0], camarim: [0xa07ad8, 0xcaa0e8], calcadao: [0xff9a5e, 0xe8a48c], ovo: [0xff8f8f, 0xf0b0b4], sede: [0x7a80c8, 0xb0b4e0], sinuca: [0x8f8ad8, 0xc0b0e0] } as const)[this.c.vivo ?? 'bar'];
     const mistura = (a: number, b: number, v: number) => [16, 8, 0].reduce((cor, d) => cor | (Math.round(((a >> d) & 255) + (((b >> d) & 255) - ((a >> d) & 255)) * v) << d), 0);
     const plateia = this.gente.map((g) => g.img.scale);
     const luz = { v: 0 };
@@ -299,6 +303,31 @@ export class Fundo {
       }
     }
     this.chuva = this.cena.add.particles(0, -30, 'estrelinha', { x: { min: -800, max: 800 }, tint: [0xffd23f, 0xfff0a0], emitting: false, gravityY: 100, lifespan: 2900, speedY: { min: 80, max: 220 }, speedX: { min: -30, max: 30 }, rotate: { start: 0, end: 300 }, scale: { min: 0.7, max: 1.2 }, maxAliveParticles: 40 }).setDepth(2);
+  }
+
+  /** O trem do ABC passa atras do janelao, todo aceso, de tempos em tempos. */
+  private sinuca() {
+    this.placa('sinuca', 142);
+    const W = 1500;
+    if (!this.cena.textures.exists('trem-de-longe')) {
+      const g = this.cena.make.graphics({}, false);
+      for (let v = 0; v < 4; v++) {
+        const x = v * 375;
+        g.fillStyle(0x150a1e).fillRect(x, 0, 367, 74).fillStyle(0xaab2c8).fillRect(x + 4, 4, 359, 58).fillStyle(0xd02848).fillRect(x + 4, 44, 359, 9);
+        for (let j = 0; j < 7; j++) g.fillStyle(0x150a1e).fillRect(x + 14 + j * 50, 11, 38, 28).fillStyle(j % 3 === 1 ? 0xffd27a : 0xfff0b8).fillRect(x + 17 + j * 50, 14, 32, 22);
+      }
+      g.generateTexture('trem-de-longe', W, 74).destroy();
+    }
+    const k = BOTECO.largura / 1672;
+    const [px, py] = [(x: number) => (x - 836) * k, (y: number) => PISO + (y - 941 * this.c.piso!) * k]; // ponto da imagem na tela
+    const vidro = this.longe(this.cena.make.graphics({}, false).fillStyle(0xffffff));
+    for (const [de, ate] of [[463, 629], [646, 828], [846, 1029], [1045, 1208]]) vidro.fillRect(px(de), py(272), (ate - de) * k, 253 * k); // quatro folhas: os caixilhos ficam na frente
+    const trem = this.cena.add.image(-2000, py(503), 'trem-de-longe').setOrigin(0.5, 1).setScale(k);
+    this.longe(this.cena.add.container(0, 0, [trem])).setDepth(-1.7).setMask(vidro.createGeometryMask());
+    const passa = () => { trem.x = -1300 * k; this.cena.tweens.add({ targets: trem, x: 1300 * k, duration: 6500 }); };
+    this.cena.time.delayedCall(2500, passa);
+    this.cena.time.addEvent({ delay: 15000, loop: true, callback: passa });
+    this.chuva = this.cena.add.particles(0, -30, 'estrelinha', { x: { min: -800, max: 800 }, tint: [0xff9ad0, 0x7affd8, 0xffe08a], emitting: false, gravityY: 90, lifespan: 2900, speedY: { min: 80, max: 200 }, speedX: { min: -40, max: 40 }, rotate: { min: 0, max: 360 }, scale: 0.8 }).setDepth(16);
   }
 
   private andaTaxis(k: number) {

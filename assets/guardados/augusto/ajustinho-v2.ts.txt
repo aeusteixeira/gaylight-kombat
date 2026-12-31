@@ -1,0 +1,90 @@
+import type { Ator, Cena, Chave, Plano } from './tipos';
+
+/** SÓ UM AJUSTINHO, do Augusto: ele faz um post da luta, a cliente pede mudanca, cada pedido estraga mais, e no fim vai a primeira versao mesmo.
+ *  Regra desta cena: uma piada por plano, sempre pedido -> resultado, camera quase parada e fundo limpo. */
+
+/** Casas de pecas/tecno.png: 7 ele na cadeira, 9 setinha, 10 logo, 12 celular, 13 estouro de pixel, 14 maozinha. */
+const T = (n: number, chaves: Chave[], mais: Partial<Ator> = {}): Ator => ({ peca: ['tecno', n], chaves, ...mais });
+const ARQUIVO: Ator = { imagem: 'augusto/arquivo', cobre: true, chaves: [{ em: 0, z: 2, alto: 2.12 }] };
+const caixa = (texto: string, fundo: string, chaves: Chave[], mais: Partial<Ator> = {}): Ator => ({ recado: { texto, cor: '#ffffff', fundo, meio: true }, chaves, ...mais });
+const CLIENTE = { texto: 'CLIENTE', cor: 0xd8407a };
+const AUGUSTO = { texto: 'AUGUSTO', cor: 0x1f8c80 };
+const ROSA = '#d8407a';
+/** A foto que a luta tirou na hora da pancada (Luta.fotografa). */
+const foto = (chaves: Chave[]): Ator => ({ imagem: 'luta/foto', chaves });
+const ele = (n: number, chaves: Chave[]): Ator => ({ peca: ['caretas/augusto', n], chaves });
+const mundo = (camera: Chave[], atores: Ator[]): Plano['camadas'] => [{ tipo: 'mundo', mundo: { mao: 0.002, camera, atores } }];
+/** As quatro versoes da IA, cada uma no seu quadradinho, sempre no mesmo lugar. */
+const LUGAR = [-0.51, -0.17, 0.17, 0.51];
+const opcoes = (entra: (i: number) => number): Ator[] => LUGAR.flatMap((x, i): Ator[] => {
+  const em = entra(i);
+  const surge = (z: number, alto: number): Chave[] => (em > 0 ? [{ em, x, y: -0.09, z, alto: alto * 0.2 }, { em: em + 0.07, alto, curva: 'bate' }] : [{ em: 0, x, y: -0.09, z, alto }]);
+  return [caixa(' ', '#150a1e', surge(1.02, 0.335), { quando: [em, 1] }), caixa(' ', '#8fd8e8', surge(1.01, 0.31), { quando: [em, 1] }), { peca: ['erradas/{ela}', i], quando: [em, 1], chaves: surge(1, 0.305) }];
+});
+const CURTIDAS: [string, number, number][] = [['1 CURTIDA', 0.3, 0.44], ['690 CURTIDAS', 0.44, 0.58], ['69 MIL', 0.58, 0.7], ['6,9 MILHÕES', 0.7, 1]];
+
+export const AJUSTINHO: Cena = {
+  id: 'ajustinho', faixa: 44, baixo: true, texto: { cor: '#e8fbff', contorno: '#14243c' },
+  planos: [
+    {
+      // 1. A luta vira foto, e a foto vira post.
+      dura: 2100, calaMusica: true, sons: [{ em: 0, som: 'flash' }, { em: 700, som: 'trava' }],
+      camadas: mundo([{ em: 0 }], [ARQUIVO,
+        foto([{ em: 0, z: 1, alto: 1.08 }, { em: 0.18 }, { em: 0.4, x: 0.16, y: -0.07, alto: 0.54, curva: 'bate' }]),
+        ele(0, [{ em: 0, x: -1.5, y: 0.12, z: 0.98, alto: 0.7 }, { em: 0.4 }, { em: 0.55, x: -0.6, curva: 'bate' }])]),
+      nome: AUGUSTO, texto: 'PRONTO! FIZ O POST DA LUTA.', textoEm: { tam: 26 },
+    },
+    {
+      // 2. A mensagem que todo designer conhece.
+      dura: 2300, sons: [{ em: 200, som: 'plim' }, { em: 900, som: 'plim' }, { em: 1300, som: 'desgosto' }],
+      camadas: mundo([{ em: 0 }, { em: 1, z: 0.05 }], [ARQUIVO,
+        T(7, [{ em: 0, x: -0.36, y: -0.02, z: 1, alto: 0.6 }]),
+        T(12, [{ em: 0, x: 0.36, y: 0.06, z: 1, alto: 0.84 }]),
+        caixa('AMEI!', ROSA, [{ em: 0.08, x: 0.36, y: -0.16, z: 0.98, alto: 0.03 }, { em: 0.14, alto: 0.075, curva: 'bate' }], { quando: [0.08, 1] }),
+        caixa('SÓ UM', ROSA, [{ em: 0.38, x: 0.36, y: -0.04, z: 0.98, alto: 0.03 }, { em: 0.44, alto: 0.06, curva: 'bate' }], { quando: [0.38, 1] }),
+        caixa('AJUSTINHO', ROSA, [{ em: 0.38, x: 0.36, y: 0.025, z: 0.98, alto: 0.03 }, { em: 0.44, alto: 0.06, curva: 'bate' }], { quando: [0.38, 1] })]),
+      nome: CLIENTE, texto: 'AMEI! SÓ UM AJUSTINHO...', textoEm: { tam: 27 },
+    },
+    {
+      // 3. A logo era pequena, no cantinho. Cresce, cresce, e cai nela.
+      dura: 2700, tremor: [0, 10], congela: { em: 1900, dura: 160 }, sons: [{ em: 800, som: 'plim' }, { em: 1200, som: 'plim' }, { em: 1900, som: 'pancada' }, { em: 1940, som: 'grave' }],
+      camadas: mundo([{ em: 0 }], [ARQUIVO,
+        { pose: 'apanha', pe: true, quadro: 0, quando: [0, 0.7], chaves: [{ em: 0, x: 0, y: 0.27, z: 1.02, alto: 0.58 }] }, { esmagada: 0, quando: [0.7, 1], chaves: [{ em: 0.7, x: 0, y: 0.19, z: 1.02, alto: 0.3 }] },
+        T(10, [{ em: 0, x: 0.52, y: -0.28, z: 1, alto: 0.13 }, { em: 0.28 }, { em: 0.36, y: -0.24, x: 0.46, alto: 0.27, curva: 'bate' }, { em: 0.43 }, { em: 0.52, x: 0, y: -0.38, alto: 0.6, curva: 'bate' }, { em: 0.62, y: -0.4 }, { em: 0.7, y: -0.12, curva: 'acelera' }]),
+        T(9, [{ em: 0, x: 0.95, y: 0.2, z: 0.98, alto: 0.13 }, { em: 0.22, x: 0.62, y: -0.17, curva: 'bate' }, { em: 0.28 }, { em: 0.36, x: 0.64, y: -0.08, curva: 'bate' }, { em: 0.43 }, { em: 0.52, x: 0.36, y: -0.1, curva: 'bate' }, { em: 0.62 }, { em: 0.8, x: 0.5, y: 0 }])]),
+      nome: CLIENTE, texto: 'AUMENTA A LOGO?', textoEm: { tam: 30 },
+    },
+    {
+      // 4. Uma por uma, com calma, para dar para olhar cada desgraca.
+      dura: 2800, sons: [0, 1, 2, 3].map((i) => ({ em: 500 + i * 390, som: 'puf' as const })),
+      camadas: mundo([{ em: 0 }], [ARQUIVO, ...opcoes((i) => 0.18 + i * 0.14)]),
+      nome: CLIENTE, texto: 'FAZ COM IA! É RAPIDINHO!', textoEm: { tam: 27 },
+    },
+    {
+      // 5. Mesmo quadro: quatro xis.
+      dura: 1900, tremor: [0, 6], sons: [...[0, 1, 2, 3].map((i) => ({ em: 250 + i * 190, som: 'soco' as const })), { em: 1350, som: 'pancada' }],
+      camadas: mundo([{ em: 0 }], [ARQUIVO, ...opcoes(() => 0),
+        ...LUGAR.map((x, i): Ator => { const em = 0.13 + i * 0.1; return caixa('X', '#d81e3c', [{ em, x, y: -0.09, z: 0.98, alto: 0.5 }, { em: em + 0.05, alto: 0.17, giro: -0.12, curva: 'bate' }], { quando: [em, 1] }); }),
+        T(13, [{ em: 0.71, x: 0, y: -0.06, z: 0.96, alto: 0.2 }, { em: 0.86, alto: 1.5, curva: 'bate' }], { quando: [0.71, 1] })]),
+      nome: AUGUSTO, texto: 'NENHUMA PRESTA.', textoEm: { tam: 30 },
+    },
+    {
+      // 6. O silencio dele. So a camera chegando.
+      dura: 2300, calaMusica: true, sons: [{ em: 150, som: 'plim' }], silencio: [900, 1400],
+      camadas: mundo([{ em: 0 }, { em: 1, z: 0.2, curva: 'reta' }], [ARQUIVO, ele(1, [{ em: 0, x: 0, y: 0.05, z: 1, alto: 0.84 }])]),
+      nome: CLIENTE, texto: 'HMM... PREFERI A PRIMEIRA.', textoEm: { tam: 27 },
+    },
+    {
+      // 7. Aperta POSTAR, e la vai a foto real da luta.
+      dura: 3000, tremor: [0, 8], sons: [{ em: 520, som: 'plim' }, { em: 900, som: 'soco' }, { em: 1320, som: 'soco' }, { em: 1740, som: 'soco' }, { em: 2100, som: 'pancada' }, { em: 2150, som: 'plateia' }],
+      camadas: mundo([{ em: 0 }], [{ ...ARQUIVO, tinta: 0x6a5c86 },
+        caixa('  ', '#fff6ea', [{ em: 0, y: -0.02, z: 1.02, alto: 0.8 }]),
+        foto([{ em: 0, y: -0.07, z: 1, alto: 0.58 }]),
+        caixa('POSTAR', '#1f8c80', [{ em: 0, y: 0.3, z: 0.99, alto: 0.1 }, { em: 0.17 }, { em: 0.19, alto: 0.08 }, { em: 0.24, alto: 0.1 }], { quando: [0, 0.3] }),
+        T(14, [{ em: 0, x: 0.7, y: 0.7, z: 0.97, alto: 0.24 }, { em: 0.14, x: 0.06, y: 0.42, curva: 'bate' }, { em: 0.17, y: 0.39 }, { em: 0.22, y: 0.43 }, { em: 0.36, x: 0.7, y: 0.7 }], { quando: [0, 0.36] }),
+        ...CURTIDAS.map(([texto, de, ate], i): Ator => caixa(texto, '#d81e5c', [{ em: de, y: 0.3, z: 0.99, alto: 0.05 }, { em: de + 0.04, alto: 0.09 + i * 0.012, curva: 'bate' }], { quando: [de, ate] })),
+        caixa('VIRALIZOU!', '#d81e3c', [{ em: 0.7, y: -0.33, z: 0.96, alto: 0.32 }, { em: 0.75, alto: 0.15, giro: -0.04, curva: 'bate' }], { quando: [0.7, 1] }),
+        ...Array.from({ length: 8 }, (_, i): Ator => { const em = 0.32 + i * 0.07; return { peca: ['cinema', 11], quando: [em, Math.min(1, em + 0.4)], chaves: [{ em, x: (i % 2 ? 1 : -1) * (0.7 + (i % 3) * 0.05), y: 0.5, z: 0.95, alto: 0.09 }, { em: em + 0.4, y: -0.55, alto: 0.15, curva: 'reta' }] }; })]),
+    },
+  ],
+};

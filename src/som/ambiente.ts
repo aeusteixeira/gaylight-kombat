@@ -124,6 +124,17 @@ const LUGARES: Record<IdDoCenario, Lugar> = {
     ],
     susto: () => { for (let i = 0; i < 8; i++) tom(sorte(300, 1200), sorte(200, 900), 0.08, 0.05, 'square', i * 0.05); },
   },
+  sinuca: {
+    chiados: [{ tipo: 'lowpass', f: 320, v: 0.045, onda: 0.05 }],
+    zumbido: { f: 60, v: 0.016 },
+    gente: 0.26,
+    soltos: [
+      { de: 4, ate: 9, som: () => { tom(1250, 900, 0.04, 0.12, 'triangle'); tom(1050, 760, 0.04, 0.09, 'triangle', 0.17); tom(150, 90, 0.16, 0.09, 'sine', 0.62); } }, // bola na cacapa
+      { de: 7, ate: 14, som: () => ruido('bandpass', 900, 1100, 1.6, 0.05) }, // secador
+      { de: 6, ate: 13, som: () => { for (let i = 0; i < 5; i++) voz(sorte(170, 230), 150, 0.11, 0.07, 'a', i * 0.15); } }, // risada
+    ],
+    susto: () => { for (let i = 0; i < 5; i++) voz(sorte(130, 260), sorte(190, 330), 0.45, 0.07, um(['e', 'o']), Math.random() * 0.1); },
+  },
   sede: {
     chiados: [{ tipo: 'lowpass', f: 360, v: 0.07, onda: 0.06 }], // a avenida la fora
     gente: 0.12,

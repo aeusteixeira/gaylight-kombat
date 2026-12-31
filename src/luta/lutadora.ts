@@ -31,6 +31,7 @@ export class Lutadora {
   divina = 0; // quadros que faltam transformada
   usouForma = false; // uma vez por luta
   transforma = false; // pediu neste quadro; a luta abre a cena
+  borrada = false; // maquiada pelo Augusto: ate o fim do round
   cansada = false; // a lerdeza e de tanto rolê, nao de cha
   lerda = 0; // quadros que faltam com os controles lentos
   semOuvido = 0; // quadros ate as orelhas voltarem

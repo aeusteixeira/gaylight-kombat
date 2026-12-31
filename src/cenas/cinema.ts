@@ -213,7 +213,7 @@ const COFRES = [11, 10, 11, 10, 9].flatMap((n, f) => Array.from({ length: n }, (
   const x = 0.5 + ((i - (n - 1) / 2) / n) * 1.08 + (((i * 7 + f * 3) % 5) - 2) * 0.008;
   return { x, y: 0.7 + f * 0.065 + ((i * 5 + f) % 3) * 0.008, tam: 0.72 + f * 0.1, vez: Math.min(1, Math.abs(x - 0.5) * 1.1 + ((i * 11 + f * 17) % 23) / 50), sorte: ((i * 37 + f * 53) % 89) / 89 };
 }));
-const PECAS: Record<string, readonly [number, number]> = { orbita: [4, 3], poses: [3, 3], taxi: [4, 3], cofre: [4, 3], nuvem: [3, 3], explosao: [3, 2], ursa: [4, 2], ursao: [2, 1], esmagadas: [2, 1], cha: [4, 1], xama: [3, 1], eras1: [4, 3], eras2: [4, 3], seres: [4, 3], vidas: [4, 2], bebem: [3, 2], queda: [3, 2], fantasia: [3, 2], sombra: [4, 1], clareira: [4, 2], fogo: [4, 2], ancestrais: [4, 2], velhinha: [4, 1], punho: [2, 1], chama: [3, 1], rio: [1, 1], final: [3, 2], giro: [4, 1], caretas: [5, 1], sonhos: [4, 2], corre: [6, 3], travessia: [4, 3], olhinhos: [3, 1], roupas1: [6, 3], roupas2: [6, 3] }; // colunas e linhas de cada folha de pecas
+const PECAS: Record<string, readonly [number, number]> = { orbita: [4, 3], poses: [3, 3], taxi: [4, 3], cofre: [4, 3], nuvem: [3, 3], explosao: [3, 2], ursa: [4, 2], ursao: [2, 1], esmagadas: [2, 1], arrasto: [5, 1], cha: [4, 1], xama: [3, 1], eras1: [4, 3], eras2: [4, 3], seres: [4, 3], vidas: [4, 2], bebem: [3, 2], queda: [3, 2], fantasia: [3, 2], sombra: [4, 1], clareira: [4, 2], fogo: [4, 2], ancestrais: [4, 2], velhinha: [4, 1], punho: [2, 1], chama: [3, 1], rio: [1, 1], final: [3, 2], giro: [4, 1], caretas: [5, 1], sonhos: [4, 2], corre: [6, 3], travessia: [4, 3], olhinhos: [3, 1], roupas1: [6, 3], augusto: [6, 3], sinuca: [5, 1], mesao: [4, 2], duelo: [4, 4], sino: [3, 1], metrao: [4, 3], metrao2: [4, 4], malva: [4, 4], furo: [3, 1], pisa: [3, 3], show: [4, 3], elenco: [4, 4], noite: [4, 3], ninja: [4, 4], dojo: [6, 4], ninja2: [4, 4], novelo: [4, 3], cinema: [4, 4], tecno: [4, 4], pangare: [4, 2], pangare2: [4, 4], miau: [2, 1], roupas2: [6, 3] }; // colunas e linhas de cada folha de pecas
 /** Frota: o lugar de cada taxi atras do primeiro (em larguras) e a faixa da rua (-1 no fundo, 1 na frente). Ja na ordem de pintar, menos o primeiro. */
 const BANDO = [[0, 0], [-0.55, -1], [-1.75, -1], [-2.95, -1], [-1.2, 0], [-2.35, 0], [-0.62, 1], [-1.85, 1], [-3, 1]];
 /** Explosao: casa da folha, para onde vai (em telas), quanto sobe, tamanho e giro. */
@@ -223,7 +223,7 @@ const BATE = 0.3; // carimbo: parte do plano em que ele encosta
 /** Pede as imagens de uma cena. A luta chama antes, para a cena entrar sem espera. */
 export function carregaCena(cena: Scene, qual: IdDaCena | Cena, ela: string) {
   const roteiro: Cena = typeof qual === 'string' ? CENAS[qual] : qual;
-  for (const p of [...roteiro.planos, ...(roteiro.sorteia?.opcoes ?? [])]) for (const c of p.camadas) {
+  for (const p of [...roteiro.planos, ...(roteiro.sorteia?.opcoes ?? []), ...(roteiro.duelo ? [...roteiro.duelo.ganha, ...roteiro.duelo.perde] : [])]) for (const c of p.camadas) {
     const nome = imagemDa(c, ela);
     if (c.imagem?.endsWith('-{ela}')) carregaSobra(cena, c.imagem.slice(8, -6), ela);
     else if (nome) carregaImagem(cena, nome);
@@ -234,7 +234,7 @@ export function carregaCena(cena: Scene, qual: IdDaCena | Cena, ela: string) {
       carregaImagem(cena, 'pecas/nuvem');
     }
     for (const o of c.mundo?.atores ?? []) {
-      const nome = o.imagem ?? (o.peca ? (o.peca[0].includes('/') ? o.peca[0] : `pecas/${o.peca[0]}`) : o.cara !== undefined ? `cha/${ela}` : o.vida !== undefined ? `vidas/${ela}` : o.esmagada !== undefined ? `esmagadas/${ela}` : o.vitima !== undefined ? `poses/${ela}` : '');
+      const nome = o.imagem?.replace('{ela}', ela) ?? (o.peca ? (o.peca[0].includes('/') ? o.peca[0].replace('{ela}', ela) : `pecas/${o.peca[0]}`) : o.cara !== undefined ? `cha/${ela}` : o.vida !== undefined ? `vidas/${ela}` : o.esmagada !== undefined ? `esmagadas/${ela}` : o.vitima !== undefined ? `poses/${ela}` : '');
       if (nome) carregaImagem(cena, nome);
     }
     if (c.casa) carregaImagem(cena, `pecas/${c.casa[0]}`);
@@ -254,7 +254,14 @@ const jaViu = (id: string) => {
 
 /** fim: `inteira` = chegou ao fim sem apertar PULAR. */
 export interface PedidoDeCena { id: IdDaCena; roteiro?: Cena; // roteiro: cena montada na hora, no lugar da de `id`
-  eu: Personagem; ela: Personagem; deNovo?: boolean; fim: (inteira: boolean) => void }
+  eu: Personagem; ela: Personagem; deNovo?: boolean;
+  maquina?: boolean; // quem soltou o golpe e a maquina: no duelo, quem joga e a outra
+  fim: (inteira: boolean, perdeu: boolean) => void }
+
+/** Duelo, em ms: quando sai o JA!, quanto a maquina demora, e o que ainda nao vale no comeco do plano. */
+const TOQUE = () => matchMedia('(pointer: coarse)').matches;
+const DUELO = { ja: [2200, 4400], maquina: [750, 1150], surdo: 450, mostra: 1000 } as const;
+const sorteado = ([de, ate]: readonly [number, number]) => de + Math.random() * (ate - de);
 
 /** Toca qualquer cena de config/cenas por cima da luta congelada. */
 export class Cinema extends Scene {
@@ -300,6 +307,8 @@ export class Cinema extends Scene {
     const { width: w, height: h } = this.scale;
     for (const p of this.roteiro.planos) for (const c of p.camadas) if (c.imagem?.endsWith('-{ela}')) montaSobra(this, c.imagem.slice(8, -6), this.pedido.ela.id);
     this.plano = -1;
+    this.duelo = null;
+    this.perdeu = false;
     this.t = this.total = this.saindo = 0;
     this.vivas = [];
     this.fundo = this.add.rectangle(w / 2, h / 2, w * 1.2, h * 1.2, 0x000000).setAlpha(0);
@@ -324,10 +333,15 @@ export class Cinema extends Scene {
       const adianta = () => { if (this.puxa() || this.total < this.surdaAte) return; if (this.novela) this.novela.fim(); else if (this.t > 350) { calaCanto(); this.proximo(); } };
       if (this.roteiro.livre) this.input.on('pointerup', (_: unknown, embaixo: unknown[]) => !embaixo.includes(pula) && adianta());
       this.input.keyboard?.on('keydown', (e: KeyboardEvent) => {
+        if (this.duelo && e.code !== 'Escape') return; // no duelo, toda tecla e tiro
         if (e.code !== 'Escape' && !e.repeat && this.puxa()) return;
         if (this.roteiro.livre && !e.repeat && ['Enter', 'Space', 'ArrowRight'].includes(e.code)) adianta();
         else if (['Enter', 'Space', 'Escape'].includes(e.code)) this.acaba();
       });
+    }
+    if (this.roteiro.duelo) {
+      this.input.on('pointerdown', () => this.atira());
+      this.input.keyboard?.on('keydown', (e: KeyboardEvent) => !e.repeat && e.code !== 'Escape' && this.atira());
     }
     for (const p of this.roteiro.planos) {
       if (p.fala) preparaCanto(`fala-${p.fala}`);
@@ -337,6 +351,71 @@ export class Cinema extends Scene {
     this.calaMusica = this.roteiro.musica ? tocaMusica(this.roteiro.musica) : null;
     this.proximo();
     this.update(0, 0);
+  }
+
+  private perdeu = false; // no duelo, quem soltou o golpe foi mais devagar
+  /** O duelo correndo: ms ate agora, a hora do JA!, quanto a maquina demora, e o ms em que se decidiu. */
+  private duelo: { ms: number; ja: number; maquina: number; saiu: boolean; acabou: number; avisou?: number; bate?: number } | null = null;
+
+  /** Quem joga apertou. Antes do JA! e queimar a largada. */
+  private atira() {
+    const d = this.duelo;
+    if (!d || d.acabou || d.ms < DUELO.surdo) return;
+    // A primeira vez antes da hora so avisa; a segunda queima a largada.
+    if (!d.saiu && !d.avisou) {
+      d.avisou = d.ms;
+      d.ja = Math.max(d.ja, d.ms + 1300);
+      this.titulo.setText('CALMA!');
+      toca('trava');
+      return;
+    }
+    if (!d.saiu && d.ms < d.avisou! + 350) return;
+    this.decide(d.saiu, d.saiu ? 'GANHOU!' : 'QUEIMOU!');
+  }
+
+  private decide(jogadora: boolean, titulo: string) {
+    this.titulo.setText(titulo).setColor(jogadora ? '#7dff6a' : '#ff3b3b').setFontSize(104);
+    const d = this.duelo!;
+    this.texto.setText(jogadora ? `EM ${((d.ms - d.ja) / 1000).toFixed(2).replace('.', ',')} SEGUNDO` : '').setFontSize(34);
+    this.placa.clear();
+    this.duelo!.acabou = this.duelo!.ms;
+    this.perdeu = jogadora === !!this.pedido.maquina;
+    toca(jogadora ? 'tiro' : 'desgosto');
+  }
+
+  private passoDuelo(ms: number) {
+    const d = this.duelo!;
+    d.ms += ms;
+    if (d.acabou) {
+      if (d.ms < d.acabou + DUELO.mostra) return;
+      const { ganha, perde } = this.roteiro.duelo!;
+      this.duelo = null;
+      this.roteiro = { ...this.roteiro, planos: [...this.roteiro.planos.slice(0, this.plano + 1), ...(this.perdeu ? perde : ganha)] };
+      return this.proximo();
+    }
+    if (!d.saiu && d.ms < d.ja) {
+      // Coracao: bate cada vez mais depressa.
+      if (d.ms >= (d.bate ?? 300)) {
+        d.bate = d.ms + Math.max(280, 820 - d.ms * 0.16);
+        toca('tambor');
+      }
+      if (!d.avisou || d.ms > d.avisou + 800) this.titulo.setText('ESPERA...');
+      this.titulo.setColor('#ffe9b0').setFontSize(56);
+      this.texto.setText(`QUANDO APARECER "JÁ!", ${TOQUE() ? 'TOCA NA TELA' : 'APERTA QUALQUER TECLA'}`);
+    }
+    if (!d.saiu && d.ms >= d.ja) {
+      d.saiu = true;
+      this.texto.setText(TOQUE() ? 'TOCA AGORA!' : 'APERTA AGORA!').setFontSize(46);
+      this.titulo.setText('JÁ!').setColor('#ff3b3b').setFontSize(200);
+      this.cameras.main.shake(180, 0.012);
+      toca('pancada');
+    }
+    if (!d.saiu) return;
+    // A barra esvazia: e o tempo que a outra leva para atirar.
+    const [resta, larga] = [Math.max(0, 1 - (d.ms - d.ja) / d.maquina), 520];
+    const [x, y] = [(this.scale.width - larga) / 2, this.scale.height * 0.55];
+    this.placa.clear().fillStyle(0x150a1e).fillRect(x - 7, y - 7, larga + 14, 40).fillStyle(0x4a1a10).fillRect(x, y, larga, 26).fillStyle(0xffd23f).fillRect(x, y, larga * resta, 26);
+    if (!resta) this.decide(false, 'DEMOROU!');
   }
 
   private placa!: GameObjects.Graphics;
@@ -378,6 +457,7 @@ export class Cinema extends Scene {
     const p = this.roteiro.planos[this.plano];
     if (this.ambiente && this.ambiente.nome !== p?.ambiente) { this.ambiente.cala(); this.ambiente = null; }
     if (!p) return this.acaba();
+    this.duelo = p.duelo ? { ms: 0, ja: sorteado(DUELO.ja), maquina: sorteado(DUELO.maquina), saiu: false, acabou: 0 } : null;
     if (p.precisa && !this.textures.exists(chaveDe(p.precisa))) return this.proximo();
     if (p.novela) {
       if (!Novela.tem(this)) return this.proximo();
@@ -407,7 +487,7 @@ export class Cinema extends Scene {
       this.placa.fillStyle(0x150a1e, 0.94).fillRect(x0 - 6, y0 - 6, x1 - x0 + 12, y1 - y0 + 12).fillStyle(p.nome.cor).fillRect(x0, y0, x1 - x0, y1 - y0).fillStyle(0x21102e).fillRect(x0 + 5, y0 + 5, x1 - x0 - 10, y1 - y0 - 10);
       this.placa.fillStyle(0x150a1e).fillRect(x0 + 8, y0 - 32, placa + 12, 48).fillStyle(p.nome.cor).fillRect(x0 + 14, y0 - 26, placa, 36).fillStyle(0x150a1e, 0.45).fillRect(x0 + 18, y0 - 22, placa - 8, 28);
     }
-    this.titulo.setText(p.titulo ?? '');
+    this.titulo.setText(p.titulo ?? '').setColor('#ff3b3b').setFontSize(104);
     this.celular.setVisible(!!p.replay);
     for (const c of p.camadas) {
       const quantas = c.tipo === 'tunel' ? 26 : c.tipo === 'folhas' ? 16 : c.tipo === 'mandala' || c.tipo === 'medo' || c.tipo === 'desaba' ? 2 : c.tipo === 'planta' ? 4 : c.tipo === 'copos' ? COPOS.length : c.tipo === 'chuva' ? PILHA.length : c.tipo === 'frota' ? BANDO.length + 3 : c.tipo === 'saraivada' ? COFRES.length : c.tipo === 'dinheiro' ? 76 : c.tipo === 'ceu' ? 1 + CEU.length * 2 : c.tipo === 'explosao' ? DESTROCOS.length + 1 : ['olhos', 'broto', 'textao', 'pauta', 'relogio', 'menu', 'barra', 'app', 'clima', 'caixinha', 'mundo'].includes(c.tipo) ? 0 : 1;
@@ -707,10 +787,11 @@ export class Cinema extends Scene {
       const ator = { ...original };
       const lados = ator.repete ?? 0;
       for (let copia = -lados; copia <= lados; copia++) {
-        const folha = ator.peca ? ator.peca[0] : ator.cara !== undefined ? `cha/${this.pedido.ela.id}` : ator.vida !== undefined ? `vidas/${this.pedido.ela.id}` : ator.esmagada !== undefined ? `esmagadas/${this.pedido.ela.id}` : ator.vitima !== undefined ? `poses/${this.pedido.ela.id}` : '';
-        const chave = chaveDe(ator.imagem ?? (folha.includes('/') ? folha : `pecas/${folha}`));
+        const folha = ator.peca ? ator.peca[0].replace('{ela}', this.pedido.ela.id) : ator.cara !== undefined ? `cha/${this.pedido.ela.id}` : ator.vida !== undefined ? `vidas/${this.pedido.ela.id}` : ator.esmagada !== undefined ? `esmagadas/${this.pedido.ela.id}` : ator.vitima !== undefined ? `poses/${this.pedido.ela.id}` : '';
+        const chave = chaveDe(ator.imagem?.replace('{ela}', this.pedido.ela.id) ?? (folha.includes('/') ? folha : `pecas/${folha}`));
         let img: GameObjects.Image;
         if (ator.luz !== undefined) img = this.clarao().setTint(ator.luz);
+        else if (ator.recado) img = this.recado(ator.recado);
         else if (ator.pose) img = this.recorte(ator.pose, ator.minha ? this.pedido.eu : undefined, ator.quadro);
         else if (!this.textures.exists(chave)) {
           if (ator.vitima === undefined && ator.esmagada === undefined && ator.cara === undefined) continue;
@@ -727,6 +808,22 @@ export class Cinema extends Scene {
       }
     }
     return new Palco3d(this, m, pecas);
+  }
+
+  /** Letras numa caixinha: comentario da live, AO VIVO, SEM SINAL. */
+  private recado(r: NonNullable<Mundo['atores'][number]['recado']>) {
+    const chave = `recado-${r.cor}-${r.texto}`;
+    if (!this.textures.exists(chave)) {
+      const mede = this.add.text(0, 0, r.texto, { fontFamily: FONTE, fontSize: '28px', color: r.cor });
+      const [w, h] = [Math.ceil(mede.width) + 32, 60];
+      const tela = this.textures.createCanvas(chave, w, h)!;
+      const c = tela.context;
+      if (r.fundo) { c.fillStyle = r.fundo; c.fillRect(0, 0, w, h); }
+      c.drawImage(mede.canvas, 16, (h - mede.height) / 2 + 2);
+      tela.refresh();
+      mede.destroy();
+    }
+    return this.add.image(0, 0, chave).setOrigin(r.meio ? 0.5 : 0, 0.5);
   }
 
   /** Bola de luz que se apaga nas beiras, somada ao que esta embaixo. */
@@ -1157,6 +1254,13 @@ export class Cinema extends Scene {
 
   private acaba() {
     if (this.saindo) return;
+    // Pular antes do duelo leva ate ele: o resultado e jogado, nao da para fugir.
+    const qual = this.roteiro.planos.findIndex((p) => p.duelo);
+    if (qual >= 0 && this.plano <= qual) {
+      if (this.plano === qual) return;
+      this.plano = qual - 1;
+      return this.proximo();
+    }
     this.saindo = 1;
     this.novela?.fecha();
     this.ambiente?.cala();
@@ -1167,7 +1271,7 @@ export class Cinema extends Scene {
       localStorage.setItem(`gk-viu-${this.pedido.id}`, '1');
     } catch { /* sem armazenamento: o botao de pular nao aparece, so isso */ }
     this.scene.stop();
-    this.pedido.fim(!this.roteiro.planos[this.plano]);
+    this.pedido.fim(!this.roteiro.planos[this.plano], this.perdeu);
   }
 
   update(_: number, dt: number) {
@@ -1175,6 +1279,7 @@ export class Cinema extends Scene {
     if (this.novela) return this.novela.passo(dt);
     const ms = Math.min(dt, 60);
     this.total += ms;
+    if (this.duelo) this.passoDuelo(ms);
     let p = this.roteiro.planos[this.plano] as Plano;
     if (p.congela && this.t >= p.congela.em && this.gelo < p.congela.dura) this.gelo += ms;
     else if (p.aperta) {
@@ -1182,6 +1287,7 @@ export class Cinema extends Scene {
       this.t += (Math.min(1.03, this.puxou) * p.dura * 1.02 - this.t) * Math.min(1, ms / 110);
       if (this.t >= p.dura) this.surdaAte = this.total + 2400;
     } else this.t += p.lenta && this.t >= p.lenta.de && this.t < p.lenta.ate ? ms * p.lenta.vel : ms;
+    if (this.duelo) this.t = Math.min(this.t, p.dura - 1);
     if (this.t >= p.dura) {
       this.proximo();
       if (this.saindo) return;
@@ -1444,6 +1550,7 @@ export class Cinema extends Scene {
     // O titulo cai de cima, bate e fica.
     const cai = Math.min(1, this.t / 170);
     this.titulo.setPosition(w / 2, h * 0.36).setAlpha(cai).setScale(1.7 - 0.7 * cai + Math.max(0, 1 - Math.abs(this.t - 230) / 60) * 0.06);
+    for (const o of [this.placa, this.nome, this.texto]) o.setVisible(this.t >= (p.falaEm ?? 0));
     if (p.nome) this.texto.setPosition(74, this.roteiro.baixo ? 628 : 584).setAlpha(Math.min(1, Math.max(0, (this.t - 120) / 120))).setScale(1);
     else this.texto.setPosition((p.textoEm?.x ?? 0.5) * w, p.textoEm?.y ? p.textoEm.y * h : this.roteiro.rodape ? h - this.roteiro.rodape / 2 : h - this.faixa - 58).setAlpha(Math.min(1, Math.max(0, (this.t - 180) / 160))).setScale(this.roteiro.rodape ? 1 : 1 + 0.05 * a);
 
