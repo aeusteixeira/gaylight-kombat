@@ -1,14 +1,14 @@
 import type { GameObjects, Scene } from 'phaser';
 import { CHAO, PAREDE } from '../config/ajustes';
 import type { Especial, Golpe } from '../config/personagens';
-import { imagemDoEfeito, peca } from '../arte/folhas';
+import { imagemDoEfeito, peca, susto } from '../arte/folhas';
 import type { Lutadora } from './lutadora';
 
 type Imagem = GameObjects.Image;
-interface Voo { de: Lutadora; em: Lutadora; g: Golpe; img: Imagem; id: string; x: number; antes: number; lado: 1 | -1; v: number; y: number; t: number; fim: number; gira: number; tamanho: number; dura: number; fumaca: boolean; pula: number; acertou: boolean; bicho?: { gruda: number; arranha: number; grito: string[] }; preso: number; quica: number; quadro?: number; tabelou?: boolean; eco?: boolean; laco?: number; corda?: GameObjects.Graphics }
+interface Voo { de: Lutadora; em: Lutadora; g: Golpe; img: Imagem; id: string; x: number; antes: number; lado: 1 | -1; v: number; y: number; t: number; fim: number; gira: number; tamanho: number; dura: number; fumaca: boolean; pula: number; acertou: boolean; bicho?: { gruda: number; arranha: number; grito: string[] }; preso: number; quica: number; quadro?: number; tabelou?: boolean; eco?: boolean; laco?: number; volta?: number; corpo?: boolean; corda?: GameObjects.Graphics }
 /** Parede: `cai` conta desde que ele derrubou. `lados`: de que lado dela cada uma esta; so pulando se troca. */
 interface Parede { de: Lutadora; em: Lutadora; g: Golpe; img: Imagem; id: string; x: number; lado: 1 | -1; t: number; dura: number; aguenta: number; treme: number; cai: number; caida: boolean; fim: number; lados: Map<Lutadora, number> }
-interface Raiz { de: Lutadora; em: Lutadora; e: Especial; img: Imagem; id: string; t: number; pegou: boolean; fim: number; mata?: Puxada }
+interface Raiz { de: Lutadora; em: Lutadora; e: Especial; img: Imagem; id: string; t: number; pegou: boolean; fim: number; mata?: Puxada; cadeira?: { de: number } }
 /** A viagem por baixo da terra: `t` conta desde que a raiz fechou. */
 interface Puxada { t: number; de: number; ate: number; buraco: Imagem; monte: Imagem; tatu: Imagem }
 interface Colo { de: Lutadora; img: Imagem; bracos: Imagem; t: number; fim: number; bate: number; x: number }
@@ -25,6 +25,7 @@ export interface Avisos {
   parede: (x: number, como: 'sobe' | 'segura' | 'racha' | 'quebra' | 'empurra' | 'caiu') => void;
   cuspiu: (de: Lutadora, em: Lutadora, e: Especial & { tipo: 'prisao' }) => void;
   escapou: (em: Lutadora, gritos: string[]) => void;
+  enrolou: (de: Lutadora) => void;
 }
 
 /** Da parede, em quadros e pixels: quanto demora para subir e para tombar, o quanto e alta e grossa. */
@@ -63,7 +64,7 @@ export class Magias {
       if (e.come) de.vida = Math.min(de.p.vida, de.vida + e.come);
       for (let i = 0; i < (e.leque ?? 1); i++) {
       const x = de.x + de.lado * (150 - i * 95);
-      this.voos.push({ de, em, g: e.golpe, img: this.nova(id, `${e.efeito}1`, 18), id: `${id}/${e.efeito}`, x, antes: x, lado: de.lado, v: e.velocidade, y: CHAO - (e.altura ?? 262) + (i % 2 ? 34 : i * -17), t: 0, fim: 0, gira: e.gira ?? 0, tamanho: e.tamanho ?? 1, dura: e.dura ?? Infinity, fumaca: !!e.fumaca, pula: e.pula ?? 0, acertou: false, bicho: e.bicho, preso: 0, quica: e.quica ?? 0, eco: !!(e.quica || e.leque), laco: e.laco, corda: e.laco ? this.cena.add.graphics().setDepth(17) : undefined, quadro: e.leque ? 1 + (i % 4) : undefined });
+      this.voos.push({ de, em, g: e.golpe, img: this.nova(id, `${e.efeito}1`, 18), id: `${id}/${e.efeito}`, x, antes: x, lado: de.lado, v: e.velocidade, y: CHAO - (e.altura ?? 262) + (i % 2 ? 34 : i * -17), t: 0, fim: 0, gira: e.gira ?? 0, tamanho: e.tamanho ?? 1, dura: e.dura ?? Infinity, fumaca: !!e.fumaca, pula: e.pula ?? 0, acertou: false, bicho: e.bicho, preso: 0, quica: e.quica ?? 0, eco: !!(e.quica || e.leque), laco: e.laco, volta: e.volta, corpo: e.corpo, corda: e.laco ? this.cena.add.graphics().setDepth(17) : undefined, quadro: e.leque ? 1 + (i % 4) : undefined });
       }
     } else if (e.tipo === 'parede') {
       for (const p of this.paredes) if (p.de === de) p.fim ||= 1; // uma por vez
@@ -76,7 +77,7 @@ export class Magias {
       if (urso) this.colos.push({ de, t: 0, fim: 0, bate: 0, x: de.x, img: this.cena.add.image(0, 0, ...urso).setOrigin(0.5, 1).setDepth(8).setVisible(false), bracos: this.cena.add.image(0, 0, ...peca(this.cena, 'abraco', 4)!).setOrigin(0.5, 1).setDepth(12).setVisible(false) });
       else this.nuvens.push({ de, id: `${id}/${e.efeito}`, t: 0, fim: 0, bolas: [0, 1, 2, 3, 4, 5].map(() => this.nova(id, `${e.efeito}1`, 13)) });
     } else {
-      this.raizes.push({ de, em, e, id: `${id}/${e.efeito}`, t: 0, fim: 0, pegou: false, img: this.nova(id, `${e.efeito}1`, 19).setOrigin(0.5, 1) });
+      this.raizes.push({ de, em, e, id: `${id}/${e.efeito}`, t: 0, fim: 0, pegou: false, img: this.nova(id, `${e.efeito}1`, 19).setOrigin(0.5, 1), cadeira: e.tipo === 'prisao' && e.cadeira && peca(this.cena, 'vcoisas', 5) ? { de: de.x + de.lado * 130 } : undefined });
     }
   }
 
@@ -190,6 +191,7 @@ export class Magias {
 
   /** Como o corpo aparece enquanto a mata leva. */
   corpo(l: Lutadora) {
+    if (this.raizes.some((r) => r.em === l && r.cadeira && r.pegou && !r.fim && l.estado === 'presa') && susto(this.cena, l.p.id, 2)) return { some: true, baixo: 0, alto: 0, giro: 0 };
     const m = this.raizes.find((r) => r.em === l && r.mata && !r.fim)?.mata;
     if (!m || m.t >= CAI) return null;
     if (m.t < PUXAO.afunda) return { some: false, baixo: (m.t / PUXAO.afunda) ** 2 * l.p.altura * 1.1, alto: 0, giro: 0 };
@@ -286,11 +288,30 @@ export class Magias {
         }
         continue;
       }
-      v.x += v.lado * v.v;
+      if (v.volta !== undefined && (v.acertou || v.t >= v.volta)) {
+        // Volta sozinho para o cabelo, venha ela de onde vier.
+        const falta = v.de.x - v.x;
+        if (Math.abs(falta) <= v.v + 6) {
+          v.fim = SOME + 1;
+          this.avisa.enrolou(v.de);
+          continue;
+        }
+        v.x += Math.sign(falta) * v.v;
+        v.y += (CHAO - v.de.y - v.de.p.flutua - v.de.p.altura * 0.9 - v.y) * 0.12;
+        continue;
+      }
+      if (v.corpo) {
+        if (v.de.estado !== 'especial' || v.t >= v.dura) {
+          v.fim = SOME + 1;
+          continue;
+        }
+        v.x = v.de.x + v.lado * 95;
+      } else v.x += v.lado * v.v;
       const muro = this.paredes.find((p) => p.de === v.em && !p.fim && !p.cai && (p.x - v.antes) * v.lado >= 0 && (p.x - v.x) * v.lado <= 0);
       if (muro) { // a magia da outra morre na parede
         v.x = muro.x - v.lado * 30;
         v.fim = 1;
+        if (v.corpo) v.de.trombou = true;
         this.racha(muro, 1);
         continue;
       }
@@ -299,9 +320,10 @@ export class Magias {
         this.cena.tweens.add({ targets: c, alpha: 0, scaleY: v.img.scaleY * 0.55, duration: 230, onComplete: () => c.destroy() });
       }
       if (v.fumaca && v.t % 3 === 0) this.avisa.rastro(v.x - v.lado * 110, v.y + (Math.random() - 0.5) * 70);
-      if (!v.acertou && !v.em.fora && Math.abs(v.em.x - v.x) < v.em.p.largura + 40) {
+      if (!v.acertou && !v.em.fora && Math.abs(v.em.x - v.x) < v.em.p.largura + (v.corpo ? -5 : 40)) {
         v.acertou = true;
-        v.fim = 1;
+        if (v.volta === undefined) v.fim = 1;
+        if (v.corpo) v.de.trombou = true;
         v.img.setDepth(9); // passa por ela e se desfaz atras: a careta aparece
         this.avisa.acerta(v.de, v.em, v.g, v.em.x - v.lado * v.em.p.largura * 0.4, v.y, v.lado, v.tabelou);
         if (v.laco && v.em.estado === 'apanha' && v.em.prende(v.laco)) {
@@ -404,6 +426,23 @@ export class Magias {
     seta(0x150a1e, 5); seta(0xffffff, 3.7);
   }
 
+  /** Vem deslizando pelo chao; a outra senta, se debate; quando sai, a cadeira fica aberta. */
+  private desenhaCadeira(r: Raiz, de: number, a: number) {
+    const { em } = r;
+    const lado = em.x >= r.de.x ? 1 : -1;
+    const some = r.fim / SOME;
+    const sentada = r.pegou && !r.fim && susto(this.cena, em.p.id, 2);
+    r.img.setTexture(...(sentada || peca(this.cena, 'vcoisas', r.pegou ? 6 : 5)!)).setAlpha(1 - some).setVisible(true).setDepth(sentada ? 11 : 9);
+    if (sentada) {
+      const s = em.p.altura / 410;
+      const cai = Math.max(0, 1 - (r.t - BROTA) / 8);
+      r.img.setPosition(em.x, CHAO + 8 - cai * 26).setScale(s * lado, s * (1 + Math.sin(r.t * 0.55) * 0.02)).setRotation(Math.sin(r.t * 0.5) * 0.05);
+      return;
+    }
+    const p = Math.min(1, (r.t + a) / BROTA);
+    r.img.setPosition(r.pegou ? em.x : de + (em.x + lado * 14 - de) * p * (2 - p), CHAO + 8).setScale(0.56 * lado, 0.56).setRotation(r.pegou ? 0 : Math.sin(r.t * 0.9) * 0.05);
+  }
+
   desenha(a: number) {
     const parte = (id: string) => id.split('/') as [string, string];
     for (const v of this.voos) {
@@ -413,7 +452,7 @@ export class Magias {
       if (v.corda) this.desenhaLaco(v, a);
       const cresce = (Math.min(1, 0.45 + v.t * 0.06) + some * 0.35) * v.tamanho;
       v.img.setPosition(v.antes + (v.x - v.antes) * a, v.y + Math.sin(v.t * (v.preso ? 1.4 : 0.35)) * (v.bicho && !v.preso ? 9 : 5) - (v.fim ? 0 : Math.abs(Math.sin(v.t * 0.2)) * v.pula)).setScale(v.lado * cresce, cresce).setAlpha(1 - some).setVisible(true);
-      if (v.laco && v.preso) v.img.setVisible(false);
+      if ((v.laco && v.preso) || v.corpo) v.img.setVisible(false);
       v.img.setRotation(v.fim ? 0 : (v.t + a) * v.gira * Math.PI * 2 * v.lado);
     }
     for (const p of this.paredes) this.desenhaParede(p, a);
@@ -421,6 +460,10 @@ export class Magias {
     for (const r of this.raizes) {
       if (r.mata) {
         this.desenhaPuxada(r, r.mata, a);
+        continue;
+      }
+      if (r.cadeira) {
+        this.desenhaCadeira(r, r.cadeira.de, a);
         continue;
       }
       if (r.e.tipo === 'prisao' && r.e.puxa && !r.fim) {

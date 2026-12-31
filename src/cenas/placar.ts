@@ -266,7 +266,7 @@ export class Placar extends Scene {
   /** So aparece quando da para virar: barra cheia e ainda nao usou nesta luta. No PC, o desenho com a tecla. */
   private criaForma(l: Lutadora, x: number, y: number, toque: boolean) {
     const b: BotaoDeToque = { tecla: 'forma', x, y, raio: 0, apertado: false };
-    const { tipo, nome } = l.p.forma ?? { tipo: l.p.selo ?? ('taxi' as const), nome: l.p.selo ? 'MAUÁ' : '69' };
+    const { tipo, nome } = l.p.forma ?? { tipo: l.p.selo ?? ('taxi' as const), nome: { taxi: '69', bola8: 'MAUÁ', monstro: 'SÓ UMA' }[l.p.selo ?? 'taxi'] };
     const [disco, icone] = iconeDaForma(this, tipo);
     const t = this.add.text(1, 36, toque ? nome : '3', { fontFamily: FONTE, fontSize: toque ? '16px' : '22px', color: '#fff6c8', stroke: '#150a1e', strokeThickness: 7 }).setOrigin(0.5);
     this.forma = { l, b, g: this.add.container(x, y, icone ? [disco, icone, t] : [disco, t]).setVisible(false) };

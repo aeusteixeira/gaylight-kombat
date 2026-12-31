@@ -329,7 +329,7 @@ export class Boneco {
         this.mostra(e.pose, imp);
         this.sx.tranco(1.14);
         this.sy.tranco(0.92);
-        if (e.tipo === 'projetil') this.dx.tranco(-16); // o sopro empurra ela de volta
+        if (e.tipo === 'projetil' && !e.corpo) this.dx.tranco(-16); // o sopro empurra ela de volta
       } else if (l.t > e.preparo + e.retorno * 0.6) this.mostra(e.pose, n - 1);
     } else if (l.estado === 'mana' && l.mana) {
       const m = l.mana;

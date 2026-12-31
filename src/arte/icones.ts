@@ -8,6 +8,8 @@ export function iconeDaMana(cena: Scene, tipo: GolpeDeMana['icone'], raio: numbe
   // O cavalo robo com cara de tedio: a mesma cara que aparece na cena.
   const cavalo = tipo === 'cavalo' && peca(cena, 'pangare', 4);
   const sino = tipo === 'sino' && peca(cena, 'duelo', 4);
+  const casa = tipo === 'bar' ? peca(cena, 'vlugar', 22) : tipo === 'sol' && peca(cena, 'vlugar', 20);
+  if (casa) return cena.add.image(0, -raio * 0.24, ...casa).setScale((raio * 1.75) / 440).setRotation(tipo === 'bar' ? 0.45 : 0);
   const desenho = tipo === 'nuvem' ? peca(cena, 'metrao', 6) : tipo === 'lua' && peca(cena, 'malva', 6);
   if (desenho) return cena.add.image(0, tipo === 'nuvem' ? -raio * 0.55 : -raio * 0.3, ...desenho).setScale((raio * (tipo === 'nuvem' ? 2 : 1.7)) / 440);
   if (sino) return cena.add.image(0, -raio * 0.14, ...sino).setScale((raio * 1.4) / 400);
@@ -90,8 +92,8 @@ export function iconeDaMana(cena: Scene, tipo: GolpeDeMana['icone'], raio: numbe
 }
 
 /** Disco de raio 54 com o desenho do supremo. */
-export function iconeDaForma(cena: Scene, tipo: NonNullable<Personagem['forma']>['tipo'] | 'taxi' | 'bola8'): [GameObjects.Graphics, GameObjects.Image | null] {
-  const [escura, cor, clara] = { luz: [0x3a2408, 0xffe27a, 0xfff6c8], fumaca: [0x21143a, 0xb49ae0, 0xe8def8], peca: [0x3a0612, 0xd02848, 0xffd23f], laje: [0x0a2a5a, 0x4ab8ff, 0xfff066], gata: [0x3a0a34, 0xff7ab8, 0xffd0e4], taxi: [0x2a2408, 0xffd23f, 0xfff6df], bola8: [0x06281a, 0x2f9a5c, 0xd8ffe8] }[tipo];
+export function iconeDaForma(cena: Scene, tipo: NonNullable<Personagem['forma']>['tipo'] | NonNullable<Personagem['selo']>): [GameObjects.Graphics, GameObjects.Image | null] {
+  const [escura, cor, clara] = { luz: [0x3a2408, 0xffe27a, 0xfff6c8], fumaca: [0x21143a, 0xb49ae0, 0xe8def8], peca: [0x3a0612, 0xd02848, 0xffd23f], laje: [0x0a2a5a, 0x4ab8ff, 0xfff066], gata: [0x3a0a34, 0xff7ab8, 0xffd0e4], taxi: [0x2a2408, 0xffd23f, 0xfff6df], bola8: [0x06281a, 0x2f9a5c, 0xd8ffe8], monstro: [0x140c30, 0x6a5ad8, 0xffa040] }[tipo];
   const disco = cena.add.graphics().fillStyle(escura, 0.8).fillCircle(0, 0, 58).fillStyle(cor, 0.45).fillCircle(0, 0, 54).lineStyle(6, clara, 1).strokeCircle(0, 0, 54);
   let icone: GameObjects.Image | null = null;
   const bloco = (c: number, bx: number, by: number, bw: number, bh: number) => disco.fillStyle(c).fillRect(bx, by, bw, bh);
@@ -119,6 +121,9 @@ export function iconeDaForma(cena: Scene, tipo: NonNullable<Personagem['forma']>
   } else if (tipo === 'bola8') {
     disco.fillStyle(0x150a1e).fillCircle(0, -8, 32).fillStyle(0xfff6df).fillCircle(0, -10, 16).fillStyle(0x8a80a8).fillEllipse(-14, -28, 12, 7);
     disco.lineStyle(5, 0x150a1e).strokeCircle(0, -15, 4.5).strokeCircle(0, -5, 5.5);
+  } else if (tipo === 'monstro') {
+    const olhos = peca(cena, 'vmonstro', 13);
+    if (olhos) icone = cena.add.image(0, -14, ...olhos).setScale(100 / 440);
   } else if (tipo === 'taxi') {
     const [textura, quadro] = imagemDoEfeito(cena, 'soriri', 'taxi1');
     icone = cena.add.image(0, -9, textura, quadro);

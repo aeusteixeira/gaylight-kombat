@@ -29,7 +29,7 @@ export interface Golpe {
 interface EspecialBase {
   nome: string; // o que aparece no botao
   efeito: string; // nome da folha do efeito: <efeito>.png
-  pose: 'especial' | 'vitoria' | 'conjura' | 'navalha' | 'bafo' | 'cartao' | 'marmita' | 'pisao' | 'gata' | 'muque';
+  pose: 'especial' | 'vitoria' | 'conjura' | 'navalha' | 'bafo' | 'cartao' | 'marmita' | 'pisao' | 'gata' | 'muque' | 'bobe' | 'tropeco';
   impacto: number; // quadro da pose em que o golpe sai, contando do 0
   preparo: number;
   retorno: number;
@@ -37,7 +37,7 @@ interface EspecialBase {
   naoRepete?: boolean; // so volta depois de usar outro golpe
   som: 'flash' | 'miau' | 'pisao' | 'sopro' | 'maraca' | 'raiz' | 'arremesso' | 'megafone' | 'cadeiras' | 'papel' | 'tiro' | 'trava' | 'corte' | 'solta' | 'bafo' | 'baforada' | 'tacada';
   fala?: string | string[]; // o que ela grita ao soltar; com varias, sorteia
-  icone?: [peca: 'abraco' | 'puxa', casa: number]; // desenho do botao, quando nao e o efeito
+  icone?: [peca: 'abraco' | 'puxa' | 'vcoisas', casa: number]; // desenho do botao, quando nao e o efeito
   canto?: string; // gravacao que entra junto: assets/sons/<canto>.mp3
 }
 export type Especial = EspecialBase & (
@@ -52,6 +52,8 @@ export type Especial = EspecialBase & (
     leque?: number; quica?: number;
     /** laco: se pegar sem defesa, prende por estes quadros e arrasta a outra ate a frente de quem jogou. */
     laco?: number;
+    /** volta: depois destes quadros, ou de acertar, volta para o cabelo de quem jogou. corpo: quem voa e ela mesma, nesta velocidade. */
+    volta?: number; corpo?: true;
     /** pula: vai quicando esta altura. sorteia: um destes a cada vez, com a fala dele, no lugar de efeito e fala. */
     pula?: number; sorteia?: { efeito: string; fala: string }[] }
   /** parede: sobe na frente dele e fica `dura` quadros. Segura `aguenta` golpes da outra, e magia tambem; quem fez chuta,
@@ -63,7 +65,9 @@ export type Especial = EspecialBase & (
    *  remarca: chance (0 a 1) de soltar antes e deixar a outra desanimada, lenta por um segundo. */
   | { tipo: 'prisao'; prende: number; tamanho: number; presa: string[]; escapou: string[]; resposta?: string; remarca?: number;
     /** puxa: some no chao, vai por baixo da terra ate a frente de quem prendeu e sai de cabeca para baixo. */
-    puxa?: { dano: number; eu: string; ela: string[] } }
+    puxa?: { dano: number; eu: string; ela: string[] };
+    /** cadeira: em vez de brotar do chao, vem deslizando, e a outra fica sentada nela (assets/cenas/susto/<id>.png). */
+    cadeira?: true }
 );
 
 /** Golpe de cinema: gasta mana e so roda a cena se acertar. Errou, perde metade do custo. */
@@ -77,7 +81,7 @@ export interface GolpeDeMana {
    *  controles trocados; esmagada pelo carimbo (ou pelo caminhao: amassa), tonta e cai; surda, respondendo HA? e cai;
    *  cai do ceu tostada, soltando fumaca; ou de pe e morta de cansaco, com os controles lentos (cansa). */
   depois: 'espirra' | 'viaja' | 'inverte' | 'carimba' | 'surda' | 'amassa' | 'torra' | 'cansa';
-  icone: 'olho' | 'xicara' | 'copo' | 'carimbo' | 'microfone' | 'lixeira' | 'trem' | 'ingresso' | 'conta' | 'carta' | 'bola' | 'balao' | 'cofre' | 'estrelas' | 'pincel' | 'espelho' | 'cavalo' | 'sino' | 'nuvem' | 'lua'; // desenho do botao
+  icone: 'olho' | 'xicara' | 'copo' | 'carimbo' | 'microfone' | 'lixeira' | 'trem' | 'ingresso' | 'conta' | 'carta' | 'bola' | 'balao' | 'cofre' | 'estrelas' | 'pincel' | 'espelho' | 'cavalo' | 'sino' | 'nuvem' | 'lua' | 'bar' | 'sol'; // desenho do botao
   som?: Som; // ao avancar; sem isto, maraca
   falas?: { ela: string; eu: string };
   perdeu?: string; // cena com duelo: o que a outra diz quando ganha
@@ -155,7 +159,7 @@ export interface Personagem {
   /** Supremo que e so cena, no lugar da forma: a frota de taxis. Barra cheia, uma vez por luta. */
   frota?: GolpeDeMana;
   /** Desenho do botao desse supremo. */
-  selo?: 'taxi' | 'bola8';
+  selo?: 'taxi' | 'bola8' | 'monstro';
   /** Cena de finalizacao, quando a outra fica zonza sem vida. */
   fatality?: IdDaCena;
   /** O que ela deixa no lugar da outra depois da fatality (assets/cenas/objetos/<nome>-<adversaria>.png ou <nome>.png).
@@ -260,41 +264,42 @@ export const PERSONAGENS = {
     falaDaRasteira: 'IH, CAIU!',
     especiais: [
       {
-        nome: 'CHINELO', tipo: 'projetil', efeito: 'chinelo', pose: 'especial', impacto: 3, som: 'arremesso',
-        preparo: 18, retorno: 16, recarga: 170, velocidade: 21, gira: 0.07, altura: 235, tamanho: 0.58,
+        // Arranca do cabelo, joga, e ele volta sozinho para o lugar.
+        nome: 'BOBE', tipo: 'projetil', efeito: 'bobes', pose: 'bobe', impacto: 2, som: 'arremesso', fala: ['VOLTA PRA MAMÃE!', 'ESSE É DE ESTIMAÇÃO!'],
+        preparo: 16, retorno: 18, recarga: 170, velocidade: 21, gira: 0.07, altura: 250, tamanho: 0.8, volta: 27,
         golpe: { dano: 8, preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, empurrao: 10, pausa: 6, travado: 24 },
       },
       {
-        // Curto: a cachaca pega fogo na brasa do cigarro e joga a outra longe.
-        nome: 'BAFO', tipo: 'projetil', efeito: 'fogo', pose: 'bafo', impacto: 3, som: 'bafo', fala: ['ISSO AQUI É 48 GRAUS!', 'SEGURA MEU BAFO!'],
-        preparo: 20, retorno: 22, recarga: 300, velocidade: 12, dura: 20, altura: 235,
-        golpe: { dano: 10, preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, empurrao: 34, pausa: 9, travado: 30 },
+        // A cadeira de plastico vai pelo chao. Quem nao pular senta, e ela abre as pernas.
+        nome: 'SENTA AÍ', tipo: 'prisao', cadeira: true, efeito: 'fumaceira', icone: ['vcoisas', 5], pose: 'conjura', impacto: 2, som: 'cadeiras', fala: ['SENTA AÍ, MINHA FILHA.', 'DESCANSA UM POUCO.'],
+        preparo: 18, retorno: 16, recarga: 400, naoRepete: true, prende: 85, tamanho: 1,
+        presa: ['ESSA CADEIRA TÁ MOLE!', 'ENTALEI!', 'ME PUXA, GENTE!', 'EU AVISEI QUE IA ABRIR!'], escapou: ['TÔ BEM EM PÉ!', 'NESSA AÍ EU NÃO CAIO!', 'JÁ CONHEÇO ESSA CADEIRA!'],
       },
       {
-        nome: 'FUMACEIRA', tipo: 'prisao', efeito: 'fumaceira', pose: 'conjura', impacto: 2, som: 'baforada', fala: 'É FUMAÇA PASSIVA!',
-        preparo: 18, retorno: 16, recarga: 400, naoRepete: true, prende: 85, tamanho: 1.2,
-        presa: ['ABRE A JANELA!', 'COF, COF, COF!', 'CADÊ MINHA BOMBINHA?', 'MINHA ROUPA LAVADA!'], escapou: ['TÔ DE MÁSCARA!', 'ABRI A JANELA!', 'AQUI É PROIBIDO!'],
+        // Ela mesma e o projetil: tropeca, rodopia e vai de cabeca. O copo nao derrama.
+        nome: 'TROPEÇÃO', tipo: 'projetil', efeito: 'tropeco', icone: ['vcoisas', 2], pose: 'tropeco', impacto: 2, som: 'solta', fala: ['FOI SEM QUERER.', 'QUEM BOTOU O CHÃO AÍ?', 'NÃO DERRAMOU!'],
+        preparo: 22, retorno: 40, recarga: 300, velocidade: 17, corpo: true, dura: 25, altura: 190,
+        golpe: { dano: 10, preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, empurrao: 30, pausa: 10, travado: 30 },
       },
     ],
     mana: [
       {
-        nome: 'SAIDEIRA', cena: 'a-saideira', custo: 50, pose: 'vitoria', quadros: [0, 0, 3], depois: 'inverte', icone: 'copo', som: 'copo',
-        falas: { ela: 'EU TÔ ÓTIMA!', eu: 'EU TAMBÉM.' }, errou: ['DERRAMOU!', 'MAIS PRA MIM!'],
+        nome: 'TÁ TUDO RODANDO', cena: 'ta-rodando', custo: 50, pose: 'vitoria', quadros: [0, 0, 3], depois: 'inverte', icone: 'bar', som: 'copo',
+        falas: { ela: 'ONDE É PRA CIMA?', eu: 'EU TÔ ÓTIMA.' }, errou: ['DERRAMOU!', 'MAIS PRA MIM!'],
         preparo: 14, ativo: 14, retorno: 26, alcance: 170, avanco: 17, dano: 18,
       },
       {
-        nome: 'A CONTA', cena: 'a-conta', custo: 100, pose: 'conjura', quadros: [1, 3, 4], depois: 'carimba', selo: 'PENDURADO', icone: 'conta', som: 'papel',
-        falas: { ela: 'EU SÓ TOMEI ÁGUA!', eu: 'ANOTA AÍ, MINHA FILHA.' }, errou: ['ESQUECI A CARTEIRA!', 'BOTA NO FIADO!'],
+        nome: 'ALGUÉM TEM FOGO?', cena: 'tem-fogo', custo: 100, pose: 'conjura', quadros: [1, 3, 4], depois: 'torra', icone: 'sol', som: 'tique',
+        falas: { ela: 'TÔ SAINDO FUMAÇA!', eu: 'BRIGADA, VIU.' }, errou: ['ACABOU O GÁS!', 'EMPRESTA O ISQUEIRO?'],
         preparo: 14, ativo: 14, retorno: 26, alcance: 170, avanco: 17, dano: 32,
       },
     ],
-    forma: {
-      tipo: 'fumaca', nome: 'FUMAÇA', cena: 'velha-fumaca', musica: 'fumaca', dura: 510, bate: 1.25, leva: 0.8, cura: 8, passa: 0.4,
-      // Punho gigante de fumaca, e o rabo de genio que laca a outra e puxa para perto.
-      corpo: 'g', golpes: { soco: { alcance: 270 }, socoFinal: { alcance: 290, empurrao: 28 }, chute: { alcance: 330, ativo: 6, puxa: 15 }, som: 'baforada' },
-      clarao: { dano: 12, preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, empurrao: 26, pausa: 10, travado: 44 },
-      falas: { ela: 'QUEM APAGOU A LUZ?', eu: 'TÔ EM TODO LUGAR.' }, fim: 'ALGUÉM TEM FOGO?',
+    frota: {
+      nome: 'SÓ MAIS UMA PARTIDA', cena: 'mais-uma', custo: 100, pose: 'conjura', quadros: [0, 1, 2], depois: 'torra', icone: 'sol',
+      falas: { ela: 'EU BATI NA LUA!', eu: 'SÓ MAIS UMA?' }, errou: [],
+      preparo: 0, ativo: 0, retorno: 0, alcance: 0, avanco: 0, dano: 44,
     },
+    selo: 'monstro',
     fatality: 'pinga-curtida',
     lembranca: 'garrafa',
     entrada: 'EU TÔ ÓTIMA.',

@@ -20,6 +20,7 @@ export class Lutadora {
   yAntes = 0;
   private vy = 0;
   especial: Especial | null = null;
+  trombou = false; // golpe de corpo: ja bateu, para de avancar
   soltou: Especial | null = null; // saiu neste quadro; a luta pega e cria o efeito
   recargas = [0, 0, 0];
   private ultimo: Acao | null = null;
@@ -172,6 +173,7 @@ export class Lutadora {
       if (!this.pronto(i)) return;
       this.golpe = null;
       this.especial = this.p.especiais![i];
+      this.trombou = false;
       this.muda('especial');
       if (emendado) this.t = Math.floor(this.especial.preparo / 2); // vindo de um acerto, sai mais rapido
     }
@@ -262,7 +264,7 @@ export class Lutadora {
       } else if (this.t >= e.preparo + e.retorno) {
         this.especial = null;
         this.muda('livre');
-      }
+      } else if (e.tipo === 'projetil' && e.corpo && !this.trombou && this.t >= e.preparo && this.t < e.preparo + (e.dura ?? 0)) this.vx = this.lado * e.velocidade * this.ritmo;
     }
     const m = this.mana;
     if (this.estado === 'mana' && m) {

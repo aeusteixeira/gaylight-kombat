@@ -71,6 +71,30 @@ const SONS = {
     [3.5, 'sudden stop, near silence', 'one low held double bass note', 'a single dry wood block tick', 'comic suspense', 'instrumental'],
     [6, 'one huge orchestral hit then lazy cowboy lounge ending', 'slow upright bass', 'brushed snare', 'low twangy guitar', 'warm and funny', 'final soft chord', 'instrumental'],
   ] },
+  // Especiais da VELHA (src/config/cenas/especiais-da-velha.ts), no tempo das cenas.
+  'musica-rodando': { tipo: 'musica', s: 15, acerto: "atrim=start=0.2,asetpts=PTS-STARTPTS,alimiter=limit=0.9:level=false", partes: [
+    [3, 'lazy tipsy bar waltz', 'warm accordion', 'upright bass', 'brushed drums', 'slightly out of balance', 'low register', 'instrumental'],
+    [4.7, 'the same waltz swaying faster and faster like a ship in a storm', 'tuba', 'rolling snare', 'comic panic', 'instrumental'],
+    [4.3, 'big heavy circus brass falling down', 'huge low drum hits', 'loudest part', 'instrumental'],
+    [3.3, 'calms down to the lazy tipsy waltz', 'accordion and upright bass', 'one final low soft hit', 'instrumental'],
+  ] },
+  'musica-fogo': { tipo: 'musica', s: 21, acerto: "atrim=start=0.2,asetpts=PTS-STARTPTS,volume=0:enable='between(t,11.6,12.7)',alimiter=limit=0.9:level=false", partes: [
+    [3, 'lazy blues', 'slow upright bass', 'finger snaps', 'low muted guitar', 'cool and funny', 'instrumental'],
+    [5.6, 'epic adventurous climb', 'each bar bigger than the last', 'low brass and marching drums', 'instrumental'],
+    [3.6, 'sneaky night', 'low tiptoe bass', 'soft drums', 'instrumental'],
+    [5.6, 'full volume furious rock storm', 'pounding drums from the first beat', 'distorted electric guitar riff', 'low brass', '170 BPM', 'loudest part', 'instrumental'],
+    [3.4, 'lazy blues again', 'slow upright bass', 'finger snaps', 'warm final chord', 'instrumental'],
+  ] },
+  'musica-partida': { tipo: 'musica', s: 40, acerto: "atrim=start=0.2,asetpts=PTS-STARTPTS,volume=0:enable='between(t,18.6,19.2)+between(t,23,23.8)',alimiter=limit=0.9:level=false", partes: [
+    [4.8, 'late night dark synth drone', 'slow heartbeat kick', 'low pulsing bass', 'tension', 'instrumental'],
+    [5, 'foggy haunted forest', 'low cellos', 'deep wind', 'distant slow piano in low register', 'horror movie suspense', 'instrumental'],
+    [3.5, 'monster growing', 'three rising low brass stabs', 'rumbling drums', 'instrumental'],
+    [3, 'terrifying fast chase', 'pounding drums like a racing heart', 'aggressive low strings', '170 BPM', 'loud', 'instrumental'],
+    [6.8, 'sneaky tiptoe horror comedy', 'pizzicato low strings', 'bassoon', 'long tense silence between notes', 'instrumental'],
+    [6.5, 'heavy monster party groove', 'huge drums', 'distorted bass', 'maracas', 'comic and brutal', 'loudest part', 'instrumental'],
+    [3.8, 'one gigantic orchestral explosion then falling low strings', 'instrumental'],
+    [6.6, 'dizzy funny hangover ending', 'slow tuba', 'soft bass', 'then low synth drone with slow heartbeat', 'instrumental'],
+  ] },
   // Especiais da PEPE: MALVADONA (voz sem palavra nenhuma, musica nossa) e DOIS METRAO.
   'musica-malvadona': { tipo: 'musica', s: 18, acerto: "atrim=start=0.2,asetpts=PTS-STARTPTS,volume='1.8+1.4*clip((t-8.6)/1.8,0,1)-1.2*clip((t-10.7)/0.1,0,1)+3*clip((t-12)/1.6,0,1)':eval=frame,alimiter=limit=0.9:level=false", partes: [
     [3.5, 'grand theatrical musical overture', 'mysterious low strings', 'timpani', 'magical and glamorous', 'no vocals'],

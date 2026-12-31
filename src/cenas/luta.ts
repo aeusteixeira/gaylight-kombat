@@ -144,6 +144,7 @@ export class Luta extends Scene {
     }
     if (this.historia?.n === 0) pedeChegada(this, this.historia.id);
     if (this.parceria().some((p) => p.id === 'pepe')) for (const n of ['metrao', 'malva']) carregaImagem(this, `pecas/${n}`);
+    if (this.parceria().some((p) => p.id === 'velha')) for (const n of ['pecas/vcoisas', 'pecas/vlugar', 'pecas/vmonstro', ...this.parceria().map((p) => `susto/${p.id}`)]) carregaImagem(this, n);
     if (this.parceria().some((p) => p.id === 'augusto')) for (const n of ['pangare', 'duelo']) carregaImagem(this, `pecas/${n}`);
     if (this.parceria().some((p) => p.id === 'matilda')) for (const n of ['abraco', 'puxa']) carregaImagem(this, `pecas/${n}`);
   }
@@ -254,6 +255,10 @@ export class Luta extends Scene {
           em.muda('livre');
           em.lerda = 60; // desanimou
         });
+      },
+      enrolou: (de) => {
+        toca('tapinha');
+        this.particulas.poeira.explode(2, de.x, CHAO - de.y - de.p.altura * 0.92);
       },
       terra: (x, forte) => {
         this.particulas.poeira.explode(forte ? 14 : 3, x, CHAO - 6);

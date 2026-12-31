@@ -3,7 +3,7 @@ import type { Personagem } from '../config/personagens';
 import { COISAS } from '../config/thaluxo';
 import { criaSilhueta } from './silhueta';
 
-export type Pose = 'selfie' | 'furia' | 'muque' | 'bronze' | 'encanto' | 'parada' | 'andar' | 'soco' | 'chute' | 'especial' | 'defesa' | 'apanha' | 'caida' | 'vitoria' | 'conjura' | 'abalada' | 'entrada' | 'navalha' | 'show' | 'bafo' | 'cartao' | 'marmita' | 'ofendida' | 'pisao' | 'gata' | 'danca' | 'socao' | 'rasteira' | 'taco' | 'sopra';
+export type Pose = 'selfie' | 'furia' | 'muque' | 'bronze' | 'encanto' | 'parada' | 'andar' | 'soco' | 'chute' | 'especial' | 'defesa' | 'apanha' | 'caida' | 'vitoria' | 'conjura' | 'abalada' | 'entrada' | 'navalha' | 'show' | 'bafo' | 'cartao' | 'marmita' | 'ofendida' | 'pisao' | 'gata' | 'danca' | 'socao' | 'rasteira' | 'taco' | 'sopra' | 'bobe' | 'tropeco';
 /** Folhas do corpo transformado: g = Velha genio, s = Matilda serafim (gparada.png, ssoco.png...). */
 export type PoseDaForma = `${'g' | 's'}${'parada' | 'soco' | 'chute' | 'defesa' | 'apanha' | 'magia'}`;
 export type Camada = 'corpo' | 'efeito' | 'detalhe';
@@ -60,12 +60,17 @@ export function imagemDoEfeito(cena: Scene, id: string, nome: string): [string, 
 }
 
 /** Uma casa de uma folha solta de assets/cenas/pecas, contando do 0. Nulo se a folha nao carregou. */
-const CASAS = { abraco: [5, 1], puxa: [4, 2], pangare: [4, 2], duelo: [4, 4], metrao: [4, 3], malva: [4, 4] } as const;
+const CASAS = { abraco: [5, 1], puxa: [4, 2], pangare: [4, 2], duelo: [4, 4], metrao: [4, 3], malva: [4, 4], vcoisas: [4, 4], vlugar: [6, 5], vmonstro: [4, 4] } as const;
 export function peca(cena: Scene, nome: keyof typeof CASAS, casa: number): [string, string] | null {
-  const chave = `cena-pecas-${nome}`;
+  return casaDe(cena, `cena-pecas-${nome}`, CASAS[nome], casa);
+}
+
+/** A adversaria assustada (assets/cenas/susto/<id>.png): 2 sentada na cadeira, 3 chamuscada. */
+export const susto = (cena: Scene, id: string, casa: number) => casaDe(cena, `cena-susto-${id}`, [4, 1], casa);
+
+function casaDe(cena: Scene, chave: string, [colunas, linhas]: readonly [number, number], casa: number): [string, string] | null {
   if (!cena.textures.exists(chave)) return null;
   const t = cena.textures.get(chave);
-  const [colunas, linhas] = CASAS[nome];
   const { width, height } = t.getSourceImage();
   const [w, h] = [width / colunas, height / linhas];
   if (!t.has(`c${casa}`)) t.add(`c${casa}`, 0, (casa % colunas) * w, Math.floor(casa / colunas) * h, w, h);

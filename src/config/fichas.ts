@@ -14,7 +14,7 @@ export const FICHAS: Record<string, Ficha> = {
   },
   velha: {
     frase: 'Parece que vai cair. Nunca cai. Nunca paga.',
-    golpes: ['Chinelada voadora, de longe.', 'Cospe 48 graus na brasa do cigarro.', 'Prende ela tossindo na fumaça.', 'Bebem até as 5h e ela volta trocando os lados.', 'Sai de fininho e deixa a conta pra ela.', 'Vira gênio de fumaça. Golpe passa reto.'],
+    golpes: ['Joga o bobe. Ele bate e volta pro cabelo.', 'Cadeira de plástico. Sentou, entalou.', 'Tropeça de cabeça em você. O copo não derrama.', 'O bar capota e os móveis caem em você.', 'Acende o cigarro no sol. A baforada te leva.', 'Vicia no jogo, vira o monstro e te joga na lua.'],
     fatality: 'PINGA CURTIDA',
   },
   papareli: {

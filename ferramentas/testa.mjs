@@ -1069,12 +1069,12 @@ if (parte === 'velha') {
     for (let i = 0; i < quadros; i++) { if (i === outra.pula) co.apertos.push('pulo'); passo(); if (o.estado === 'presa') presa++; }
     return { tirou: +(100 - o.vida).toFixed(1), presa, foi: Math.round(o.x - dx), repete: v.pronto(2), estado: v.estado };
   }, acao, dx, quadros, outra);
-  let v = await roda('esp1', 330, 90); confere('chinelo acerta de longe', v.tirou === 8, v);
-  v = await roda('esp1', 330, 90, { defesa: true }); confere('chinelo defendido', v.tirou === 1.2, v);
-  v = await roda('esp2', 130, 80); confere('bafo acerta de perto e joga longe', v.tirou === 10 && v.foi > 120, v);
-  v = await roda('esp2', 420, 80); confere('bafo nao alcanca longe', v.tirou === 0, v);
-  v = await roda('esp3', 260, 170); confere('fumaceira prende', v.presa === 85 && !v.repete, v);
-  v = await roda('esp3', 260, 170, { pula: 24 }); confere('pular escapa da fumaceira', v.presa === 0, v);
+  let v = await roda('esp1', 330, 90); confere('bobe acerta de longe', v.tirou === 8, v);
+  v = await roda('esp1', 330, 90, { defesa: true }); confere('bobe defendido', v.tirou === 1.2, v);
+  v = await roda('esp3', 260, 80); confere('tropecao acerta e joga longe', v.tirou === 10 && v.foi > 120, v);
+  v = await roda('esp3', 800, 80); confere('tropecao nao alcanca longe', v.tirou === 0, v);
+  v = await roda('esp2', 260, 170); confere('cadeira prende', v.presa === 85, v);
+  v = await roda('esp2', 260, 170, { pula: 24 }); confere('pular escapa da cadeira', v.presa === 0, v);
   v = await roda('soco', 105, 12); confere('soco acerta', v.tirou === 5, v);
   v = await roda('chute', 105, 16); confere('chute acerta', v.tirou === 9, v);
   // Contra a Velha: no modo "bate" a maquina usa os especiais dela.
@@ -1097,9 +1097,9 @@ if (parte === 'velha') {
   };
   await tira3('71-velha-soco-chute', 'soco', 105, [2, 4, 6, 12, 17, 20], '');
   await tira3('72-velha-chute', 'chute', 105, [3, 7, 9, 16, 24, 28], '');
-  await tira3('73-chinelo', 'esp1', 300, [6, 12, 17, 20, 26, 34, 40, 46]);
-  await tira3('74-bafo', 'esp2', 150, [8, 16, 21, 26, 32, 38, 46, 60]);
-  await tira3('75-fumaceira', 'esp3', 230, [10, 20, 30, 40, 50, 80, 128, 138]);
+  await tira3('73-bobe', 'esp1', 300, [6, 12, 17, 20, 26, 34, 40, 46]);
+  await tira3('74-tropecao', 'esp3', 150, [8, 16, 21, 26, 32, 38, 46, 60]);
+  await tira3('75-cadeira', 'esp2', 230, [10, 20, 30, 40, 50, 80, 128, 138]);
   await tira3('76-velha-apanha', 'nada', 105, [6, 9, 14, 20], "co.apertos.push('chute');");
   await tira3('77-velha-defende', 'nada', 105, [3, 8, 12, 16], "cv.defesa = true; co.apertos.push('chute');");
   await tira3('79-velha-vence', 'soco', 105, [150, 161, 172, 183, 194, 205, 260, 330], 'o.vida = 1;');

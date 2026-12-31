@@ -62,7 +62,7 @@ export class Selecao extends Scene {
     });
     for (const f of FUNDOS) carregaImagem(this, `miniaturas/${f}`);
     carregaImagem(this, 'menu/rua');
-    for (const n of ['abraco', 'puxa', 'pangare', 'duelo', 'metrao', 'malva']) carregaImagem(this, `pecas/${n}`);
+    for (const n of ['abraco', 'puxa', 'pangare', 'duelo', 'metrao', 'malva', 'vcoisas', 'vlugar', 'vmonstro']) carregaImagem(this, `pecas/${n}`);
   }
 
   create() {
