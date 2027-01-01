@@ -1,4 +1,4 @@
-import { AEREO, BARRA, COMBATE, COMBO, FLUIDEZ, PAREDE, RASTEIRA, TONTA, VIAGEM } from '../config/ajustes';
+import { AEREO, BARRA, COMBATE, COMBO, FLUIDEZ, GOLE, PAREDE, RASTEIRA, TONTA, VIAGEM } from '../config/ajustes';
 import type { Acao, Botao, Especial, Golpe, GolpeDeMana, Personagem } from '../config/personagens';
 import type { Comando } from './controles';
 
@@ -21,6 +21,7 @@ export class Lutadora {
   private vy = 0;
   especial: Especial | null = null;
   trombou = false; // golpe de corpo: ja bateu, para de avancar
+  trombouEm = 0; // quadro em que isso foi visto
   soltou: Especial | null = null; // saiu neste quadro; a luta pega e cria o efeito
   recargas = [0, 0, 0];
   private ultimo: Acao | null = null;
@@ -35,6 +36,7 @@ export class Lutadora {
   borrada = false; // maquiada pelo Augusto: ate o fim do round
   cansada = false; // a lerdeza e de tanto rolê, nao de cha
   lerda = 0; // quadros que faltam com os controles lentos
+  sofre = 0; // presa apanhando (LOTADA): quadros desde a ultima pancada; 0 = so se debate
   semOuvido = 0; // quadros ate as orelhas voltarem
   invertida = 0; // quadros que faltam com esquerda e direita trocadas
   private ritmo = 1;
@@ -174,6 +176,7 @@ export class Lutadora {
       this.golpe = null;
       this.especial = this.p.especiais![i];
       this.trombou = false;
+      this.trombouEm = 0;
       this.muda('especial');
       if (emendado) this.t = Math.floor(this.especial.preparo / 2); // vindo de um acerto, sai mais rapido
     }
@@ -185,6 +188,7 @@ export class Lutadora {
     this.golpe = this.especial = this.memoria = null;
     this.vx = 0;
     this.travada = quadros;
+    this.sofre = 0;
     this.muda('presa');
     return true;
   }
@@ -253,6 +257,7 @@ export class Lutadora {
     }
     const e = this.especial;
     if (this.estado === 'especial' && e) {
+      if (this.trombou && !this.trombouEm) this.trombouEm = this.t;
       if (this.t === e.preparo) {
         const i = this.p.especiais!.indexOf(e);
         this.soltou = e;
@@ -261,7 +266,7 @@ export class Lutadora {
       } else if (this.t >= e.preparo + 4 && this.memoria && this.podeEmendar(this.memoria.botao) && this.disponivel(this.memoria.botao)) {
         this.especial = null;
         this.comeca(this.memoria.botao);
-      } else if (this.t >= e.preparo + e.retorno) {
+      } else if (this.trombouEm ? this.t >= this.trombouEm + GOLE.fim : this.t >= e.preparo + e.retorno) {
         this.especial = null;
         this.muda('livre');
       } else if (e.tipo === 'projetil' && e.corpo && !this.trombou && this.t >= e.preparo && this.t < e.preparo + (e.dura ?? 0)) this.vx = this.lado * e.velocidade * this.ritmo;
@@ -367,7 +372,8 @@ export class Lutadora {
       this.muda('caida');
       return 'final';
     }
-    if (g.derruba) {
+    if (g.joga) this.vx = de.lado * g.joga;
+    if (g.derruba || g.joga) {
       this.levanta = true;
       this.noChao = RASTEIRA.noChao;
       this.salva = RASTEIRA.noChao + RASTEIRA.salva;

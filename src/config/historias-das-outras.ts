@@ -62,7 +62,7 @@ export const DAS_OUTRAS: Partial<Record<Id, Historia>> = {
         ],
       },
       {
-        ela: 'papareli', onde: 'camarim', voz: NO_MEIO[2],
+        ela: 'papareli', onde: 'bearbie', voz: NO_MEIO[2],
         antes: [
           ela('VELHA! VEIO ME VER PELADA DE MAQUIAGEM?'),
           eu('VIM VER SE TEM ÁLCOOL NO DEMAQUILANTE.'),
@@ -116,7 +116,7 @@ export const DAS_OUTRAS: Partial<Record<Id, Historia>> = {
   },
   papareli: {
     promessa: 'UM TEATRO LOTADO SÓ PRA ELA',
-    onde: 'camarim',
+    onde: 'bearbie',
     chegada: [
       eu('POUSEI. CÂMERA, LUZ... CADÊ A LUZ?'),
       eu('ALGUÉM VIU MINHA ENTRADA? EU FAÇO DE NOVO.'),
@@ -287,7 +287,7 @@ export const DAS_OUTRAS: Partial<Record<Id, Historia>> = {
         ],
       },
       {
-        ela: 'papareli', onde: 'camarim', voz: NO_MEIO[3],
+        ela: 'papareli', onde: 'bearbie', voz: NO_MEIO[3],
         antes: [
           ela('LÉO, QUE UNHAS. ISSO ARRANHA?'),
           eu('QUER VER?'),
@@ -373,7 +373,7 @@ export const DAS_OUTRAS: Partial<Record<Id, Historia>> = {
         ],
       },
       {
-        ela: 'papareli', onde: 'camarim', voz: NO_MEIO[2],
+        ela: 'papareli', onde: 'bearbie', voz: NO_MEIO[2],
         antes: [
           ela('PEPE, SEMPRE QUIS SUBIR EM VOCÊ.'),
           eu('SUBIR ONDE?'),
@@ -444,7 +444,7 @@ export const DAS_OUTRAS: Partial<Record<Id, Historia>> = {
     ],
     capitulos: [
       {
-        ela: 'papareli', onde: 'camarim', voz: NO_MEIO[0],
+        ela: 'papareli', onde: 'bearbie', voz: NO_MEIO[0],
         antes: [
           ela('AMOR! VEIO ME BUSCAR?'),
           eu('VIM TE BATER. MAS TROUXE SEU CASACO.'),
@@ -549,7 +549,7 @@ export const DAS_OUTRAS: Partial<Record<Id, Historia>> = {
     ],
     capitulos: [
       {
-        ela: 'papareli', onde: 'camarim', voz: NO_MEIO[0],
+        ela: 'papareli', onde: 'bearbie', voz: NO_MEIO[0],
         antes: [
           ela('AUGUSTO! CHEGOU O PROFISSIONAL!'),
           eu('QUEM FEZ ESSA PELE?'),

@@ -213,7 +213,7 @@ const COFRES = [11, 10, 11, 10, 9].flatMap((n, f) => Array.from({ length: n }, (
   const x = 0.5 + ((i - (n - 1) / 2) / n) * 1.08 + (((i * 7 + f * 3) % 5) - 2) * 0.008;
   return { x, y: 0.7 + f * 0.065 + ((i * 5 + f) % 3) * 0.008, tam: 0.72 + f * 0.1, vez: Math.min(1, Math.abs(x - 0.5) * 1.1 + ((i * 11 + f * 17) % 23) / 50), sorte: ((i * 37 + f * 53) % 89) / 89 };
 }));
-const PECAS: Record<string, readonly [number, number]> = { orbita: [4, 3], puxa: [4, 2], vcenas: [4, 4], vcoisas: [4, 4], vmonstro: [4, 4], vlugar: [6, 5], vporre: [4, 4], vestrago: [4, 4], vfrente: [4, 4], porre: [5, 2], susto: [4, 1], poses: [3, 3], taxi: [4, 3], cofre: [4, 3], nuvem: [3, 3], explosao: [3, 2], ursa: [4, 2], ursao: [2, 1], esmagadas: [2, 1], arrasto: [5, 1], cha: [4, 1], xama: [3, 1], eras1: [4, 3], eras2: [4, 3], seres: [4, 3], vidas: [4, 2], bebem: [3, 2], queda: [3, 2], fantasia: [3, 2], sombra: [4, 1], clareira: [4, 2], fogo: [4, 2], ancestrais: [4, 2], velhinha: [4, 1], punho: [2, 1], chama: [3, 1], rio: [1, 1], final: [3, 2], giro: [4, 1], caretas: [5, 1], sonhos: [4, 2], fumo: [4, 4], corre: [6, 3], travessia: [4, 3], olhinhos: [3, 1], roupas1: [6, 3], augusto: [6, 3], sinuca: [5, 1], mesao: [4, 2], duelo: [4, 4], sino: [3, 1], metrao: [4, 3], metrao2: [4, 4], malva: [4, 4], furo: [3, 1], pisa: [3, 3], show: [4, 3], elenco: [4, 4], noite: [4, 3], ninja: [4, 4], dojo: [6, 4], ninja2: [4, 4], novelo: [4, 3], cinema: [4, 4], tecno: [4, 4], pangare: [4, 2], pangare2: [4, 4], miau: [2, 1], roupas2: [6, 3] }; // colunas e linhas de cada folha de pecas
+const PECAS: Record<string, readonly [number, number]> = { 'bearbie-pista-a': [4, 4], 'bearbie-pista-b': [4, 4], 'bearbie-turma': [4, 4], 'bearbie-coisas': [4, 4], 'noite-papa': [4, 4], 'noite-ursas': [4, 4], 'noite-abraco': [2, 2], 'noite-piso': [1, 7], 'noite-cacos': [4, 1], noitada: [5, 1], pinga: [5, 2], 'pinga-casal': [4, 4], 'pinga-velha': [4, 4], 'pinga-guita': [4, 4], 'pinga-moveis': [4, 4], 'pinga-coisas': [4, 4], 'pinga-focinho': [2, 2], 'pinga-gente': [2, 2], pil: [4, 4], pilcoisas: [4, 4], pmolas: [2, 6], estica: [3, 10], elastica: [4, 1], orbita: [4, 3], 'milita-papa': [4, 4], 'milita-praca': [5, 5], 'milita-letras': [6, 4], 'milita-chao': [1, 18], militada: [3, 2], 'multi-papa': [4, 4], 'multi-closes': [4, 2], 'multi-olho': [4, 1], 'multi-coisas': [4, 4], 'multi-chao-mata': [1, 18], 'multi-chao-cristal': [1, 18], 'multi-chao-bloco': [1, 18], multida: [4, 2], puxa: [4, 2], vcenas: [4, 4], vcoisas: [4, 4], vmonstro: [4, 4], vlugar: [6, 5], vporre: [4, 4], vestrago: [4, 4], vfrente: [4, 4], porre: [5, 2], vninja: [4, 4], vtombo: [4, 4], vperigo: [4, 4], vcidade: [4, 4], vbeco: [4, 4], sumida: [4, 2], sombrinha: [2, 1], bafo: [4, 4], susto: [4, 1], poses: [3, 3], taxi: [4, 3], cofre: [4, 3], nuvem: [3, 3], explosao: [3, 2], ursa: [4, 2], ursao: [2, 1], esmagadas: [2, 1], arrasto: [5, 1], cha: [4, 1], xama: [3, 1], eras1: [4, 3], eras2: [4, 3], seres: [4, 3], vidas: [4, 2], bebem: [3, 2], queda: [3, 2], fantasia: [3, 2], sombra: [4, 1], clareira: [4, 2], fogo: [4, 2], ancestrais: [4, 2], velhinha: [4, 1], punho: [2, 1], chama: [3, 1], rio: [1, 1], final: [3, 2], giro: [4, 1], caretas: [5, 1], sonhos: [4, 2], fumo: [4, 4], corre: [6, 3], travessia: [4, 3], olhinhos: [3, 1], roupas1: [6, 3], augusto: [6, 3], sinuca: [5, 1], mesao: [4, 2], duelo: [4, 4], sino: [3, 1], metrao: [4, 3], metrao2: [4, 4], malva: [4, 4], furo: [3, 1], pisa: [3, 3], show: [4, 3], elenco: [4, 4], noite: [4, 3], ninja: [4, 4], dojo: [6, 4], ninja2: [4, 4], novelo: [4, 3], cinema: [4, 4], tecno: [4, 4], pangare: [4, 2], pangare2: [4, 4], miau: [2, 1], roupas2: [6, 3] }; // colunas e linhas de cada folha de pecas
 /** Frota: o lugar de cada taxi atras do primeiro (em larguras) e a faixa da rua (-1 no fundo, 1 na frente). Ja na ordem de pintar, menos o primeiro. */
 const BANDO = [[0, 0], [-0.55, -1], [-1.75, -1], [-2.95, -1], [-1.2, 0], [-2.35, 0], [-0.62, 1], [-1.85, 1], [-3, 1]];
 /** Explosao: casa da folha, para onde vai (em telas), quanto sobe, tamanho e giro. */
@@ -473,7 +473,7 @@ export class Cinema extends Scene {
     const texto = (this.pedido.deNovo && p.deNovo) || (p.textoDela?.[this.pedido.ela.id] ?? p.texto ?? '');
     this.texto.setColor(this.roteiro.texto?.cor ?? '#d8ff9a').setText(texto).setFontSize(p.textoEm?.tam ?? (texto.length > 20 ? 34 : 46));
     this.texto.setWordWrapWidth(p.nome ? this.scale.width - 170 : null).setAlign(p.nome ? 'left' : 'center').setOrigin(p.nome ? 0 : 0.5, p.nome ? 0 : 0.5).setLineSpacing(p.nome ? 16 : 12);
-    this.nome.setText(p.nome?.texto ?? '');
+    this.nome.setText((p.nome?.texto ?? '').replace('{ela}', this.pedido.ela.nome)); // {ela}: quem fala e a adversaria
     this.placa.clear();
     this.lugar.setText(p.lugar ?? '');
     if (p.lugar) { // tabuinha pendurada na faixa de cima
@@ -785,6 +785,7 @@ export class Cinema extends Scene {
   private criaMundo(m: Mundo) {
     const pecas: Peca[] = [];
     for (const original of m.atores) {
+      if (original.menos === this.pedido.ela.id || (original.so && original.so !== this.pedido.ela.id)) continue;
       const ator = { ...original };
       const lados = ator.repete ?? 0;
       for (let copia = -lados; copia <= lados; copia++) {
@@ -792,7 +793,7 @@ export class Cinema extends Scene {
         const chave = chaveDe(ator.imagem?.replace('{ela}', this.pedido.ela.id) ?? (folha.includes('/') ? folha : `pecas/${folha}`));
         let img: GameObjects.Image;
         if (ator.luz !== undefined) img = this.clarao().setTint(ator.luz);
-        else if (ator.recado) img = this.recado(ator.recado);
+        else if (ator.recado) img = this.recado(ator.recado).setFlipX(!!this.roteiro.planos[this.plano]?.replay); // o replay e espelhado: as letras desviram
         else if (ator.pose) img = this.recorte(ator.pose, ator.minha ? this.pedido.eu : undefined, ator.quadro);
         else if (!this.textures.exists(chave)) {
           if (ator.vitima === undefined && ator.esmagada === undefined && ator.cara === undefined) continue;
@@ -808,7 +809,7 @@ export class Cinema extends Scene {
         pecas.push({ ator, img, copia, larga: lados ? img.width / img.height : undefined });
       }
     }
-    return new Palco3d(this, m, pecas);
+    return new Palco3d(this, m, pecas, this.scale.height - (this.roteiro.rodape ?? this.faixa));
   }
 
   /** Letras numa caixinha: comentario da live, AO VIVO, SEM SINAL. */

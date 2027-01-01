@@ -3,9 +3,9 @@ import { BOTECO } from '../arte/boteco';
 import { Fundo, carregaFundo } from '../arte/fundo';
 import type { IdDoCenario } from '../config/cenarios';
 import { criaMiudezas } from '../arte/miudezas';
-import { carregaFolha, imagemDoEfeito } from '../arte/folhas';
-import { BARRA, BEBADA, CHEGADA, PAREDE, TORRADA, SURDA, CARIMBADA, CHAO, ENTRADA, FLUIDEZ, GRITOS, IMPACTO, SANGUE, TELA, TONTA, VIAGEM, ZONZA, ROUNDS, TEMPO } from '../config/ajustes';
-import { type Golpe, PERSONAGENS, type Personagem } from '../config/personagens';
+import { peca, carregaFolha, imagemDoEfeito } from '../arte/folhas';
+import { BARRA, BEBADA, CHEGADA, PAREDE, TORRADA, SURDA, CARIMBADA, CHAO, ENTRADA, FLUIDEZ, GOLE, GRITOS, IMPACTO, SANGUE, TELA, TONTA, VIAGEM, ZONZA, ROUNDS, TEMPO } from '../config/ajustes';
+import { type Especial, type Golpe, PERSONAGENS, type Personagem } from '../config/personagens';
 import type { IdDaCena } from '../config/cenas';
 import { conversaFinal } from '../config/cenas/conversa-final';
 import { HISTORIAS, type Linha, VOZ_DE_SEMPRE, progresso } from '../config/historias';
@@ -28,7 +28,7 @@ import { acordaSom, carregaVozes, silencia, toca, tocaDe } from '../som/som';
 const PASSO = 1000 / 60;
 
 /** Altura do que fica no lugar da outra, e se escorre sangue. */
-const LEMBRANCAS = { lixeira: { alto: 210, sangra: true }, formada: { alto: 330, sangra: false }, garrafa: { alto: 300, sangra: false }, buraco: { alto: 110, sangra: false }, bola: { alto: 150, sangra: false }, novelo: { alto: 170, sangra: false } };
+const LEMBRANCAS = { lixeira: { alto: 210, sangra: true }, formada: { alto: 330, sangra: false }, garrafa: { alto: 300, sangra: false }, brinquedo: { alto: 110, sangra: false }, buraco: { alto: 110, sangra: false }, bola: { alto: 150, sangra: false }, novelo: { alto: 170, sangra: false } };
 
 export class Luta extends Scene {
   lutadoras!: [Lutadora, Lutadora];
@@ -50,6 +50,8 @@ export class Luta extends Scene {
   private fundo!: Fundo;
   private animo = 0;
   private orelhas: GameObjects.Image[] = [];
+  private papeis: GameObjects.Container[] = []; // os compromissos colados na outra
+  private compromissos: string[] = [];
   private proximaTirada = 0;
   private sobra = 0;
   private pausa = 0;
@@ -144,9 +146,11 @@ export class Luta extends Scene {
     }
     if (this.historia?.n === 0) pedeChegada(this, this.historia.id);
     if (this.parceria().some((p) => p.id === 'pepe')) for (const n of ['metrao', 'malva']) carregaImagem(this, `pecas/${n}`);
-    if (this.parceria().some((p) => p.id === 'velha')) for (const n of ['pecas/vcoisas', 'pecas/vlugar', 'pecas/vmonstro', ...this.parceria().map((p) => `susto/${p.id}`)]) carregaImagem(this, n);
+    if (this.parceria().some((p) => p.id === 'velha')) for (const n of ['pecas/vcoisas', 'pecas/vlugar', 'pecas/vmonstro', 'pecas/vninja', ...this.parceria().map((p) => `susto/${p.id}`)]) carregaImagem(this, n);
+    if (this.parceria().some((p) => p.id === 'papareli')) carregaImagem(this, 'pecas/bearbie-coisas');
     if (this.parceria().some((p) => p.id === 'augusto')) for (const n of ['pangare', 'duelo']) carregaImagem(this, `pecas/${n}`);
-    if (this.parceria().some((p) => p.id === 'matilda')) for (const n of ['abraco', 'puxa']) carregaImagem(this, `pecas/${n}`);
+    if (this.parceria().some((p) => p.id === 'matilda')) for (const n of ['abraco', 'puxa', 'ratos']) carregaImagem(this, `pecas/${n}`);
+    if (this.parceria().some((p) => p.id === 'papareli')) carregaImagem(this, 'pecas/papa');
   }
 
   /** Quem joga e quem apanha: a parceira de treino e a Matilda; a da Matilda e a Velha. */
@@ -217,13 +221,20 @@ export class Luta extends Scene {
       acerta: (de, em, g, x, y, lado, tabelou) => {
         const antes = em.vida;
         this.bate(de, em, g, { x, y, lado });
+        const bando = de.p.especiais?.flatMap((e) => (e.tipo === 'projetil' && e.golpe === g && e.bando) || [])[0];
+        if (bando && em.estado === 'caida' && !this.acabou) {
+          const { ela, eu } = bando;
+          this.time.delayedCall(750, () => !this.acabou && !this.lutadoras.some((l) => l.estado === 'zonza') && this.fala(em, this.sorteia(ela), 1100));
+          this.time.delayedCall(1900, () => !this.acabou && !de.fora && this.fala(de, this.sorteia(eu), 1200));
+        }
         if (de.p.id !== 'augusto' || this.acabou || em.vida === antes) return;
         this.zoom = Math.max(this.zoom, tabelou ? 0.16 : 0.07);
         if (!tabelou) return;
         this.lento = 420; // pegou voltando da tabela: um instante para ver
         this.grita('DE TABELA!', x, y - 210, 0.8, '#7affd8');
       },
-      rastro: (x, y) => this.fumaca.explode(1, x, y),
+      rastro: (x, y, brilho) => (brilho ? this.particulas.glitter : this.fumaca).explode(brilho ? 2 : 1, x, y),
+      lota: (de, em, e, que, n) => this.passoLotada(de, em, e, que, n),
       tabela: (x, y) => { this.particulas.poeira.explode(5, x, y); toca('tacada', 5); },
       arranha: (em, dano, grito) => {
         if (grito) this.fala(em, this.sorteia(grito), 1000);
@@ -959,6 +970,7 @@ export class Luta extends Scene {
     quem.muda('vitoria');
     if (this.versus) this.rounds[this.lutadoras.indexOf(quem)]++;
     if (!decide) return this.fechaRound(quem);
+    this.fundo.festa();
     const { vitoria } = quem.p;
     if (vitoria) {
       const par = this.casal(quem);
@@ -1175,6 +1187,112 @@ export class Luta extends Scene {
   private alta = (l: Lutadora) => l.p.altura > 400 || (l.estado === 'vitoria' && !!l.p.vitoria?.torre);
 
   /** Balao de fala que acompanha a cabeca dela. Nas altas ele fica do lado, com a ponta virada para o rosto. */
+  /** RATA: chama a mata, vem um ratinho perdido, ela da a ordem e vem o resto. No fim ele repara na fome dela e foge. */
+  private passoRatos(l: Lutadora) {
+    const e = l.especial;
+    if (e?.tipo !== 'projetil' || !e.bando || this.acabou) return;
+    const ratinho = (casa: number, x: number, alto: number) => {
+      const q = peca(this, 'ratos', casa);
+      const img = q && this.add.image(x, CHAO + 10, ...q).setOrigin(0.5, 1).setDepth(15);
+      return img && img.setScale(alto / img.height);
+    };
+    const frente = l.x + l.lado * (l.p.largura + 70);
+    if (l.t === 14) {
+      toca('maraca');
+      this.fumaca.explode(7, frente, CHAO - 40);
+    }
+    if (l.t === 19) {
+      const r = ratinho(4, frente, 120);
+      this.grita(e.bando.chama, frente, CHAO - 170, 0.5, '#ffffff');
+      if (r) {
+        const tam = r.scale;
+        r.setFlipX(l.lado > 0).setScale(0);
+        this.tweens.add({ targets: r, scale: tam, duration: 130, ease: 'Back.Out' });
+        this.time.delayedCall(((e.preparo - 19) / 60) * 1000, () => r.destroy()); // a rataiada passa e leva ele junto
+      }
+    }
+    if (l.t === e.preparo) this.fala(l, e.bando.ordem, 900);
+    if (l.t === e.preparo + 22) {
+      const r = ratinho(9, l.x + l.lado * (l.p.largura + 60), 110);
+      if (r) this.tweens.add({ targets: r.setFlipX(l.lado > 0), x: r.x + l.lado * 760, duration: 1000, delay: 260, ease: 'Quad.In', onComplete: () => r.destroy() });
+    }
+  }
+
+  /** LOTADA: cada carimbo cola um compromisso nela; a agenda fecha e, quando cospe, os papeis voam junto. */
+  private passoLotada(de: Lutadora, em: Lutadora, e: Especial & { tipo: 'prisao' }, que: 'caiu' | 'carimba' | 'fecha' | 'cospe', n = 0) {
+    const { x } = em;
+    if (que === 'caiu') {
+      toca('livrao');
+      this.particulas.poeira.explode(14, x, CHAO - 6);
+      this.tremor = Math.max(this.tremor, 10);
+    } else if (que === 'carimba') {
+      if (n === 0) {
+        this.papeis.forEach((p) => p.destroy());
+        this.papeis = [];
+        this.compromissos = [...e.lota!.compromissos].sort(() => Math.random() - 0.5);
+      }
+      const nome = this.compromissos[n];
+      const [dx, dy] = ([[-48, 0.5], [50, 0.4], [-36, 0.27], [44, 0.16]] as const)[n];
+      const y = CHAO - em.p.flutua - em.p.altura * dy;
+      const t = this.add.text(0, 0, nome, { fontFamily: '"Press Start 2P"', fontSize: '15px', color: '#33102e' }).setOrigin(0.5);
+      const [w, h] = [t.width + 24, 44];
+      const g = this.add.graphics().fillStyle(0x150a1e).fillRect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8).fillStyle([0xff8ad0, 0xffe04a, 0x7adfff, 0xffa04a][n]).fillRect(-w / 2, -h / 2, w, h).fillStyle(0xffffff, 0.35).fillRect(-w / 2, -h / 2, w, 9);
+      const papel = this.add.container(x + dx, y, [g, t]).setDepth(15).setRotation([-0.12, 0.1, 0.08, -0.09][n]).setScale(0);
+      this.papeis.push(papel);
+      const q = peca(this, 'papa', 0);
+      if (q) {
+        const c = this.add.image(x + dx, y - 230, ...q).setOrigin(0.5, 1).setDepth(16);
+        c.setScale(150 / c.height);
+        this.tweens.add({ targets: c, y: y + 12, duration: 70, ease: 'Quad.In', yoyo: true, hold: 25, onComplete: () => c.destroy() });
+      }
+      this.time.delayedCall(70, () => {
+        papel.active && papel.setScale(1.25);
+        papel.active && this.tweens.add({ targets: papel, scale: 1, duration: 90 });
+        toca('carimbo');
+        this.tremor = Math.max(this.tremor, 5);
+      });
+    } else if (que === 'fecha') {
+      this.papeis.forEach((p) => p.setVisible(false));
+      toca('livrao');
+      this.grita('PLAFT!', x, CHAO - 480, 1, '#ffd23f');
+      this.particulas.poeira.explode(16, x, CHAO - 10);
+      this.particulas.faisca.explode(12, x, CHAO - 200);
+      this.tremor = Math.max(this.tremor, 16);
+      this.zoom = Math.max(this.zoom, 0.06);
+    } else {
+      toca('papel');
+      const lado = x >= de.x ? 1 : -1;
+      this.papeis.forEach((p, i) => {
+        p.setVisible(true).setDepth(20);
+        this.tweens.add({ targets: p, x: p.x + lado * (220 + i * 120), y: CHAO - 330 - (i % 2) * 90, rotation: lado * (3 + i), duration: 420, ease: 'Quad.Out' });
+        this.tweens.add({ targets: p, y: CHAO - 10, alpha: 0, delay: 420, duration: 480, ease: 'Quad.In', onComplete: () => p.destroy() });
+      });
+      this.papeis = [];
+      this.time.delayedCall(500, () => !this.acabou && !de.fora && this.fala(de, this.sorteia(e.lota!.eu), 1400));
+      this.time.delayedCall(1950, () => !this.acabou && !this.lutadoras.some((l) => l.estado === 'zonza') && this.fala(em, this.sorteia(e.lota!.ela), 1200));
+    }
+  }
+
+  /** TROPECAO: o tropeco avisa, e a fala so vem no fim, quando se ve se o copo derramou. */
+  private passoTropeco(l: Lutadora) {
+    const e = l.especial;
+    if (e?.tipo !== 'projetil' || !e.corpo || this.acabou) return;
+    if (l.t === 1) {
+      toca('derrapa');
+      this.particulas.poeira.explode(8, l.x + l.lado * 40, CHAO - 8);
+      this.grita(e.corpo.opa, l.x, CHAO - 430, 0.7, '#fff2a0');
+    }
+    if (l.trombouEm && l.t === l.trombouEm + GOLE.bebe) {
+      toca('gole');
+      this.fala(l, this.sorteia(e.corpo.bateu), 1300);
+    }
+    if (!l.trombouEm && l.t === e.preparo + (e.dura ?? 0)) {
+      toca('copos');
+      this.particulas.poeira.explode(6, l.x, CHAO - 8);
+      this.fala(l, this.sorteia(e.corpo.errou), 1100);
+    }
+  }
+
   private fala(l: Lutadora, texto: string, ms: number) {
     const b = this.baloes[this.lutadoras.indexOf(l)];
     // Com o balao do lado, os dois se cobririam: fala uma de cada vez.
@@ -1341,9 +1459,19 @@ export class Luta extends Scene {
         toca(soltou.som);
         if (soltou.canto) canta(soltou.canto);
         this.magias.solta({ ...soltou, efeito: vez.efeito }, l, outra);
+        if (soltou.tipo === 'projetil' && soltou.vento) {
+          toca('vento'); // o estalo gravado e curtinho
+          this.grita('VRÁ!', l.x + l.lado * 210, CHAO - 430, 1, '#ff8ad0');
+          this.tremor = Math.max(this.tremor, 8);
+        }
         if (vez.fala) this.fala(l, this.sorteia([vez.fala].flat()), 1100);
       }
       l.soltou = null;
+      if (l.estado === 'especial') {
+        this.passoTropeco(l);
+        this.passoRatos(l);
+      }
+      if (this.papeis.length && !this.lutadoras.some((o) => o.estado === 'presa')) this.papeis.splice(0).forEach((p) => p.destroy()); // soltou antes da hora
       if (l.estado === 'pulo' && l.t === 1) toca('pulo');
       if (l.estado === 'corre' && l.t === 1) {
         toca('vento');

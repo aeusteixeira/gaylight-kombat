@@ -3,6 +3,7 @@ import { carregaImagem, chaveDe } from '../cenas/cinema';
 import { CENARIOS, type Cenario, type IdDoCenario } from '../config/cenarios';
 import { Ambiente } from '../som/ambiente';
 import { COMPASSO, toca } from '../som/som';
+import { Bearbie, carregaBearbie } from './bearbie';
 import { BOTECO } from './boteco';
 
 const PISO = 508; // onde a parede encontra o chao, igual em todos
@@ -27,6 +28,7 @@ export function carregaFundo(cena: Scene, id: IdDoCenario) {
   if ((CENARIOS[id] as Cenario).placa) carregaImagem(cena, `placas/${id}`);
   if (id === 'bar') for (const n of ['retrato', 'lousa']) carregaImagem(cena, `placas/bar-${n}`);
   if (id === 'sede') carregaImagem(cena, 'pecas/taxi');
+  if (id === 'bearbie') carregaBearbie(cena);
   if ((CENARIOS[id] as Cenario).passantes) carregaImagem(cena, 'pecas/gente');
   for (const camada of ['longe', 'meio']) carregaImagem(cena, `mapas/${id}-${camada}`);
   for (let i = 1; i <= 4; i++) carregaImagem(cena, `plateia/${GENTE_DE[id] ?? id}${i}`);
@@ -41,6 +43,7 @@ export class Fundo {
   private chuva: Emissor | null = null;
   private aoGolpe: () => void = () => {}; // o que muda no lugar a cada golpe forte
   private telas: GameObjects.Image[] = []; // as duas camadas do lugar
+  private casaDasUrsas: Bearbie | null = null;
   private taxis: { img: GameObjects.Image; x: number; anda: number }[] = [];
   private graus: { n: number; numero: GameObjects.Text; onde: GameObjects.Text } | null = null;
   private grito: GameObjects.Text | null = null;
@@ -49,7 +52,7 @@ export class Fundo {
   private antes = 0;
   private distantes: { o: { x: number }; x: number }[] = []; // andam menos que a camera
   private frente: { img: GameObjects.Image; x: number }[] = []; // andam mais que ela
-  private quebraveis: { img: GameObjects.Image; x: number; casa: number; grito: string; inteiro: boolean; k: number; pulo: number }[] = [];
+  private quebraveis: { img: GameObjects.Image; x: number; casa: number; grito: string; inteiro: boolean; k: number; pulo: number; q: Cenario['quebra'][number] }[] = [];
   private lascas!: Emissor;
   private passantes: { img: GameObjects.Image; x: number; quem: number; anda: number; perto: number; passo: number }[] = [];
   /** Avisa a luta que algo foi para o chao. */
@@ -95,7 +98,7 @@ export class Fundo {
     if (this.c.vivo === 'ovo') this.ovo();
     if (this.c.vivo === 'sede') this.sede();
     if (this.c.vivo === 'sinuca') this.sinuca();
-    if (this.c.vivo === 'camarim') this.camarim();
+    if (this.c.vivo === 'bearbie') this.bearbie();
     if (this.c.vivo === 'calcadao') this.calcadao((BOTECO.largura * cena.textures.get(chave).getSourceImage().height) / cena.textures.get(chave).getSourceImage().width);
   }
 
@@ -103,7 +106,7 @@ export class Fundo {
   anoitece() {
     const { cena } = this;
     // [camada de longe, camada de perto]
-    const [la, ca] = ({ mata: [0x7f96cc, 0x93a6cc], bar: [0x8a6ab0, 0xb48cc0], camarim: [0xa07ad8, 0xcaa0e8], calcadao: [0xff9a5e, 0xe8a48c], ovo: [0xff8f8f, 0xf0b0b4], sede: [0x7a80c8, 0xb0b4e0], sinuca: [0x8f8ad8, 0xc0b0e0] } as const)[this.c.vivo ?? 'bar'];
+    const [la, ca] = ({ mata: [0x7f96cc, 0x93a6cc], bar: [0x8a6ab0, 0xb48cc0], bearbie: [0xd0b4ec, 0xe4ccf0], calcadao: [0xff9a5e, 0xe8a48c], ovo: [0xff8f8f, 0xf0b0b4], sede: [0x7a80c8, 0xb0b4e0], sinuca: [0x8f8ad8, 0xc0b0e0] } as const)[this.c.vivo ?? 'bar'];
     const mistura = (a: number, b: number, v: number) => [16, 8, 0].reduce((cor, d) => cor | (Math.round(((a >> d) & 255) + (((b >> d) & 255) - ((a >> d) & 255)) * v) << d), 0);
     const plateia = this.gente.map((g) => g.img.scale);
     const luz = { v: 0 };
@@ -121,6 +124,7 @@ export class Fundo {
   /** A luta foi para outro lugar: some a plateia e, com `tudo`, o que quebra e o que passa na frente. */
   esvazia(tudo = false) {
     for (const g of this.gente) g.img.setVisible(false);
+    this.casaDasUrsas?.esvazia();
     if (!tudo) return;
     for (const f of this.frente) f.img.setVisible(false);
     for (const e of this.quebraveis) {
@@ -139,20 +143,21 @@ export class Fundo {
   private criaObjetos() {
     const { cena } = this;
     for (const q of this.c.quebra) {
-      const img = casa(cena, 'quebra', q.casa);
+      const img = casa(cena, q.folha ?? 'quebra', q.casa);
       if (!img) continue;
       const k = q.altura / img.height;
       img.setPosition(q.x, 556).setScale(k).setDepth(5).setInteractive();
-      const e = { img, x: q.x, casa: q.casa, grito: q.grito, inteiro: true, k, pulo: 0 };
+      if (q.par !== undefined) casa(cena, q.folha ?? 'quebra', q.par)?.destroy(); // so para criar o quadro
+      const e = { img, x: q.x, casa: q.casa, grito: q.grito, inteiro: true, k, pulo: 0, q };
       img.on('pointerdown', () => this.quebra(e));
       this.quebraveis.push(e);
     }
     const tem = this.c.frente.length;
     this.c.frente.forEach((n, i) => {
-      const img = casa(cena, 'frente', n);
+      const img = casa(cena, this.c.frenteDe ?? 'frente', n);
       if (!img) return;
       const x = tem > 2 ? (i - (tem - 1) / 2) * 400 : i ? 390 : -390;
-      this.frente.push({ img: img.setPosition(x, 736).setScale(128 / img.height).setDepth(27).setTint(0x8a7a9c), x });
+      this.frente.push({ img: img.setPosition(x, 736).setScale(128 / img.height).setDepth(27).setTint(this.c.frenteDe ? 0xc2b0c6 : 0x8a7a9c), x });
     });
     this.lascas = cena.add.particles(0, 0, 'faisca', { emitting: false, gravityY: 1300, lifespan: { min: 450, max: 900 }, speed: { min: 180, max: 620 }, angle: { min: 200, max: 340 }, scale: { start: 1.7, end: 0.6 }, rotate: { min: 0, max: 360 }, tint: ARCO_IRIS, maxAliveParticles: 50 }).setDepth(12);
   }
@@ -188,9 +193,11 @@ export class Fundo {
     e.pulo = 1;
     if (!e.inteiro) return void toca('tapinha');
     e.inteiro = false;
-    const quebrado = casa(this.cena, 'quebra', e.casa + 1)!; // a casa do lado e a mesma coisa, quebrada
+    const quebrado = casa(this.cena, e.q.folha ?? 'quebra', e.casa + 1)!; // a casa do lado e a mesma coisa, quebrada
     e.img.setFrame(quebrado.frame.name, false, false);
     quebrado.destroy();
+    const { depois } = e.q;
+    if (depois !== undefined) this.cena.time.delayedCall(420, () => { casa(this.cena, e.q.folha ?? 'quebra', depois)!.destroy(); e.img.setFrame(`c${depois}`, false, false); });
     this.lascas.explode(26, e.x, 470);
     toca('quebra');
     this.aoQuebrar(e.x, e.grito);
@@ -221,15 +228,17 @@ export class Fundo {
     this.chuva = this.cena.add.particles(0, -30, 'folha', { x: { min: -800, max: 800 }, emitting: false, gravityY: 70, lifespan: 3200, speedY: { min: 60, max: 170 }, speedX: { min: -60, max: 60 }, rotate: { start: 0, end: 360 }, scale: 1.2, maxAliveParticles: 40 }).setDepth(2);
   }
 
-  /** Lampadas do espelho piscando em onda e luzes do globo; o golpe forte acende tudo e chove glitter. */
-  private camarim() {
-    const luz = (x: number, y: number, cor: number, escala: number, base: number) => this.luzes.push({ img: this.cena.add.image(x, y, 'luzinha').setTint(cor).setScale(escala).setBlendMode('ADD'), base });
-    // Moldura do espelho do meio, na mesma posicao do desenho.
-    for (let i = 0; i <= 10; i++) for (const y of [96, 371]) luz(-255 + i * 51, y, 0xffd98a, 1, 0.25);
-    for (let i = 1; i <= 5; i++) for (const x of [-255, 255]) luz(x, 96 + i * 46, 0xffd98a, 1, 0.25);
-    for (const l of this.luzes) this.longe(l.img); // as do espelho moram na parede do fundo
-    for (let i = 0; i < 8; i++) luz(0, 0, ARCO_IRIS[i % 6], 2.2, 0.22);
-    this.chuva = this.cena.add.particles(0, -30, 'faisca', { x: { min: -800, max: 800 }, tint: ARCO_IRIS, emitting: false, gravityY: 90, lifespan: 2800, speedY: { min: 90, max: 240 }, speedX: { min: -30, max: 30 }, scale: { min: 0.5, max: 1.1 }, rotate: { start: 0, end: 360 }, maxAliveParticles: 70 }).setDepth(2);
+  /** Balada das ursas: a pista danca na batida; o golpe forte abre os leques e chove estrela. */
+  private bearbie() {
+    this.casaDasUrsas = new Bearbie(this.cena);
+    for (let i = 0; i < 8; i++) this.luzes.push({ img: this.longe(this.cena.add.image(0, 0, 'luzinha')).setTint([0xffb0dc, 0xffe9a0, 0xd8b8ff][i % 3]).setScale(1.7).setBlendMode('ADD').setDepth(-1.6), base: 0.22 });
+    this.aoGolpe = () => this.casaDasUrsas!.golpe();
+    this.chuva = this.cena.add.particles(0, -30, 'estrelinha', { x: { min: -800, max: 800 }, tint: [0xff7ac8, 0xffe14a, 0xc79aff, 0xffffff], emitting: false, gravityY: 90, lifespan: 2900, speedY: { min: 90, max: 240 }, speedX: { min: -30, max: 30 }, rotate: { start: 0, end: 300 }, scale: { min: 0.6, max: 1.1 }, maxAliveParticles: 70 }).setDepth(2);
+  }
+
+  /** Acabou a luta: so a BEARBIE comemora. */
+  festa() {
+    this.casaDasUrsas?.festa();
   }
 
   /** Sol de rachar, loja com funk na porta e termometro no arco; golpe forte solta balao, esquenta e faz o locutor gritar. */
@@ -355,6 +364,7 @@ export class Fundo {
     for (const f of this.frente) f.img.x = f.x - foco * 0.9;
     for (const e of this.quebraveis) {
       e.pulo *= 0.86 ** k;
+      if (e.inteiro && e.q.par !== undefined) e.img.setFrame(`c${this.cena.time.now % 3000 < 1500 ? e.casa : e.q.par}`, false, false);
       e.img.setScale(e.k * (1 + e.pulo * 0.16), e.k * (1 - e.pulo * 0.22));
     }
     this.ambiente.passo();
@@ -362,7 +372,7 @@ export class Fundo {
       this.susto = 1;
       this.ambiente.susto();
       this.brasa?.explode(16);
-      this.chuva?.explode(this.c.vivo === 'camarim' ? 34 : 16);
+      this.chuva?.explode(this.c.vivo === 'bearbie' ? 34 : 16);
       this.aoGolpe();
       if (this.grito) {
         const falas = this.c.locutor!;
@@ -376,6 +386,7 @@ export class Fundo {
     }
     this.antes = animo;
     this.andaTaxis(k);
+    this.casaDasUrsas?.passo(foco);
     this.susto *= 0.95 ** k;
     if (this.grito && this.grito.alpha > 0) this.grito.setAlpha(Math.max(0, this.grito.alpha - (this.grito.alpha > 0.5 ? 0.005 : 0.03) * k));
     const t = this.cena.time.now / 1000;
@@ -388,11 +399,12 @@ export class Fundo {
       g.pulo *= 0.96 ** k;
       g.img.y = this.c.plateia.y - Math.abs(Math.sin(t * 9 + i)) * 26 * Math.max(animo, g.pulo, this.c.vivo === 'calcadao' ? 0.12 : 0) + Math.sin(t * 2 + i * 2) * 2;
     });
-    const n = this.luzes.length;
     this.luzes.forEach((l, i) => {
-      if (this.c.vivo === 'camarim' && i >= n - 8) {
+      if (this.c.vivo === 'bearbie') {
         const a = t * 0.35 + (i * Math.PI) / 4;
         l.img.setPosition(Math.cos(a) * 760, 250 + Math.sin(a * 2.3 + i) * 200); // reflexo do globo passeando
+        l.img.setAlpha(l.base);
+        return; // luz de balada muda devagar: aqui nada pisca
       }
       l.img.setAlpha(Math.min(1, l.base + 0.35 * Math.max(0, Math.sin(t * 4 - i * 0.6)) + this.susto * 0.7));
     });

@@ -1,0 +1,282 @@
+import type { Ator, Cena, Chave, Mundo, Plano } from './tipos';
+
+/** A MILITANCIA, especial 2 da Papareli (100). Ela sobe no caixote, as palavras saem do megafone solidas e pesadas, a noite passa,
+ *  e quando parece que acabou... tem mais. Mesmo jeito de especiais-da-velha.ts: todo tempo em SEGUNDOS dentro do plano.
+ *  As palavras sao imagens feitas da fonte do jogo (assets/cenas/milita/<palavra>.png). Mexeu na duracao, mexe na musica. */
+
+type Tomada = Omit<Plano, 'dura' | 'camadas' | 'sons' | 'falaEm' | 'falaAte' | 'silencio' | 'congela'> & {
+  camera: Chave[]; atores: Ator[]; campos?: Mundo['campos'];
+  sons?: [seg: number, som: NonNullable<Plano['sons']>[number]['som']][]; falaEm?: number; falaAte?: number; silencio?: [number, number]; congela?: [em: number, dura: number];
+};
+const TOMADA = (seg: number, { camera, atores, campos, sons, falaEm, falaAte, silencio, congela, ...resto }: Tomada): Plano => {
+  const f = (c: Chave[]) => c.map((k) => ({ ...k, em: k.em / seg }));
+  return {
+    ...resto, dura: seg * 1000,
+    camadas: [{ tipo: 'mundo', mundo: { mao: 0.006, campos: campos ?? PO, camera: f(camera), atores: atores.map((o) => ({ ...o, chaves: f(o.chaves), ...(o.quando ? { quando: [o.quando[0] / seg, o.quando[1] / seg] as [number, number] } : {}) })) } }],
+    ...(sons ? { sons: sons.map(([em, som]) => ({ em: em * 1000, som })) } : {}),
+    ...(falaEm === undefined ? {} : { falaEm: falaEm * 1000 }),
+    ...(falaAte === undefined ? {} : { falaAte: falaAte * 1000 }),
+    ...(silencio ? { silencio: [silencio[0] * 1000, silencio[1] * 1000] as [number, number] } : {}),
+    ...(congela ? { congela: { em: congela[0] * 1000, dura: congela[1] * 1000 } } : {}),
+  };
+};
+const PO: Mundo['campos'] = [{ quantos: 36, cor: 0xfff0c0, tam: 0.004, z: [0.7, 2.6], anda: [0.04, 0.02], alfa: 0.5 }];
+const pe = true;
+const FIM = 99; // `quando` ate o fim do plano
+const PAPARELI = { texto: 'PAPARELI', cor: 0xd8348a };
+const DELA = { texto: '{ela}', cor: 0x3a6ab0 }; // o nome da adversaria
+const CHAO = 0.4;
+const ZA = 1.5; // onde a acao acontece
+const [EU, ELA] = [-1.15, 1.2]; // onde cada uma fica
+const TOPO = 0.13; // o tampo do caixote
+const ALTO = 0.94; // casa de militada/: a Pepe ocupa ela inteira, as outras 9/10
+const VIVA = { quanto: 0.014, ritmo: 0.0045 };
+const MIRA = (em: number, x: number, d: number, py = 0.28, mais: Partial<Chave> = {}): Chave => ({ em, x, y: CHAO - py * d, z: ZA - d, ...mais });
+const casa = (folha: string) => (n: number, chaves: Chave[], mais: Partial<Ator> = {}): Ator => ({ peca: [folha, n], chaves, ...mais });
+/** pecas/milita-papa.png: 0 subindo, 1 dedo para cima, 2 gritando, 3 mao no peito, 4 lendo o pergaminho, 5 contando nos dedos, 6 virada de cafe, 7 enchendo o peito,
+ *  bustos: 8 respirando, 9 um olho aberto, 10 sorrisao, 11 gritando; 12 o grito com vento, 13 bebendo agua, 14 quem, eu?, 15 bichinho de algodao no ouvido. */
+const M = casa('milita-papa');
+/** pecas/milita-praca.png: 0 caixote, 1 arvore, 2 ipe roxo, 3 coreto, 4 poste apagado, 5 aceso, 6 bandeira, 7 pombo, 8 voando, 9 dormindo, 10 pipoqueira, 11 calcada rachada, 12 aranha;
+ *  plateia: moca 13 palmas, 24 susto, 14 dormindo; senhora 15 a 17; homem da pipoca 18 a 20; senhor do cachorro 21 a 23, na mesma ordem. */
+const C = casa('milita-praca');
+/** assets/cenas/militada/<id>.png: 0 "mas eu so...", 1 dormindo com teia, 2 acordou esperancosa (1 e 2 debrucadas), 3 apavorada, 4 espremida no chao, 5 folha de papel. */
+const R = casa('militada/{ela}');
+const TEDIO = casa('caretas/{ela}');
+const PULO = casa('susto/{ela}');
+const LUZ = (cor: number, chaves: Chave[], mais: Partial<Ator> = {}): Ator => ({ luz: cor, chaves, ...mais });
+const SOMBRA = (x: number, z = ZA, alto = 0.1, mais: Partial<Ator> = {}): Ator => ({ imagem: 'augusto/sombra', tinta: 0x101028, chaves: [{ em: 0, x, y: CHAO, z: z + 0.02, alto }], ...mais });
+const estouro = (em: number, x: number, y: number, z: number, alto: number): Ator => ({ peca: ['sinuca', 4], chaves: [{ em, x, y, z: z + 0.04, alto: alto * 0.3 }, { em: em + 0.1, alto, curva: 'bate' }, { em: em + 0.25 }, { em: em + 0.5, alto: alto * 1.08, alfa: 0 }], quando: [em, em + 0.5] });
+const poeira = (em: number, x: number, z: number, alto: number, vai = 0, y = CHAO + 0.03): Ator => ({ peca: ['pangare2', 15], pe, vira: vai < 0, chaves: [{ em, x, y, z, alto: alto * 0.3 }, { em: em + 0.3, x: x + vai * 0.7, alto, curva: 'bate' }, { em: em + 1.1, x: x + vai, alto: alto * 1.2, alfa: 0 }], quando: [em, em + 1.1] });
+
+// ---------------------------------------------------------------- a praca
+
+type Curso = Chave[]; // so o alfa muda
+/** A hora do dia: quanto aparece de cada ceu, e os dois veus de cor por cima da praca. */
+interface Hora { tarde?: Curso; noite?: Curso; manha?: Curso; ocaso?: Curso; veu?: Curso; poste?: number; lua?: Chave[] }
+const ligado = (alfa = 1): Curso => [{ em: 0, alfa }];
+const CEU = (nome: string, curso: Curso, z: number): Ator => ({ imagem: `milita/ceu-${nome}`, junto: true, cobre: true, chaves: curso.map((k, i) => (i ? k : { x: 0, y: -1.6, z, alto: 9.4, ...k })) });
+const VEU = (nome: string, curso: Curso, z: number, forca: number): Ator => ({ imagem: `milita/${nome}`, junto: true, chaves: curso.map((k, i) => ({ ...(i ? {} : { x: 0, y: -0.2, z, alto: 9 }), ...k, ...(k.alfa === undefined ? {} : { alfa: k.alfa * forca }) })) });
+const FOLHAGEM = (x: number, y: number, z: number, alto: number, vira = false): Ator => ({ imagem: 'milita/folhagem', vira, tinta: 0x8a86a0, chaves: [{ em: 0, x, y, z, alto }], balanca: { quanto: 0.006, ritmo: 0.0016, giro: 0.03 } });
+/** Da mais longe para a mais perto: ceu, morro com predios, casario, coreto e arvores, jardim, postes, calcada em tiras. */
+const PRACA = (h: Hora = {}): Ator[] => [
+  CEU('dia', ligado(), 9.4), ...(h.tarde ? [CEU('tarde', h.tarde, 9.3)] : []), ...(h.noite ? [CEU('noite', h.noite, 9.2)] : []), ...(h.manha ? [CEU('manha', h.manha, 9.1)] : []),
+  ...(h.lua ? [LUZ(0xbfd0ff, h.lua.map((k) => ({ ...k, ...(k.alto ? { alto: k.alto * 2.4 } : {}) })), {}), casa('noite')(6, h.lua)] : []),
+  { imagem: 'milita/morro', pe, repete: 2, chaves: [{ em: 0, x: 1.4, y: 0.44, z: 8.2, alto: 2.3 }] },
+  { imagem: 'milita/casario', pe, repete: 2, chaves: [{ em: 0, x: 0.3, y: 0.43, z: 6.1, alto: 2.1 }] },
+  C(3, [{ em: 0, x: 0.45, y: 0.42, z: 4.5, alto: 2 }], { pe }),
+  ...([[-3.1, 4.2, 1, 2.2], [3.6, 4.1, 2, 2.3], [-5.4, 4.8, 2, 2.4], [6, 4.7, 1, 2.4]] as const).map(([x, z, n, alto]) => C(n, [{ em: 0, x, y: 0.42, z, alto }], { pe, balanca: { quanto: 0, ritmo: 0.0012, giro: 0.008 } })),
+  C(10, [{ em: 0, x: 2.95, y: 0.42, z: 3.3, alto: 0.95 }], { pe }),
+  { imagem: 'milita/jardim', pe, repete: 3, chaves: [{ em: 0, x: 0.4, y: 0.42, z: 3.5, alto: 0.42 }] },
+  ...Array.from({ length: 18 }, (_, i): Ator => ({ peca: ['milita-chao', i], repete: 4, ordem: 7 - i * 0.05, chaves: [{ em: 0, x: 0, y: CHAO + 0.15, z: 6.2 / 1.115 ** i, alto: 0.3 }] })),
+  ...[-2.35, 2.75].flatMap((x) => [C(4, [{ em: 0, x, y: CHAO + 0.01, z: 2.7, alto: 1.45 }], { pe }), ...(h.poste === undefined ? [] : [C(5, [{ em: 0, x, y: CHAO + 0.01, z: 2.69, alto: 1.45 }], { pe, quando: [h.poste, FIM] as [number, number] }), LUZ(0xffc060, [{ em: h.poste, x, y: -0.92, z: 2.68, alto: 0.4 }, { em: h.poste + 0.25, alto: 1.7, curva: 'bate' as const }], { ordem: 0.94, quando: [h.poste, FIM] as [number, number] })])]),
+  C(6, [{ em: 0, x: -1.8, y: CHAO + 0.01, z: 2.3, alto: 1.35 }], { pe, balanca: { quanto: 0, ritmo: 0.0022, giro: 0.02 } }),
+  ...(h.ocaso ? [VEU('ocaso', h.ocaso, 1.96, 0.3), VEU('ocaso', h.ocaso, 0.96, 0.12)] : []),
+  ...(h.veu ? [VEU('noite', h.veu, 1.95, 0.46), VEU('noite', h.veu, 0.95, 0.2)] : []),
+];
+/** A plateia: casas de cada pessoa em palmas, susto e dormindo. */
+const PESSOAS = [[15, 16, 17], [18, 19, 20], [13, 24, 14], [21, 22, 23]] as const;
+const [PALMAS, SUSTO, DORME] = [0, 1, 2];
+const GENTE = (roda: [estado: number, de: number][] | ((quem: number) => [estado: number, de: number][]), lugares: readonly (readonly [number, number])[] = [[-0.52, 2.4], [0.02, 2.5], [0.56, 2.4], [2.02, 2.6]], tam = 0.7): Ator[] => lugares.flatMap(([x, z], quem) => {
+  const vez = typeof roda === 'function' ? roda(quem) : roda;
+  return vez.map(([estado, de], i): Ator => ({
+    peca: ['milita-praca', PESSOAS[quem][estado]], pe, quando: [de, vez[i + 1]?.[1] ?? FIM], respira: { quanto: estado === DORME ? 0.024 : 0.012, ritmo: estado === DORME ? 0.0028 : 0.005 + quem * 0.0006 },
+    chaves: estado === SUSTO ? [{ em: de, x, y: CHAO + 0.01, z, alto: tam }, { em: de + 0.12, y: CHAO - 0.09, curva: 'bate' }, { em: de + 0.3, y: CHAO + 0.01, curva: 'acelera' }] : [{ em: de, x, y: CHAO + 0.01, z, alto: tam * 0.97 }, { em: de + 0.14, alto: tam, curva: 'bate' }],
+    ...(estado === PALMAS ? { balanca: { quanto: 0.008, ritmo: 0.018 + quem * 0.003 } } : {}),
+  }));
+});
+const CAIXOTE = (): Ator[] => [SOMBRA(EU, ZA, 0.17), C(0, [{ em: 0, x: EU, y: CHAO + 0.02, z: ZA + 0.03, alto: 0.46 }], { pe })];
+const EUZINHA = (n: number, de = 0, ate = FIM, mais: Partial<Ator> = {}, chaves: Chave[] = []): Ator => M(n, [{ em: de, x: EU, y: TOPO, z: ZA, alto: 0.84 }, { em: de + 0.12, alto: 0.88, curva: 'bate' }, ...chaves], { pe, quando: [de, ate], respira: VIVA, ...mais });
+
+// ---------------------------------------------------------------- as palavras
+
+/** Onde cada palavra descansa: x, base, distancia, altura, giro. A pilha fica ENTRE as duas, para cada palavra ser lida inteira quando cai;
+ *  os parenteses fecham a rival dos lados, ESCUTA na frente, e DESCONSTRUCAO vira o telhado. */
+type Lugar = [x: number, y: number, z: number, alto: number, giro: number];
+const PALAVRAS = {
+  estrutura: [-0.04, 0.41, 1.6, 0.16, 0], recorte: [-0.1, 0.276, 1.597, 0.16, 0.012], vivencia: [0, 0.142, 1.594, 0.23, -0.014], contexto: [-0.08, 0.008, 1.591, 0.16, 0.016], narrativa: [-0.01, -0.126, 1.588, 0.16, -0.012], processo: [-0.06, -0.26, 1.585, 0.16, 0.02],
+  abre: [0.76, 0.42, 1.57, 0.92, 0], fecha: [1.7, 0.42, 1.57, 0.92, 0], desconstrucao: [1.18, -0.45, 1.55, 0.29, 0.012], escuta: [1.2, 0.42, 1.3, 0.25, 0],
+} satisfies Record<string, Lugar>;
+type Nome = keyof typeof PALAVRAS;
+const PILHA: Nome[] = ['estrutura', 'recorte', 'vivencia', 'contexto', 'narrativa', 'processo'];
+const MURO: Nome[] = [...PILHA, 'abre', 'fecha', 'desconstrucao', 'escuta'];
+const PALAVRA = (nome: Nome, chaves: Chave[] = [], mais: Partial<Ator> = {}): Ator => { const [x, y, z, alto, giro] = PALAVRAS[nome]; return { imagem: `milita/${nome}`, pe, chaves: [{ em: 0, x, y, z, alto, giro }, ...chaves], ...mais }; };
+const meia = (nome: Nome) => (nome === 'abre' || nome === 'fecha' ? 0.24 : PALAVRAS[nome][3] * 3.4); // meia largura
+/** A palavra despenca do alto: a sombra cresce antes, ela bate, quica um tico e levanta poeira. `em` e o instante da pancada. */
+const CAI = (nome: Nome, em: number, dura = 0.34, forte = 1): Ator[] => {
+  const [x, y, z, alto, giro] = PALAVRAS[nome];
+  return [
+    ...(y > 0.35 ? [SOMBRA(x, z, 0.1, { chaves: [{ em: em - 0.7, x, y: CHAO, z: z + 0.03, alto: 0.03, alfa: 0.3 }, { em, alto: meia(nome) * 0.36, alfa: 1, curva: 'acelera' }], quando: [em - 0.7, FIM] })] : []),
+    { imagem: `milita/${nome}`, pe, quando: [em - dura, FIM], chaves: [{ em: em - dura, x: x - 0.1, y: y - 1.9, z, alto, giro: giro - 0.14 }, { em, x, y, giro, curva: 'acelera' }, { em: em + 0.09, y: y - 0.05 * forte, giro: giro + 0.03, curva: 'bate' }, { em: em + 0.2, y, giro, curva: 'acelera' }] },
+    poeira(em, x - meia(nome), z + 0.02, 0.32 * forte, -0.25, y + 0.03), poeira(em, x + meia(nome), z + 0.02, 0.32 * forte, 0.25, y + 0.03),
+  ];
+};
+const RACHA = (em: number, x: number, z: number, alto: number): Ator => C(11, [{ em, x, y: CHAO + alto * 0.1, z, alto: alto * 0.5 }, { em: em + 0.1, alto, curva: 'bate' }], { quando: [em, FIM], ordem: 5 });
+/** A pilha inteira treme quando cai mais uma. */
+const TREME = (nomes: Nome[], quando: number[]): Ator[] => nomes.map((n, i) => { const [, y, , , g] = PALAVRAS[n]; return PALAVRA(n, quando.flatMap((q): Chave[] => [{ em: q, y, giro: g }, { em: q + 0.07, y: y - 0.01 * (i + 1), giro: g + 0.012 * (i % 2 ? 1 : -1), curva: 'bate' }, { em: q + 0.2, y, giro: g }])); });
+/** Meio corpo debrucado em ESCUTA: os bracos ficam por cima da palavra. */
+const APOIO = 0.24;
+const DEBRUCADA = (ator: Ator, de = 0, ate = FIM, chaves: Chave[] = [], alto = 0.6): Ator => ({ ...ator, pe, ordem: 1.29, quando: [de, ate], respira: VIVA, chaves: [{ em: de, x: ELA, y: APOIO, z: 1.32, alto: alto * 0.95 }, { em: de + 0.14, alto, curva: 'bate' }, ...chaves] });
+/** O monte depois do desabamento: x, base, distancia, giro. */
+const MONTE: Record<Nome, [x: number, y: number, z: number, giro: number]> = {
+  estrutura: [-0.04, 0.41, 1.6, 0], recorte: [0.12, 0.3, 1.59, 0.09], contexto: [0.75, 0.4, 1.57, 0.2], vivencia: [1.72, 0.36, 1.56, -0.16], narrativa: [1.55, 0.22, 1.54, 0.1], processo: [0.85, 0.2, 1.52, -0.12],
+  abre: [0.62, 0.36, 1.48, 1.2], fecha: [2.0, 0.36, 1.49, -1.25], desconstrucao: [1.25, 0.08, 1.45, -0.05], escuta: [2.05, 0.42, 1.28, 0.1],
+};
+const DESABOU = (mais: (n: Nome) => Chave[] = () => []): Ator[] => MURO.map((n) => { const [x, y, z, giro] = MONTE[n]; return { imagem: `milita/${n}`, pe, chaves: [{ em: 0, x, y, z, alto: PALAVRAS[n][3], giro }, ...mais(n)] }; });
+/** O que o desabamento faz com cada uma: os parenteses abrem, o telhado cai nas maos dela, e a pilha vem por cima. */
+const TOMBA = (n: Nome): Chave[] => {
+  const [x, y, , , g] = PALAVRAS[n]; const [mx, my, mz, mg] = MONTE[n];
+  const cai = (em: number, sobe = 0.1, dura = 0.32): Chave[] => [{ em: em - dura }, { em: em - dura * 0.4, x: (x + mx) / 2, y: Math.min(y, my) - sobe, giro: (g + mg) / 2 }, { em, x: mx, y: my, z: mz, giro: mg, curva: 'acelera' }, { em: em + 0.1, y: my - 0.04, giro: mg + 0.03, curva: 'bate' }, { em: em + 0.24, y: my, giro: mg, curva: 'acelera' }];
+  if (n === 'estrutura') return [];
+  if (n === 'escuta') return [{ em: 0.55 }, { em: 0.95, x: mx, z: mz, giro: mg, curva: 'bate' }];
+  if (n === 'abre' || n === 'fecha') return [{ em: 0.2 }, { em: 0.7, giro: n === 'abre' ? -0.1 : 0.1 }, ...cai(n === 'abre' ? 2.12 : 2.2, 0.02, 0.45)];
+  if (n === 'desconstrucao') return [{ em: 0.2 }, { em: 0.7, giro: 0.05 }, { em: 1.1, giro: -0.05 }, { em: 1.35, y: -0.52, giro: 0.02, curva: 'bate' }, { em: 1.5, y: -0.4, giro: 0, curva: 'acelera' }, { em: 1.7, y: -0.43 }, { em: 1.9, y: -0.4, giro: 0.03 }, { em: 2.15, y: -0.38, giro: -0.02 }, { em: 2.4, x: mx, y: my, z: mz, giro: mg, curva: 'acelera' }, { em: 2.5, y: my - 0.05, giro: mg + 0.03, curva: 'bate' }, { em: 2.64, y: my, giro: mg, curva: 'acelera' }];
+  const i = PILHA.indexOf(n); // a pilha verga para o lado dela e vem de cima para baixo
+  return [{ em: 0.2 }, { em: 0.7, x: x - 0.02 * i, giro: g - 0.02 * i }, { em: 1.3, x: x + 0.035 * i, giro: g + 0.025 * i }, ...cai(2.3 - i * 0.06, 0.16, 0.5)];
+};
+const LETRA = (n: number, em: number, x: number, y: number, z: number, ate: number, alto: number, giro: number): Ator => casa('milita-letras')(n, [{ em, x, y, z, alto }, { em: em + 0.3, x: x + (ate - x) * 0.45, y: y - 0.35, giro: giro * 0.45, curva: 'bate' }, { em: em + 0.66, x: x + (ate - x) * 0.88, y: CHAO - alto * 0.38, giro: giro * 0.9, curva: 'acelera' }, { em: em + 0.78, x: x + (ate - x) * 0.96, y: CHAO - alto * 0.6, giro: giro * 0.97, curva: 'bate' }, { em: em + 0.92, x: ate, y: CHAO - alto * 0.38, giro, curva: 'acelera' }], { quando: [em, FIM] });
+const LETRAS_NO_CHAO: [n: number, ate: number, z: number, alto: number, giro: number][] = [[0, 0.02, 1.3, 0.22, -6.1], [5, 0.3, 1.2, 0.2, 6.5], [8, 2.75, 1.45, 0.24, 6], [13, 0.48, 1.4, 0.19, -6.8], [16, 2.35, 1.18, 0.2, 6.9], [21, 2.6, 1.62, 0.22, 5.9], [23, -0.3, 1.42, 0.2, -6]];
+const AMANHECEU = (forca = 0.3): Ator[] => PRACA({ manha: ligado(), ocaso: ligado(forca) });
+
+export const A_MILITANCIA: Cena = {
+  id: 'a-militancia', faixa: 52, rodape: 124, baixo: true, vinheta: 0.7, musica: 'musica-militancia', texto: { cor: '#fff2c8', contorno: '#5a1450' },
+  planos: [
+    // A praca de tarde. Ela sobe no caixote e ergue o megafone; a plateia adora.
+    TOMADA(3, {
+      escuro: [400, 0], sons: [[0.5, 'plateia'], [0.95, 'tapinha'], [1.35, 'pulo'], [2.4, 'plateia']],
+      camera: [{ em: 0, x: 0.8, y: -0.75, z: -1.2 }, { em: 1.4, x: 0.15, y: -0.26, z: -0.8 }, { em: 3, x: 0, y: -0.15, z: -0.5 }],
+      atores: [...PRACA(), ...GENTE([[PALMAS, 0]]), ...CAIXOTE(),
+        M(0, [{ em: 0, x: EU - 0.75, y: CHAO + 0.01, z: ZA, alto: 0.88 }, { em: 0.35, x: EU - 0.62, y: CHAO - 0.02 }, { em: 0.65, x: EU - 0.48, y: CHAO + 0.01 }, { em: 0.95 }, { em: 1.35, x: EU, y: TOPO - 0.08, curva: 'bate' }, { em: 1.48, y: TOPO, curva: 'acelera' }], { pe, quando: [0, 1.55] }),
+        EUZINHA(1, 1.55),
+        SOMBRA(ELA), { pose: 'parada', pe, vira: true, respira: VIVA, chaves: [{ em: 0, x: ELA, y: CHAO, z: ZA, alto: 0.86 }] },
+        C(7, [{ em: 0, x: 0.3, y: CHAO + 0.01, z: 1.7, alto: 0.17 }, { em: 0.8 }, { em: 1, x: 0.4 }, { em: 1.9 }, { em: 2.1, x: 0.5 }], { pe, balanca: { quanto: 0, ritmo: 0.006, giro: 0.08 } }),
+        FOLHAGEM(-1.45, -1.02, 0.75, 0.9), FOLHAGEM(1.7, -1.02, 0.7, 0.9, true)],
+      nome: PAPARELI, falaEm: 1.7, texto: 'VAMOS PROBLEMATIZAR?', textoEm: { tam: 30 },
+    }),
+    // ESTRUTURA sai pequena do megafone, cresce, cruza a praca e cai de verdade, inteira, entre as duas.
+    TOMADA(3, {
+      tremor: [0, 1], congela: [1.95, 0.25], sons: [[0.3, 'blabla'], [0.5, 'arremesso'], [1.6, 'vento'], [1.95, 'pedrada'], [1.98, 'pancada']],
+      camera: [MIRA(0, -0.8, 1.5, 0.33), MIRA(0.45, -0.76, 1.42, 0.33), MIRA(1.3, 0, 2.05, 0.42), MIRA(1.65, 0.05, 2.1, 0.41), MIRA(1.95, 0.1, 2.02, 0.26, { curva: 'acelera' }), MIRA(3, 0.36, 1.78, 0.27)],
+      atores: [...PRACA(), ...GENTE([[PALMAS, 0], [SUSTO, 1.95], [PALMAS, 2.6]]), ...CAIXOTE(), EUZINHA(7, 0, 0.35), EUZINHA(2, 0.35, FIM, { sacode: 0.004 }, [{ em: 0.55, x: EU - 0.03, giro: -0.04, curva: 'bate' }, { em: 1.2, x: EU, giro: 0 }]),
+        SOMBRA(ELA), { pose: 'parada', pe, vira: true, respira: VIVA, quando: [0, 1.95], chaves: [{ em: 0, x: ELA, y: CHAO, z: ZA, alto: 0.86 }] },
+        PULO(0, [{ em: 1.95, x: ELA, y: CHAO, z: ZA, alto: 0.92 }, { em: 2.1, x: ELA + 0.05, y: CHAO - 0.16, curva: 'bate' }, { em: 2.32, x: ELA + 0.08, y: CHAO, curva: 'acelera' }, { em: 2.42, alto: 0.88 }, { em: 2.6, alto: 0.92 }], { pe, quando: [1.95, FIM] }),
+        SOMBRA(0, 1.62, 0.1, { chaves: [{ em: 1, x: -0.3, y: CHAO, z: 1.63, alto: 0.03, alfa: 0.2 }, { em: 1.6, x: -0.04, alto: 0.12, alfa: 0.7 }, { em: 1.95, alto: 0.18, alfa: 1, curva: 'acelera' }], quando: [1, FIM] }),
+        { imagem: 'milita/estrutura', pe, quando: [0.42, FIM], chaves: [{ em: 0.42, x: -0.7, y: -0.42, z: 1.44, alto: 0.02, giro: -0.1 }, { em: 0.8, x: -0.42, y: -0.42, z: 1.25, alto: 0.09, giro: -0.16, curva: 'bate' }, { em: 1.3, x: -0.02, y: -0.62, z: 0.95, alto: 0.16, giro: 0.05 }, { em: 1.65, x: -0.04, y: -0.72, z: 1.5, giro: -0.03 }, { em: 1.95, y: 0.41, z: 1.6, giro: 0, curva: 'acelera' }, { em: 2.05, y: 0.35, giro: 0.03, curva: 'bate' }, { em: 2.18, y: 0.41, giro: 0, curva: 'acelera' }] },
+        RACHA(1.95, -0.04, 1.5, 0.8), poeira(1.95, -0.68, 1.58, 0.42, -0.25), poeira(1.95, 0.6, 1.58, 0.42, 0.25),
+        FOLHAGEM(-1.75, -1, 0.72, 0.8), FOLHAGEM(1.75, -1.05, 0.72, 0.8, true)],
+    }),
+    // Mais duas em cima. A pilha comeca.
+    TOMADA(2.4, {
+      tremor: [0, 1], sons: [[0.05, 'blabla'], [0.7, 'pedrada'], [1.75, 'pedrada'], [1.78, 'pancada']],
+      camera: [MIRA(0, 0.1, 1.95, 0.27), MIRA(0.7, 0.06, 2.12, 0.28), MIRA(0.8, 0.06, 2.06, 0.28, { curva: 'bate' }), MIRA(1.75, 0.12, 2.16, 0.28), MIRA(1.85, 0.14, 2.08, 0.28, { curva: 'bate' }), MIRA(2.4, 0.3, 1.95, 0.27)],
+      atores: [...PRACA(), ...GENTE([[PALMAS, 0], [SUSTO, 1.75]]), ...CAIXOTE(), EUZINHA(2, 0, 1, { sacode: 0.004 }), EUZINHA(3, 1), RACHA(0, -0.04, 1.5, 0.8),
+        ...TREME(['estrutura'], [0.7, 1.75]), ...CAI('recorte', 0.7), ...CAI('vivencia', 1.75),
+        SOMBRA(ELA + 0.08), PULO(0, [{ em: 0, x: ELA + 0.08, y: CHAO, z: ZA, alto: 0.92 }, { em: 0.7 }, { em: 0.82, y: CHAO - 0.12, curva: 'bate' }, { em: 1, x: ELA + 0.04, y: CHAO, curva: 'acelera' }, { em: 1.75 }, { em: 1.88, y: CHAO - 0.15, curva: 'bate' }, { em: 2.08, y: CHAO, x: ELA, curva: 'acelera' }], { pe, respira: VIVA }),
+        C(7, [{ em: 0, x: 0.72, y: CHAO + 0.02, z: 1.3, alto: 0.17 }], { pe, quando: [0, 0.75] }), C(8, [{ em: 0.75, x: 0.72, y: CHAO - 0.08, z: 1.3, alto: 0.24 }, { em: 1.7, x: 0.42, y: -1.15, z: 1.05, alto: 0.28 }], { quando: [0.75, 1.7] }),
+        FOLHAGEM(-1.5, -1.05, 0.62, 0.7)],
+    }),
+    // O dedinho levantado. A sombra chega antes da palavra.
+    TOMADA(3, {
+      tremor: [0, 1], congela: [1.7, 0.35], silencio: [2.3, 0.7], sons: [[0.3, 'tapinha'], [1.7, 'pedrada'], [1.73, 'pancada']],
+      camera: [MIRA(0, 0.85, 1.8, 0.27), MIRA(1.55, 1.05, 1.5, 0.29), MIRA(1.7, 1.08, 1.47, 0.29), MIRA(1.82, 1.02, 1.68, 0.27, { curva: 'bate' }), MIRA(3, 1.15, 1.45, 0.245)],
+      atores: [...PRACA(), ...GENTE([[PALMAS, 0], [SUSTO, 1.7]]), ...CAIXOTE(), EUZINHA(3, 0, 1.25), EUZINHA(2, 1.25), RACHA(0, -0.04, 1.5, 0.8), ...TREME(['estrutura', 'recorte', 'vivencia'], [1.7]),
+        SOMBRA(ELA), R(0, [{ em: 0, x: ELA, y: CHAO, z: ZA, alto: ALTO * 0.97 }, { em: 0.25, alto: ALTO, curva: 'bate' }, { em: 0.9, x: ELA - 0.03 }, { em: 1.7 }, { em: 1.81, x: ELA + 0.03, y: CHAO - 0.08, giro: 0.05, curva: 'bate' }, { em: 2, y: CHAO, giro: 0.02, curva: 'acelera' }, { em: 2.6 }, { em: 3, y: CHAO + 0.05, giro: 0 }], { pe, vira: true, respira: VIVA }),
+        ...CAI('escuta', 1.7, 0.26, 1.4), FOLHAGEM(0.35, -0.84, 0.7, 0.55), FOLHAGEM(1.95, -0.8, 0.62, 0.55, true)],
+      nome: DELA, falaEm: 0.4, falaAte: 1.7, texto: 'MAS EU SÓ...', textoEm: { tam: 30 },
+    }),
+    // Tarde, por do sol, noite. Ela nao para e a pilha cresce.
+    TOMADA(3.7, {
+      tremor: [0, 1], sons: [[0.1, 'papel'], [0.15, 'blabla'], [0.7, 'pedrada'], [1.45, 'pedrada'], [1.9, 'luz'], [2.2, 'pedrada'], [2.3, 'grilos'], [2.95, 'pedrada'], [3.2, 'pedrada']],
+      camera: [MIRA(0, 0.3, 2.02, 0.28), MIRA(2, 0.2, 2.24, 0.28), MIRA(3.7, 0.34, 2.12, 0.28)],
+      atores: [...PRACA({ tarde: [{ em: 0, alfa: 0 }, { em: 0.4, alfa: 0 }, { em: 1.1, alfa: 1 }], noite: [{ em: 0, alfa: 0 }, { em: 1.3, alfa: 0 }, { em: 2.1, alfa: 1 }],
+        ocaso: [{ em: 0, alfa: 0 }, { em: 0.4, alfa: 0 }, { em: 1.1, alfa: 1 }, { em: 2, alfa: 0 }], veu: [{ em: 0, alfa: 0 }, { em: 1.2, alfa: 0 }, { em: 2.1, alfa: 1 }],
+        poste: 1.9, lua: [{ em: 1.6, x: -3.4, y: -0.4, z: 8.6, alto: 1.1 }, { em: 3.7, x: 0.6, y: -2.9, curva: 'reta' }] }),
+        ...GENTE((q) => [[PALMAS, 0], [DORME, 1.3 + ((q * 5) % 4) * 0.3]]), ...CAIXOTE(), RACHA(0, -0.04, 1.5, 0.8),
+        EUZINHA(4, 0, 1.4, { sacode: 0.003 }), EUZINHA(5, 1.4, 2.7, { sacode: 0.003 }), EUZINHA(3, 2.7, FIM, { sacode: 0.003 }),
+        ...TREME(['estrutura', 'recorte', 'vivencia'], [0.7, 1.45, 2.2]), PALAVRA('escuta'),
+        ...CAI('contexto', 0.7, 0.3, 0.8), ...CAI('narrativa', 1.45, 0.3, 0.8), ...CAI('processo', 2.2, 0.3, 0.8), ...CAI('abre', 2.95, 0.3, 0.8), ...CAI('fecha', 3.2, 0.3, 0.8),
+        DEBRUCADA(TEDIO(1, [], { vira: true }), 0, FIM, [{ em: 1.4, giro: 0.03 }, { em: 2.7, giro: 0.08 }, { em: 3, giro: 0.02, curva: 'bate' }, { em: 3.7, giro: 0.09 }]),
+        FOLHAGEM(-1.55, -1.05, 0.72, 0.8), FOLHAGEM(1.75, -1.05, 0.72, 0.8, true)],
+    }),
+    // A plateia, uma por uma. So o pombo ainda tenta.
+    TOMADA(1.9, {
+      sons: [[0.2, 'ronco'], [1.3, 'ronco']],
+      camera: [MIRA(0, -0.35, 1.32, 0.3), MIRA(1.9, 0.75, 1.24, 0.3)],
+      atores: [...PRACA({ noite: ligado(), veu: ligado(0.75), poste: 0, lua: [{ em: 0, x: 1.8, y: -2, z: 8.6, alto: 1.2 }, { em: 1.9, x: 2.6, y: -1.8, curva: 'reta' }] }),
+        ...[-0.75, -0.1, 0.55, 1.22].map((x) => SOMBRA(x, 1.55, 0.09)), ...GENTE([[DORME, 0]], [[-0.75, 1.5], [-0.1, 1.55], [0.55, 1.5], [1.22, 1.53]], 0.68),
+        C(9, [{ em: 0, x: 0.23, y: CHAO - 0.03, z: 1.42, alto: 0.15 }], { pe, respira: { quanto: 0.03, ritmo: 0.003 } }), LUZ(0xffc060, [{ em: 0, x: 0.3, y: -0.5, z: 1.7, alto: 1.8, alfa: 0.55 }]),
+        FOLHAGEM(-0.9, -0.62, 0.9, 0.42)],
+    }),
+    // Amanhece. De teia, com inquilina. O telhado cai e ela nem acorda.
+    TOMADA(2.2, {
+      tremor: [0, 1], sons: [[0.2, 'ronco'], [0.75, 'pedrada'], [1.6, 'ronco']],
+      camera: [MIRA(0, 0.98, 1.9, 0.3), MIRA(0.75, 1.02, 1.82, 0.3), MIRA(0.85, 1.02, 1.88, 0.3, { curva: 'bate' }), MIRA(2.2, 1.16, 1.28, 0.38)],
+      atores: [...PRACA({ noite: [{ em: 0, alfa: 0.6 }, { em: 1.2, alfa: 0 }], manha: ligado(), ocaso: ligado(0.5), veu: [{ em: 0, alfa: 0.55 }, { em: 1.2, alfa: 0 }] }), ...GENTE([[DORME, 0]]), ...CAIXOTE(), EUZINHA(6, 0, FIM, { sacode: 0.004 }),
+        ...PILHA.map((n) => PALAVRA(n)), ...TREME(['abre', 'fecha', 'escuta'], [0.75]), ...CAI('desconstrucao', 0.75, 0.3, 1),
+        DEBRUCADA(R(1, []), 0, FIM, [{ em: 0.75 }, { em: 0.83, y: APOIO - 0.05, curva: 'bate' }, { em: 0.98, y: APOIO, curva: 'acelera' }]),
+        C(12, [{ em: 0, x: 1.52, y: -0.8, z: 1.27, alto: 0.4 }, { em: 1 }, { em: 1.8, y: -0.3 }, { em: 2.2, y: -0.28 }], { balanca: { quanto: 0, ritmo: 0.003, giro: 0.06 } }),
+        FOLHAGEM(2.05, -0.82, 0.86, 0.6, true)],
+    }),
+    // Ela para. Respira fundo. Silencio.
+    TOMADA(1.6, {
+      silencio: [0.35, 1.2], sons: [[0, 'sopro']],
+      camera: [MIRA(0, -0.92, 1.12, 0.5), MIRA(1.6, -1.06, 0.92, 0.55)],
+      atores: [...AMANHECEU(), ...GENTE([[DORME, 0]]),
+        M(8, [{ em: 0, x: EU, y: 0.12, z: ZA, alto: 0.72 }, { em: 1.1, alto: 0.77 }, { em: 1.6, alto: 0.76 }], { pe }), FOLHAGEM(-1.7, -0.62, 1.15, 0.45)],
+      campos: [{ quantos: 14, cor: 0xffe0a0, tam: 0.006, z: [0.8, 2], anda: [0.08, 0.05], alfa: 0.7 }],
+    }),
+    // Acabou? A teia arrebenta de tanta esperanca.
+    TOMADA(1.6, {
+      sons: [[0.4, 'teia'], [1, 'tapinha']],
+      camera: [MIRA(0, 1.24, 1.24, 0.38), MIRA(1.6, 1.12, 1.42, 0.35)],
+      atores: [...AMANHECEU(), ...GENTE([[DORME, 0]]), ...MURO.map((n) => PALAVRA(n)),
+        DEBRUCADA(R(1, []), 0, 0.4), DEBRUCADA(R(2, []), 0.4, FIM, [{ em: 0.58, y: APOIO - 0.04, curva: 'bate' }, { em: 0.76, y: APOIO, curva: 'acelera' }]),
+        C(12, [{ em: 0, x: 1.52, y: -0.28, z: 1.27, alto: 0.4 }, { em: 0.4 }, { em: 0.75, y: -0.95, curva: 'acelera' }], { quando: [0, 0.8] }), FOLHAGEM(1.95, -0.66, 0.86, 0.5, true)],
+    }),
+    // Um olho abre.
+    TOMADA(2, {
+      sons: [[0.45, 'tapinha'], [1.4, 'grave']],
+      camera: [MIRA(0, -1.06, 0.96, 0.55), MIRA(0.45, -1.06, 0.94, 0.55), MIRA(2, -0.98, 0.76, 0.6)],
+      atores: [...AMANHECEU(), ...GENTE([[DORME, 0]]),
+        M(8, [{ em: 0, x: EU, y: 0.12, z: ZA, alto: 0.76 }], { pe, quando: [0, 0.45] }), M(9, [{ em: 0.45, x: EU, y: 0.12, z: ZA, alto: 0.74 }, { em: 0.55, alto: 0.76, curva: 'bate' }], { pe, quando: [0.45, 1.45], respira: VIVA }),
+        M(10, [{ em: 1.45, x: EU, y: 0.12, z: ZA, alto: 0.72 }, { em: 1.58, alto: 0.78, curva: 'bate' }], { pe, quando: [1.45, FIM], respira: VIVA }), FOLHAGEM(-1.7, -0.6, 1.15, 0.45)],
+      nome: PAPARELI, falaEm: 0.6, texto: '...E TEM MAIS.', textoEm: { tam: 34 },
+    }),
+    // O grito balanca tudo. O telhado cai nas maos dela, ela segura... e ai vem a pilha inteira.
+    TOMADA(3.3, {
+      tremor: [0, 2], congela: [2.4, 0.35], sons: [[0.1, 'bafo'], [0.15, 'vento'], [0.7, 'entorta'], [1.5, 'pancada'], [2.05, 'desaba'], [2.4, 'pisao'], [2.42, 'quebra'], [2.9, 'cadeiras']],
+      camera: [MIRA(0, -0.4, 1.95, 0.28), MIRA(0.6, 0.3, 2.12, 0.27), MIRA(1.5, 0.85, 1.85, 0.25), MIRA(2.05, 0.9, 1.75, 0.25), MIRA(2.4, 0.85, 1.95, 0.25), MIRA(2.55, 0.8, 2.25, 0.28, { curva: 'bate' }), MIRA(3.3, 0.95, 1.95, 0.28)],
+      atores: [...AMANHECEU(0.2), ...GENTE([[SUSTO, 0], [SUSTO, 2.4]]), ...CAIXOTE(), EUZINHA(12, 0, FIM, { sacode: 0.006 }), RACHA(0, -0.04, 1.5, 0.8), RACHA(2.4, ELA, 1.42, 1.1),
+        DEBRUCADA(R(2, []), 0, 0.6), SOMBRA(ELA, ZA, 0.1, { chaves: [{ em: 0.6, x: ELA, y: CHAO, z: 1.46, alto: 0.1 }, { em: 2.1, alto: 0.4, curva: 'acelera' }], quando: [0.6, 2.4] }),
+        R(3, [{ em: 0.6, x: ELA, y: CHAO, z: 1.48, alto: ALTO * 0.9 }, { em: 0.72, alto: ALTO, curva: 'bate' }, { em: 1.5 }, { em: 1.6, y: CHAO + 0.02, alto: ALTO * 0.88, curva: 'bate' }, { em: 2.1, alto: ALTO * 0.86 }, { em: 2.4, alto: ALTO * 0.45, curva: 'acelera' }], { pe, vira: true, sacode: 0.012, quando: [0.6, 2.4] }),
+        ...MURO.map((n) => PALAVRA(n, TOMBA(n))),
+        poeira(1.5, ELA - 0.35, 1.54, 0.4, -0.3, -0.38), poeira(1.5, ELA + 0.35, 1.54, 0.4, 0.3, -0.38), ...LETRAS_NO_CHAO.map(([n, ate, z, alto, g], i) => LETRA(n, 2.25 + i * 0.04, 1.05 + (i % 3) * 0.15, -0.2, z, ate, alto, g)),
+        ...([[2.12, 0.7, 0.45, -0.3], [2.2, 1.8, 0.5, 0.35], [2.4, 0.4, 0.7, -0.5], [2.4, 2, 0.7, 0.5], [2.44, 1.2, 0.6, 0], [2.7, 0.8, 0.5, -0.2], [2.75, 1.65, 0.5, 0.2]] as const).map(([em, x, alto, vai]) => poeira(em, x, 1.24, alto, vai)),
+        FOLHAGEM(-1.55, -1, 0.7, 0.8), FOLHAGEM(2.3, -1, 0.72, 0.8, true)],
+    }),
+    // Silencio. Sai uma cara. E ai vem a ultima.
+    TOMADA(2.8, {
+      tremor: [0, 1], silencio: [0.1, 1.2], congela: [1.65, 0.5], sons: [[1.3, 'vento'], [1.65, 'carimbo'], [1.67, 'pisao'], [1.7, 'quebra'], [2.5, 'vidrinho']],
+      camera: [MIRA(0, ELA, 1.45, 0.25), MIRA(1.05, ELA, 1.3, 0.25), MIRA(1.4, ELA, 1.95, 0.18), MIRA(1.65, ELA, 2.05, 0.25, { curva: 'acelera' }), MIRA(1.8, ELA, 2.3, 0.26, { curva: 'bate' }), MIRA(2.8, ELA, 1.95, 0.25)],
+      atores: [...AMANHECEU(0.15), ...GENTE([[SUSTO, 0], [SUSTO, 1.65]]), ...CAIXOTE(), EUZINHA(14, 0, FIM), RACHA(0, ELA, 1.42, 1.1),
+        ...DESABOU((n) => [{ em: 1.65 }, { em: 1.73, y: Math.min(0.44, MONTE[n][1] + 0.18), alto: PALAVRAS[n][3] * 0.84, giro: MONTE[n][3] * 0.8, curva: 'bate' }]),
+        ...LETRAS_NO_CHAO.map(([n, x, z, alto, giro], i) => casa('milita-letras')(n, [{ em: 0, x, y: CHAO - alto * 0.38, z, alto, giro }, { em: 1.65 }, { em: 1.85, y: CHAO - alto * 0.38 - 0.05 - (i % 3) * 0.02, giro: giro + 0.5, curva: 'bate' }, { em: 2.15, y: CHAO - alto * 0.38, giro: giro + 0.9, curva: 'acelera' }])),
+        R(4, [{ em: 0, x: ELA, y: CHAO + 0.01, z: 1.22, alto: 0.02 }, { em: 0.25 }, { em: 0.42, alto: 0.6, curva: 'bate' }, { em: 1.65 }, { em: 1.7, alto: 0.4, curva: 'bate' }, { em: 1.9, alto: 0.52 }], { pe, quando: [0.25, FIM], respira: VIVA }),
+        SOMBRA(ELA, 1.3, 0.1, { chaves: [{ em: 0.85, x: ELA, y: CHAO, z: 1.24, alto: 0.1, alfa: 0.2 }, { em: 1.65, alto: 0.5, alfa: 1, curva: 'acelera' }], quando: [0.85, FIM] }),
+        { imagem: 'milita/problematica', pe, quando: [1.3, FIM], chaves: [{ em: 1.3, x: ELA, y: -1.35, z: 1.34, alto: 0.5, giro: -0.05 }, { em: 1.65, y: 0.17, giro: 0, curva: 'acelera' }, { em: 1.77, y: 0.12, giro: 0.02, curva: 'bate' }, { em: 1.92, y: 0.18, giro: 0, curva: 'acelera' }] },
+        estouro(1.65, ELA, 0, 1.38, 2.6), ...([[0.1, 0.8, -0.7], [2.3, 0.8, 0.7], [0.55, 0.5, -0.5], [1.85, 0.5, 0.5]] as const).map(([x, alto, vai]) => poeira(1.66, x, 1.16, alto, vai)),
+        FOLHAGEM(-0.35, -1, 0.7, 0.75), FOLHAGEM(2.75, -1, 0.7, 0.75, true)],
+    }),
+    // Vira papel, carimbada. E isso foi so a introducao.
+    TOMADA(3, {
+      escuro: [0, 300], sons: [[0.25, 'gole'], [0.7, 'papel'], [1.55, 'tapinha']],
+      camera: [MIRA(0, -0.35, 1.75, 0.29), MIRA(1.55, 0.1, 1.95, 0.27), MIRA(3, 0.05, 1.78, 0.265)],
+      atores: [...AMANHECEU(0.1), ...GENTE([[DORME, 0]]), ...CAIXOTE(), EUZINHA(13, 0, 1.6), EUZINHA(14, 1.6), RACHA(0, ELA, 1.42, 1.1),
+        ...DESABOU().map((o) => ({ ...o, chaves: o.chaves.map((k) => ({ ...k, y: Math.min(0.44, k.y! + 0.18), alto: k.alto! * 0.84, giro: k.giro! * 0.8 })) })),
+        { imagem: 'milita/problematica', pe, chaves: [{ em: 0, x: ELA, y: 0.18, z: 1.42, alto: 0.5 }] },
+        ...(['folha', 'tinta'] as const).map((o): Ator => ({ ...(o === 'folha' ? { peca: ['militada/{ela}', 5] as [string, number] } : { imagem: 'milita/carimbo' }),
+          chaves: ([[0, 0.1, -1.35, 0.3], [0.45, -0.5, -0.9, -0.35], [0.95, -0.05, -0.5, 0.35], [1.3, -0.42, -0.2, -0.25], [1.6, -0.32, -0.03, 0.05], [1.85, -0.32, -0.03, -0.04], [2.15, -0.32, -0.03, 0.02], [3, -0.32, -0.03, 0]] as const).map(([em, x, y, giro]) => ({ em, x, y: y + (o === 'tinta' ? 0.08 : 0), z: o === 'tinta' ? 1.199 : 1.2, alto: o === 'tinta' ? 0.12 : 0.86, giro: giro + (o === 'tinta' ? -0.16 : 0) })) })),
+        SOMBRA(-0.32, 1.2, 0.05, { quando: [1.5, FIM] }), M(15, [{ em: 0, x: 0.78, y: -0.11, z: 1.41, alto: 0.24 }], { pe, respira: VIVA }), FOLHAGEM(-1.4, -0.9, 0.72, 0.65)],
+      nome: PAPARELI, falaEm: 1.4, texto: 'ISSO FOI SÓ A INTRODUÇÃO.', textoEm: { tam: 28 },
+    }),
+  ],
+};

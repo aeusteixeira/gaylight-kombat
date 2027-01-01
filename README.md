@@ -23,12 +23,12 @@ as opções estão no começo de `ferramentas/recorta-folhas.mjs`).
 
 ## Teclas
 
-A e D ou setas andam, W pula, S agacha, F soco, G chute. Especiais da Matilda: R urso, T abraço de urso, E puxão da mata. Da Velha: R bobe, T senta aí, E tropeção. Da Papareli: R PrEP, T agenda, E Vai, Babado! Da Léo: R 38, T travou, E navalha. Mana: 1 e 2 (Matilda: Chá e Força do Rapé; Velha: Saideira e A Conta; Papareli: O Rolê e Lugar de Fala; Léo: Lixo! e Ramal Japeri; Pepe: Troca Justa e Musical do Colégio; Soriri: Como?! e Cofres). Dois toques rápidos para um lado: corridinha ou recuo. Soco e chute também funcionam no ar, e golpe que acerta emenda no próximo (soco, chute, especial, mana). Tempos em `src/config/ajustes.ts` (FLUIDEZ, AEREO, COMBO).
+A e D ou setas andam, W pula, S agacha, F soco, G chute. Especiais da Matilda: R urso, T rata da Ratolândia, E puxão da mata. Da Velha: R bobe, T senta aí, E tropeção. Da Papareli: R PrEP, T agenda lotada, E Vrá! Da Léo: R 38, T travou, E navalha. Mana: 1 e 2 (Matilda: Chá e Força do Rapé; Velha: Tá Fraquinho e Ninja de Boteco; Papareli: Aula de Pilates e Multiverso do Lacre; Léo: Lixo! e Ramal Japeri; Pepe: Troca Justa e Musical do Colégio; Soriri: Como?! e Cofres). Dois toques rápidos para um lado: corridinha ou recuo. Soco e chute também funcionam no ar, e golpe que acerta emenda no próximo (soco, chute, especial, mana). Tempos em `src/config/ajustes.ts` (FLUIDEZ, AEREO, COMBO).
 1 solta o golpe de mana de nível 1 (meia barra: O Chá) e 2 ou Q o de nível 2 (barra cheia: Ursa Maior). A barra enche batendo e apanhando; errar perde metade do custo.
 
 Shift ou espaço defende. Baixo (S ou seta) agacha: o soco passa por cima. Baixo + chute é a rasteira: quebra a defesa e derruba; só o pulo escapa. No celular, a seta para baixo fica na cruz.
 
-3 ou o botão que aparece com a barra cheia: modo supremo, uma vez por luta. Matilda: Ser de Luz; Velha: Só Mais Uma Partida (cena, em `frota`); Papareli: A Peça, em três atos; Léo: Dona do Morro. Regras em `forma` (personagens.ts), desenho em volta delas em `src/arte/formas.ts`, cenas em `src/config/cenas/supremos.ts`. Corpo próprio da forma: `forma.corpo` é a letra das folhas (`velha/gparada.png`, `matilda/ssoco.png`: parada, soco, chute, defesa, apanha, magia) e `forma.golpes` é o que muda nos golpes.
+3 ou o botão que aparece com a barra cheia: modo supremo, uma vez por luta. Matilda: Ser de Luz; Velha: Só Mais Uma Partida (cena, em `frota`); Papareli: Noite da Bearbie (cena, em `frota`); Léo: Dona do Morro. Regras em `forma` (personagens.ts), desenho em volta delas em `src/arte/formas.ts`, cenas em `src/config/cenas/supremos.ts`. Corpo próprio da forma: `forma.corpo` é a letra das folhas (`velha/gparada.png`, `matilda/ssoco.png`: parada, soco, chute, defesa, apanha, magia) e `forma.golpes` é o que muda nos golpes.
 Pode subir para o repositório: gravação nossa, voz de quem autorizou, som gerado e música ou efeito baixado com licença de uso (domínio público, Creative Commons, banco livre), em `assets/sons/`; se a licença pedir crédito, ele entra neste README.
 
 Gravação de outra pessoa sem licença vai em `assets/sons/so-aqui/`: toca neste computador e fica fora do git e do site.
@@ -43,7 +43,8 @@ e tiram a espera dos especiais. Parada, ela recupera a vida sozinha.
 - Fatality: sem vida, a outra fica zonza e aparece ACABA COM ELA! (X ou o botão). No treino, o botão FATALITY do menu já deixa ela zonza.
 - `assets/cenas/caras/<personagem>.png`: cabeça de frente, brava, fundo magenta (entra no vaso da fatality)
 - `assets/cenas/planta/`, `assets/cenas/bichos/`: desenhos soltos em fundo magenta, separados sozinhos no build
-- Rolês da Papareli: `src/config/cenas/o-role.ts`, um nome e uma frase por linha, com a imagem em `assets/cenas/papareli/role-<nome>.png`
+- Aula de Pilates da Papareli: `src/config/cenas/aula-de-pilates.ts`; o corpo de chiclete de cada rival fica em `assets/cenas/estica/<id>.png`. O ROLÊ está em `assets/guardados/papareli/o-role.md`
+- Noite da Bearbie, o supremo da Papareli: `src/config/cenas/noite-da-bearbie.ts`; as rivais assustadas, voando e achatadas ficam em `assets/cenas/noitada/<id>.png`. A PEÇA está em `assets/guardados/papareli/a-peca.md`
 - O que fica no lugar da outra depois da fatality: `assets/cenas/objetos/<nome>-<adversaria>.png`
 - `src/config/cenas/abertura.ts`: a abertura em cenas de profundidade (câmera, desenhos, texto e som)
 - `src/config/medos.ts`: o medo de cada personagem na cena do Chá (imagem e texto da placa); sem cadastro, espelho
@@ -56,7 +57,7 @@ e tiram a espera dos especiais. Parada, ela recupera a vida sozinha.
 - `assets/vozes/<personagem>/`: áudio nosso no lugar do som do jogo, com o nome do som (`rugido.mp3`, `inspira.mp3`, `tunel.mp3`, `maraca.mp3`)
 - `src/som/ambiente.ts`: o que se ouve em cada cenário (fundo contínuo, sons soltos sorteados e a reação ao golpe forte). `src/som/musicas.ts`: música das cenas
 - `ferramentas/gera-sons.mjs`: gera músicas, ambientes e efeitos no ElevenLabs (chave `ELEVENLABS_API_KEY` no `.env`, fora do git); sem nada, só lista o que falta e quanto gasta. `assets/sons/musica-<menu ou cenario>.mp3` é a música; `assets/sons/efeitos/<nome>.wav` (ou `<nome>-1`, `-2`, sorteia) ganha do som sintetizado de mesmo nome em `src/som/som.ts`
-- `assets/sons/<cenario>.mp3` (`mata`, `calcadao`, `bar`, `camarim`, `ovo`, `sede`) ou `assets/sons/rape.mp3`: gravação nossa no lugar do som sintetizado
+- `assets/sons/<cenario>.mp3` (`mata`, `calcadao`, `bar`, `bearbie`, `ovo`, `sede`) ou `assets/sons/rape.mp3`: gravação nossa no lugar do som sintetizado
 - `src/config/ajustes.ts`: tremor, câmera lenta, gritos na tela
 
 ## Créditos das músicas

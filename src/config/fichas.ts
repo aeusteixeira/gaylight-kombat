@@ -9,17 +9,17 @@ export interface Ficha {
 export const FICHAS: Record<string, Ficha> = {
   matilda: {
     frase: 'A xamã. Luta flutuando e já sabia que você vinha.',
-    golpes: ['Sopra o rapé e sai um urso correndo.', 'O urso abraça e cura. Bateu nela, leva patada.', 'Puxa ela por baixo da terra. Volta com um tatu.', 'Um golinho e ela encara o maior medo.', 'O rapé abre o olho que tudo vê. Atchim!', 'Vira um anjo de asas cheias de olhos.'],
+    golpes: ['Sopra o rapé e sai um urso correndo.', 'Chama a mata e vem a rataiada. Pula!', 'Puxa ela por baixo da terra. Volta com um tatu.', 'Um golinho e ela encara o maior medo.', 'O rapé abre o olho que tudo vê. Atchim!', 'Vira um anjo de asas cheias de olhos.'],
     fatality: 'O CONSELHO DOS ANCESTRAIS',
   },
   velha: {
     frase: 'Parece que vai cair. Nunca cai. Nunca paga.',
-    golpes: ['Joga o bobe. Ele bate e volta pro cabelo.', 'Cadeira de plástico. Sentou, entalou.', 'Tropeça de cabeça em você. O copo não derrama.', 'O bar capota e os móveis caem em você.', 'Acende o cigarro no sol. A baforada te leva.', 'Vicia no jogo, vira o monstro e te joga na lua.'],
+    golpes: ['Joga o bobe. Ele bate e volta pro cabelo.', 'Cadeira de plástico. Sentou, entalou.', 'Tropeça de cabeça em você. O copo não derrama.', 'O bar capota e os móveis caem em você.', 'Some na fumaça, bate de todo lado e quebra a garrafa.', 'Vicia no jogo, vira o monstro e te joga na lua.'],
     fatality: 'PINGA CURTIDA',
   },
   papareli: {
     frase: 'Diva, politizada e certa de que você tá a fim.',
-    golpes: ['Frasco que estoura em glitter.', 'Prende ela na agenda: só daqui a 2 meses.', 'Solta um bichinho de bolso sorteado.', 'Três passeios aleatórios. Ela volta morta.', 'Discursa até as orelhas dela irem embora.', 'Peça em três atos, com holofote e rosas.'],
+    golpes: ['Frasco que estoura em glitter.', 'A agenda gigante engole ela. Só em março.', 'Um estalo de leque e ela sai voando.', 'Pilates: estica, dá um nó e solta na parede.', 'Abre o terceiro olho: cada mundo, um tombo.', 'As ursas abraçam, jogam pro alto e tiram foto.'],
     fatality: 'A PALESTRA',
   },
   leo: {

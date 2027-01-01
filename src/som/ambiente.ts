@@ -99,18 +99,15 @@ const LUGARES: Record<IdDoCenario, Lugar> = {
     ],
     susto: () => { for (let i = 0; i < 5; i++) voz(sorte(130, 260), sorte(190, 330), 0.45, 0.07, um(['e', 'o']), Math.random() * 0.1); },
   },
-  camarim: {
-    chiados: [{ tipo: 'highpass', f: 5200, v: 0.007, onda: 0.13 }],
-    zumbido: { f: 100, v: 0.01 }, // as lampadas do espelho
-    gente: 0.2, // a plateia, do outro lado da cortina
+  bearbie: {
+    chiados: [{ tipo: 'lowpass', f: 280, v: 0.05, onda: 0.05 }],
+    gente: 0.4, // a pista
     soltos: [
-      { de: 5, ate: 11, som: () => { for (const e of [0, 0.45]) ruido('highpass', 4800, 6500, 0.36, 0.09, e); } }, // laque
-      { de: 4, ate: 9, som: () => passos(0.12, 2400) }, // salto
-      { de: 5, ate: 10, som: () => { for (let i = 0; i < 7; i++) tom(sorte(2600, 5200), 2600, 0.12, 0.022, 'sine', i * 0.06); } }, // lantejoula
-      { de: 7, ate: 14, som: () => { const n = sorte(230, 300); for (const [i, p] of [1, 1.25, 1.5, 1.25, 1].entries()) voz(n * p, n * p, 0.2, 0.05, 'i', i * 0.2); } }, // aquecendo a voz
-      { de: 9, ate: 18, som: () => { for (let i = 0; i < 4; i++) ruido('bandpass', 2100, 1400, 0.03, 0.12, i * 0.03); } }, // leque
+      { de: 4, ate: 9, som: () => { for (let i = 0; i < 4; i++) ruido('bandpass', 1700, 1100, 0.03, 0.12, i * 0.03); } }, // leque
+      { de: 5, ate: 11, som: () => { for (let i = 0; i < 5; i++) voz(sorte(110, 160), 105, 0.13, 0.08, 'o', i * 0.16); } }, // risada grossa
+      { de: 6, ate: 13, som: () => { const n = sorte(1500, 2100); tom(n, n * 0.98, 0.25, 0.04); } }, // copo
     ],
-    susto: () => { for (let i = 0; i < 16; i++) ruido('bandpass', sorte(900, 1900), 900, 0.05, 0.09, Math.random() * 0.8); }, // palmas
+    susto: () => { for (let i = 0; i < 7; i++) voz(sorte(100, 190), sorte(150, 260), 0.5, 0.08, um(['e', 'o']), Math.random() * 0.12); },
   },
   ovo: {
     chiados: [{ tipo: 'lowpass', f: 300, v: 0.05, onda: 0.05 }], // ar-condicionado do estudio

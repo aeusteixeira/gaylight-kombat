@@ -32,6 +32,9 @@ function em(chaves: Chave[], a: number, base: Estado): Estado {
 
 export interface Peca { ator: Ator; img: GameObjects.Image; copia: number; larga?: number }
 
+/** Casas com a pessoa so do peito para cima, cortada reta embaixo, por folha. As que ficam atras do balcao nao entram. */
+const BUSTOS: Record<string, number[]> = { vninja: [0, 1, 2, 3, 4, 5, 13], vbeco: [1, 2, 3], sumida: [5, 6, 7], vcenas: [1, 3], vporre: [10, 11], pil: [7, 8, 13, 14], elastica: [2], 'milita-papa': [8, 9, 10, 11] };
+
 export class Palco3d {
   readonly caixa: GameObjects.Container;
   private riscos: GameObjects.Graphics[] = [];
@@ -43,7 +46,7 @@ export class Palco3d {
   private riscosDeLuz: GameObjects.Graphics | null = null;
   private pressa = 0; // quanto a camera anda por quadro, amaciado
 
-  constructor(private cena: Scene, private mundo: Mundo, private pecas: Peca[]) {
+  constructor(private cena: Scene, private mundo: Mundo, private pecas: Peca[], private beira = Infinity) {
     this.caixa = cena.add.container(0, 0, pecas.map((p) => p.img));
     if (mundo.trilho) {
       this.caixa.add((this.trilho = cena.add.graphics()));
@@ -175,9 +178,14 @@ export class Palco3d {
       let s = (e.alto * h * p.k) / (ator.pose ? 340 : img.height);
       if (ator.cobre) s = Math.max(s, (2 * Math.max(p.x, w - p.x)) / img.width);
       const roda = ator.rodopia ? Math.cos((ator.rodopia.freia ? 1 - q : q) ** 2 * ator.rodopia.voltas * Math.PI * 2) : 1;
-      img.setPosition(p.x, p.y).setAlpha(alfa).setRotation(e.giro - cam.giro).setDepth(-e.z);
+      img.setPosition(p.x, p.y).setAlpha(alfa).setRotation(e.giro - cam.giro).setDepth(-(ator.ordem ?? e.z));
       const folego = ator.respira && !parado ? Math.sin(t * ator.respira.ritmo + e.z) * ator.respira.quanto : 0;
       img.setScale(s * roda * (1 - folego) * (ator.vira ? -1 : 1) * (larga && copia % 2 ? -1 : 1), s * (1 + folego));
+      if (ator.pe && ator.peca && BUSTOS[ator.peca[0].split('/')[0]]?.includes(ator.peca[1])) {
+        // Desenho de meio corpo: o corte reto nunca aparece acima da faixa de baixo, nem inclinado ou com a camera tremendo.
+        const falta = this.beira + 12 - (p.y - Math.abs(Math.sin(e.giro - cam.giro)) * img.width * s * 0.45);
+        if (falta > 0 && falta < h * 0.13) img.y += falta;
+      }
     }
 
     (this.mundo.campos ?? []).forEach((f, i) => {

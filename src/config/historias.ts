@@ -32,7 +32,7 @@ export const HISTORIAS: Partial<Record<Id, Historia>> = {
     ],
     capitulos: [
       {
-        ela: 'papareli', onde: 'camarim',
+        ela: 'papareli', onde: 'bearbie',
         antes: [
           ela('NOSSA, MATILDA. JÁ CHEGOU SENTANDO.'),
           eu('EU LUTO SENTADA, PAPARELI.'),

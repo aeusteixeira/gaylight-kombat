@@ -62,7 +62,7 @@ export class Selecao extends Scene {
     });
     for (const f of FUNDOS) carregaImagem(this, `miniaturas/${f}`);
     carregaImagem(this, 'menu/rua');
-    for (const n of ['abraco', 'puxa', 'pangare', 'duelo', 'metrao', 'malva', 'vcoisas', 'vlugar', 'vmonstro']) carregaImagem(this, `pecas/${n}`);
+    for (const n of ['papa', 'ratos', 'abraco', 'puxa', 'pangare', 'duelo', 'metrao', 'malva', 'vcoisas', 'vlugar', 'vmonstro', 'vninja', 'bearbie-coisas']) carregaImagem(this, `pecas/${n}`);
   }
 
   create() {
@@ -377,7 +377,7 @@ export class Selecao extends Scene {
     this.ficha = this.add.container(34, 0, [this.letra(0, h - 238, c.nome, 38, '#ffffff', 12), this.letra(0, h - 182, c.sobre, 17, '#ffe9a8', 7)]);
     this.ficha.x = 0;
     this.tweens.add({ targets: this.ficha, x: 34, duration: 180, ease: 'Cubic.Out' });
-    for (const n of ['longe', 'meio']) carregaImagem(this, `mapas/${f}-${n}`);
+    for (const n of ['longe', 'meio', ...(c.vitrine ? ['gente'] : [])]) carregaImagem(this, `mapas/${f}-${n}`);
     this.load.start();
     this.mostraVista();
   }
@@ -385,7 +385,7 @@ export class Selecao extends Scene {
   /** O cenario na tela toda, com profundidade. Enquanto as camadas nao chegam, a miniatura segura o lugar. */
   private mostraVista() {
     const f = FUNDOS[this.foco];
-    const camadas = ['longe', 'meio'].map((n) => chaveDe(`mapas/${f}-${n}`));
+    const camadas = ['longe', 'meio', ...((CENARIOS[f] as Cenario).vitrine ? ['gente'] : [])].map((n) => chaveDe(`mapas/${f}-${n}`));
     const prontas = camadas.every((c) => this.textures.exists(c));
     const nomes = prontas ? camadas : [chaveDe(`miniaturas/${f}`)];
     if (this.vista.length === nomes.length && this.vista[0].img.texture.key === nomes[0]) return;

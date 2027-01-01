@@ -30,12 +30,15 @@ export interface Ator {
   pe?: boolean; // x, y marcam os pes, e nao o meio
   repete?: number; // faixa: quantas copias para cada lado
   semFim?: boolean; // com `repete`: as copias acompanham a camera, e a faixa nunca acaba
+  ordem?: number; // pinta como se estivesse nesta distancia, sem mudar o tamanho: chao de perto que nao pode cobrir ninguem
   junto?: boolean; // x conta a partir da camera: corre junto com ela
   quando?: [number, number];
   balanca?: { quanto: number; ritmo: number; giro?: number };
   cobre?: boolean; // fundo: cresce se preciso para nunca sobrar borda dos lados
   sacode?: number;
   vira?: boolean;
+  menos?: string; // nao aparece quando a adversaria e esta (id): ninguem contracena consigo mesma
+  so?: string; // so aparece quando a adversaria e esta
   tinta?: number;
   anima?: { casas: number[]; ms: number; uma?: boolean }; // peca que se mexe: troca de casa a cada `ms`; uma: passa por todas uma vez so, durante `quando`
   respira?: { quanto: number; ritmo: number }; // estica e encolhe de leve a partir do pe, para o desenho parado parecer vivo

@@ -45,3 +45,9 @@ Ideia guardada, sem arte: VENDO DOBRADO.
       falas: { ela: 'QUEM APAGOU A LUZ?', eu: 'TÔ EM TODO LUGAR.' }, fim: 'ALGUÉM TEM FOGO?',
     },
 ```
+
+## PINGA CURTIDA antiga (fatality)
+
+A versao curta, sem o Nathan e a Guita, esta em `pinga-curtida-antiga.ts.txt`, e os desenhos dela em `pinga-curtida-antiga/`.
+Para voltar: copiar o `.ts.txt` por cima de `src/config/cenas/pinga-curtida.ts`; por `funil.png` e `prateleira.png` em `assets/cenas/velha/` e `garrafa-matilda.png` em `assets/cenas/objetos/`;
+em `src/config/cenas/index.ts`, `REPLAY['pinga-curtida']` volta a ser 1; em `src/config/personagens.ts`, a `lembranca` da Velha volta a ser 'garrafa'. Depois, regenerar as imagens (`ferramentas/recorta-folhas.mjs`).

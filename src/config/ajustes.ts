@@ -51,6 +51,10 @@ export const TONTA = { espirros: [58, 88, 118], cai: 142, levanta: 84 };
 export const VIAGEM = { dura: 96, falaEla: 6, falaEu: 50, lerda: 180, ritmo: 0.5, passo: 0.4 };
 
 /** Depois da Saideira: quanto cambaleia, quando cada uma fala, e por quanto tempo os controles ficam trocados. */
+/** AGENDA LOTADA, em quadros desde que ela prendeu: os 4 carimbos, a agenda fecha e cospe. */
+export const LOTADA = { carimba: [6, 17, 28, 39], fecha: 54, cospe: 78 };
+/** Depois da cabecada do TROPECAO, em quadros: confere o copo, da o gole e volta a lutar. */
+export const GOLE = { bebe: 12, fim: 32 };
 export const BEBADA = { dura: 84, falaEla: 6, falaEu: 46, invertida: 180 };
 
 /** Depois da Assembleia Permanente: esmagada, desamassa, fica tonta e cai. */

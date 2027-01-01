@@ -339,6 +339,71 @@ const SONS = {
     tom(980, 430, 0.34, 0.4, 'sawtooth', 0.13);
     ruido('bandpass', 2600, 1400, 0.3, 0.2, 0.12);
   },
+  ratos: () => { // patinhas correndo e uns guinchos baixos
+    for (let i = 0; i < 16; i++) ruido('bandpass', 700 + Math.random() * 500, 400, 0.04, 0.35, i * 0.045);
+    for (const e of [0.1, 0.3, 0.52]) tom(700, 520, 0.08, 0.14, 'triangle', e);
+  },
+  // Da MILITANCIA.
+  blabla: () => { for (let i = 0; i < 7; i++) voz(125 + (i % 3) * 18, 115, 0.13, 0.13, 'a', i * 0.18); },
+  pedrada: () => { tom(85, 32, 0.4, 0.75, 'triangle'); ruido('lowpass', 700, 150, 0.3, 0.5); },
+  desaba: () => { for (let i = 0; i < 6; i++) tom(90 - i * 7, 35, 0.35, 0.5, 'triangle', i * 0.22); ruido('lowpass', 900, 120, 2, 0.6); },
+  grilos: () => { for (let i = 0; i < 6; i++) ruido('bandpass', 1500, 1400, 0.18, 0.04, i * 0.5); },
+  teia: () => { for (let i = 0; i < 4; i++) tom(190 - i * 20, 90, 0.1, 0.25, 'triangle', i * 0.1); },
+  // Da NOITE DA BEARBIE.
+  corrente: () => { for (let i = 0; i < 7; i++) ruido('bandpass', 700, 450, 0.06, 0.25, i * 0.2); tom(60, 58, 1.4, 0.12, 'sawtooth'); },
+  fomp: () => { tom(120, 45, 0.3, 0.6, 'sine'); ruido('lowpass', 500, 150, 0.3, 0.5); },
+  apertao: () => { tom(90, 140, 0.4, 0.14, 'sawtooth'); voz(130, 105, 0.25, 0.16, 'a', 0.2); },
+  pleim: () => { for (const [n, d, v] of [[98, 1.7, 0.5], [147, 1.2, 0.28], [208, 0.8, 0.16]]) tom(n, n * 0.98, d, v, 'sine'); ruido('lowpass', 1200, 250, 0.25, 0.5); },
+  tec: () => { ruido('bandpass', 1000, 600, 0.06, 0.5); tom(210, 110, 0.08, 0.3, 'triangle'); },
+  olhao: () => { tom(70, 210, 1.3, 0.5, 'sine'); ruido('lowpass', 500, 900, 1.2, 0.2); },
+  redemo: () => { ruido('bandpass', 300, 1300, 0.45, 0.5); ruido('bandpass', 1300, 250, 0.45, 0.4, 0.4); },
+  portal: () => { tom(60, 150, 0.7, 0.5, 'sine'); ruido('bandpass', 400, 900, 0.7, 0.35); },
+  fadas: () => { for (let i = 0; i < 9; i++) ruido('bandpass', 700 + (i % 3) * 120, 500, 0.08, 0.25, i * 0.13); },
+  bolha: () => { tom(420, 120, 0.12, 0.6, 'sine'); ruido('lowpass', 1200, 300, 0.12, 0.35); },
+  varinha: () => { tom(300, 160, 0.14, 0.7, 'triangle'); tom(520, 660, 0.5, 0.12, 'sine', 0.08); },
+  pula: () => { tom(110, 60, 0.1, 0.8, 'sine'); tom(130, 260, 0.4, 0.4, 'triangle', 0.06); },
+  realidade: () => { tom(80, 24, 1.8, 0.9, 'sine'); ruido('lowpass', 1800, 120, 1.9, 0.8); },
+  globao: () => { tom(90, 28, 1.2, 0.8, 'sine'); ruido('lowpass', 1600, 150, 1.4, 0.7); ruido('bandpass', 1500, 900, 0.8, 0.2, 0.25); },
+  rasto: () => { ruido('lowpass', 350, 200, 1, 0.45); tom(55, 48, 1, 0.2, 'sawtooth'); },
+  panqueca: () => { for (let i = 0; i < 4; i++) tom(120 + i * 15, 80, 0.14, 0.25, 'triangle', i * 0.14); },
+  flashao: () => { ruido('bandpass', 900, 500, 0.07, 0.45); ruido('lowpass', 900, 200, 0.35, 0.3, 0.09); },
+  hurra: () => { for (const n of [98, 117, 131, 147]) voz(n, n * 0.9, 0.5, 0.12, 'a'); },
+  // Da PINGA CURTIDA.
+  rolha: () => { tom(260, 110, 0.12, 0.5, 'triangle'); ruido('lowpass', 800, 300, 0.08, 0.3); },
+  estouro: () => { tom(320, 70, 0.16, 0.6, 'triangle'); ruido('lowpass', 1800, 400, 0.8, 0.4, 0.06); },
+  funga: () => { for (let i = 0; i < 4; i++) ruido('bandpass', 700, 1100, 0.09, 0.25, i * 0.18); },
+  lambida: () => { ruido('bandpass', 400, 1100, 0.4, 0.35); tom(130, 220, 0.35, 0.12, 'sine'); },
+  vidrada: () => { tom(170, 90, 0.18, 0.45, 'triangle'); ruido('lowpass', 500, 200, 0.12, 0.25); },
+  abraco: () => { for (let i = 0; i < 4; i++) voz(170 - i * 6, 140 - i * 5, 0.12, 0.12, 'a', i * 0.17); },
+  esborracha: () => { tom(110, 40, 0.3, 0.6, 'triangle'); ruido('lowpass', 1300, 250, 0.5, 0.55); },
+  brinquedo: () => { tom(420, 300, 0.16, 0.2, 'triangle'); },
+  retrato: () => { ruido('bandpass', 1000, 600, 0.06, 0.4); tom(190, 120, 0.08, 0.25, 'triangle', 0.07); },
+  // Da AULA DE PILATES.
+  borracha: () => { tom(70, 170, 0.7, 0.2, 'sawtooth'); ruido('lowpass', 300, 700, 0.6, 0.12); },
+  corda: () => { tom(73, 71, 1.4, 0.5, 'triangle'); tom(146, 142, 0.9, 0.18, 'sine'); },
+  no: () => { tom(180, 70, 0.25, 0.4, 'triangle'); ruido('lowpass', 700, 200, 0.2, 0.25); },
+  toim: () => { for (let i = 0; i < 6; i++) tom(150 - i * 8, 80 - i * 4, 0.16, 0.42 - i * 0.05, 'triangle', i * 0.12); },
+  bochecha: () => { tom(140, 90, 0.12, 0.3, 'sine'); },
+  tijolo: () => { ruido('lowpass', 900, 120, 0.8, 0.7); tom(80, 35, 0.4, 0.6, 'triangle'); },
+  fivela: () => { ruido('bandpass', 1100, 700, 0.08, 0.4); tom(220, 130, 0.07, 0.25, 'triangle'); },
+  // Da SO MAIS UMA PARTIDA: a gravacao ganha; isto toca se ela faltar.
+  respingo: () => { ruido('lowpass', 1600, 500, 0.3, 0.5); ruido('bandpass', 900, 400, 0.4, 0.3, 0.12); },
+  nuvem: () => { tom(90, 50, 0.4, 0.4, 'sine'); ruido('lowpass', 600, 200, 0.6, 0.35); },
+  risadona: () => { for (let i = 0; i < 6; i++) voz(120 - i * 5, 95 - i * 4, 0.14, 0.2, 'a', i * 0.18); },
+  garra: () => { tom(130, 55, 0.2, 0.6, 'triangle'); ruido('bandpass', 2000, 1200, 0.3, 0.25, 0.05); },
+  entorta: () => { tom(95, 150, 0.6, 0.14, 'sawtooth'); tom(150, 80, 0.5, 0.12, 'sawtooth', 0.5); },
+  onda: () => { ruido('lowpass', 200, 700, 4.5, 0.4); },
+  vidrinho: () => { for (const e of [0, 0.16]) tom(620, 540, 0.06, 0.16, 'triangle', e); },
+  derrota: () => { for (const [i, n] of [392, 330, 262, 196].entries()) tom(n, n * 0.98, 0.3, 0.12, 'square', i * 0.28); },
+  leque: () => { // estalo e vento
+    for (let i = 0; i < 5; i++) ruido('bandpass', 1500, 900, 0.03, 0.4, i * 0.016);
+    ruido('lowpass', 900, 260, 0.7, 0.4, 0.09);
+  },
+  livrao: () => {
+    tom(110, 42, 0.4, 0.6, 'sine');
+    ruido('lowpass', 900, 200, 0.28, 0.5);
+    ruido('highpass', 2200, 1600, 0.3, 0.1, 0.06);
+  },
   pisao: () => {
     tom(120, 28, 0.5, 1.4, 'sine');
     ruido('lowpass', 1400, 90, 0.45, 1.3);

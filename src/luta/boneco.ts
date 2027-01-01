@@ -1,5 +1,5 @@
 import type { GameObjects, Scene } from 'phaser';
-import { CARIMBADA, CHAO, CHEGADA, ENTRADA, TONTA, VIAGEM } from '../config/ajustes';
+import { CARIMBADA, CHAO, CHEGADA, ENTRADA, GOLE, LOTADA, TONTA, VIAGEM } from '../config/ajustes';
 import { type Folha, type Pose, type PoseDaForma, corpoDe, preparaFolha, quadroDoEfeito, quadrosDaPose, temArte } from '../arte/folhas';
 import type { Lutadora } from './lutadora';
 
@@ -27,7 +27,7 @@ class Mola {
 /** Altura de cada andar da torre da vitoria do Augusto. */
 export const ANDAIME = 88;
 const NA_FORMA: Partial<Record<Pose, 'parada' | 'soco' | 'chute' | 'defesa' | 'apanha' | 'magia'>> = {
-  parada: 'parada', andar: 'parada', soco: 'soco', chute: 'chute', rasteira: 'chute', defesa: 'defesa', apanha: 'apanha', especial: 'magia', conjura: 'magia', bafo: 'magia', navalha: 'magia', cartao: 'magia', marmita: 'magia', ofendida: 'magia', pisao: 'magia', gata: 'magia', danca: 'magia', socao: 'soco', vitoria: 'magia',
+  parada: 'parada', andar: 'parada', soco: 'soco', chute: 'chute', rasteira: 'chute', defesa: 'defesa', apanha: 'apanha', especial: 'magia', conjura: 'magia', bafo: 'magia', navalha: 'magia', cartao: 'magia', marmita: 'magia', ofendida: 'magia', pisao: 'magia', gata: 'magia', rata: 'magia', leque: 'magia', fecha: 'magia', danca: 'magia', socao: 'soco', vitoria: 'magia',
 };
 
 interface EfeitoVivo { img: GameObjects.Image; t: number; dura: number; ox: number; oy: number; de: number; ate: number }
@@ -157,6 +157,67 @@ export class Boneco {
     this.mostra('entrada', 0);
     this.giro.alvo = Math.sin(this.l.t * 0.24) * 0.06;
     this.sy.alvo = 1 + Math.abs(Math.sin(this.l.t * 0.24)) * 0.05 - 0.02;
+  }
+
+  /** RATA: 0 e 1 chama a mata com a mao no alto, 2 espera de olho fechado (e vem um rato so), 3 da a ordem, 4 lambe os beicos. */
+  private mandaRatos(pose: Pose, preparo: number) {
+    const { t } = this.l;
+    if (t < preparo) this.mostra(pose, t < 5 ? 0 : t < 18 ? 1 : 2);
+    else if (t < preparo + 18) this.mostra(pose, 3);
+    else this.mostra(pose, 4);
+    if (t === 5) this.sy.tranco(1.14); // a mao sobe
+    if (t === preparo) {
+      this.sx.tranco(1.18);
+      this.sy.tranco(0.88);
+    }
+    if (t >= preparo + 18) this.sy.alvo = 1 + Math.sin(t * 0.5) * 0.02;
+  }
+
+  /** LOTADA: 0 anota os compromissos, 1 fecha a agenda de estalo (e a gigante fecha junto), 2 da tchauzinho. */
+  private anota(pose: Pose, fecha: number) {
+    const { t } = this.l;
+    this.mostra(pose, t < fecha - 1 ? 0 : t < fecha + 24 ? 1 : 2);
+    if (t < fecha - 1) this.giro.alvo = Math.sin(t * 0.7) * 0.015; // a caneta correndo
+    if (t === fecha - 1) {
+      this.sx.tranco(0.82);
+      this.sy.tranco(1.12);
+    }
+  }
+
+  /** TROPECAO: 0 prende o chinelo, 1 e 2 rodopio, 3 voo de cabeca, 4 confere o copo, 5 gole, 6 pose de sempre. */
+  private tropeca(pose: Pose, preparo: number, dura: number) {
+    const { l } = this;
+    const prende = 14;
+    if (l.trombouEm) {
+      const t = l.t - l.trombouEm;
+      this.mostra(pose, t < GOLE.bebe ? 4 : 5);
+      if (t === 0) {
+        this.sx.tranco(0.8);
+        this.sy.tranco(1.14);
+        this.giro.tranco(0);
+      }
+      if (t === GOLE.bebe) this.giro.tranco(-0.12);
+    } else if (l.t < prende) {
+      this.mostra(pose, 0);
+      if (l.t === 1) this.giro.tranco(0.2);
+      this.giro.alvo = 0.06;
+      this.dx.alvo = 16;
+    } else if (l.t < preparo) {
+      const volta = Math.floor((l.t - prende) / 5);
+      this.mostra(pose, 1 + (volta % 2));
+      if ((l.t - prende) % 5 === 0) this.sx.tranco(0.45); // vira de lado antes de cada meia volta
+      this.giro.alvo = Math.sin(l.t * 0.5) * 0.1;
+    } else if (l.t < preparo + dura) {
+      this.mostra(pose, 3);
+      if (l.t === preparo) {
+        this.sx.tranco(1.24);
+        this.sy.tranco(0.86);
+        this.giro.tranco(0);
+      }
+    } else {
+      this.mostra(pose, l.t < preparo + dura + 14 ? 0 : 6);
+      this.giro.alvo = l.t < preparo + dura + 14 ? 0.14 : 0;
+    }
   }
 
   /** Copia o corpo como estava no ultimo desenho. Em golpe rapido, liga uma pose a outra. */
@@ -320,7 +381,10 @@ export class Boneco {
       const e = l.especial;
       const n = this.lista(e.pose).length;
       const imp = Math.min(e.impacto, n - 1);
-      if (l.t < e.preparo) {
+      if (e.tipo === 'projetil' && e.corpo) this.tropeca(e.pose, e.preparo, e.dura ?? 0);
+      else if (e.tipo === 'projetil' && e.bando) this.mandaRatos(e.pose, e.preparo);
+      else if (e.tipo === 'prisao' && e.lota) this.anota(e.pose, e.preparo + 26 + LOTADA.fecha);
+      else if (l.t < e.preparo) {
         this.mostra(e.pose, (l.t / e.preparo) * imp);
         this.sx.alvo = 0.93;
         this.sy.alvo = 1.05;
@@ -453,6 +517,16 @@ export class Boneco {
       this.sy.alvo = subindo ? 1.07 : 0.98;
       this.sx.alvo = subindo ? 0.95 : 1.02;
       this.giro.alvo = l.vx * l.lado * 0.014;
+    } else if (l.estado === 'presa' && l.sofre) {
+      // LOTADA: encolhe a cada carimbo e nao desfaz a cara de dor ate ser cuspida.
+      this.mostra('apanha', Math.min(this.lista('apanha').length > 2 ? 2 : 0, l.sofre / 4));
+      if (l.sofre === 1) {
+        this.sx.tranco(1.14);
+        this.sy.tranco(0.84);
+        this.treme = 9;
+      }
+      this.giro.alvo = -0.06 + Math.sin(l.t * 0.55) * 0.05;
+      [forca, freio] = [0.4, 0.7];
     } else if (l.estado === 'presa') {
       this.mostra('parada');
       this.sx.alvo = 0.93;

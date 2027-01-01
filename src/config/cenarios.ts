@@ -13,11 +13,14 @@ export interface Cenario {
   /** Quem assiste: base do desenho na tela, altura e onde fica cada uma. */
   plateia: { y: number; altura: number; x: number[] };
   /** O que se mexe sozinho e reage aos golpes fortes. */
-  vivo?: 'bar' | 'mata' | 'camarim' | 'calcadao' | 'ovo' | 'sede' | 'sinuca';
+  vivo?: 'bar' | 'mata' | 'bearbie' | 'calcadao' | 'ovo' | 'sede' | 'sinuca';
   /** O que quebra quando alguem cai em cima, leva um golpe forte do lado ou o dedo toca: casa em pecas/quebra. */
-  quebra: { casa: number; x: number; altura: number; grito: string }[];
+  quebra: { casa: number; x: number; altura: number; grito: string; folha?: string; /** Meio segundo depois de quebrar, vira esta casa. */ depois?: number; /** Inteiro, balanca entre a casa dele e esta. */ par?: number }[];
   /** O que passa na frente da camera, embaixo: casas em pecas/frente. */
   frente: number[];
+  frenteDe?: string; // outra folha, em vez de pecas/frente
+  /** Na tela de escolha entra tambem mapas/<id>-gente: quem mora no lugar, parado. */
+  vitrine?: boolean;
   /** Letreiros das lojas (x e y em fracao da imagem) e o que o locutor da porta grita nos golpes fortes. */
   lojas?: { x: number; y: number; tam: number; cor: string; nome: string }[];
   locutor?: string[];
@@ -37,7 +40,11 @@ export const CENARIOS = {
     quebra: [{ casa: 0, x: -625, altura: 190, grito: 'BOTA NA CONTA!' }, { ...CAIXA_DE_SOM, x: 640 }], frente: [0, 1],
   },
   mata: { nome: 'TERREIRO NA MATA', sobre: 'Fogueira, vagalume e uma onça lá longe.', casa: 'matilda', quebra: [{ casa: 2, x: -625, altura: 215, grito: 'O TAMBOR NÃO!' }, { ...CAIXA_DE_SOM, x: 640 }], frente: [2, 3], piso: 0.64, vivo: 'mata', plateia: { y: 526, altura: 128, x: [-470, -55, 130, 330] } },
-  camarim: { nome: 'CAMARIM DE ESPELHOS', sobre: 'Cada tapa chove glitter.', casa: 'papareli', quebra: [{ casa: 6, x: 625, altura: 250, grito: 'MEUS PAETÊS!' }, { ...CAIXA_DE_SOM, x: -640 }], frente: [6, 7], piso: 0.705, vivo: 'camarim', plateia: { y: 528, altura: 205, x: [-450, -160, 160, 450] } },
+  bearbie: {
+    nome: 'BEARBIE', sobre: 'Quem não é urso, abraça um.', casa: 'papareli', piso: 0.705, vivo: 'bearbie', vitrine: true, plateia: { y: 528, altura: 205, x: [] }, // a pista e do src/arte/bearbie.ts
+    quebra: [{ folha: 'bearbie-coisas', casa: 0, x: 632, altura: 262, grito: 'ERA DE TRÊS ANDARES!' }, { folha: 'bearbie-turma', casa: 9, par: 8, depois: 11, x: -676, altura: 262, grito: 'FOI ALONGAMENTO.' }],
+    frente: [12, 13, 14, 15], frenteDe: 'bearbie-coisas',
+  },
   calcadao: {
     nome: 'CALÇADÃO DE NOVA IGUAÇU', sobre: '43 graus na sombra e subindo a cada pancada.', casa: 'leo', quebra: [{ casa: 8, x: 625, altura: 230, grito: 'QUEBROU, PAGOU!' }, { ...CAIXA_DE_SOM, x: -640 }], frente: [8, 9], piso: 0.705, vivo: 'calcadao', plateia: { y: 528, altura: 195, x: [-450, -160, 160, 450] },
     lojas: [

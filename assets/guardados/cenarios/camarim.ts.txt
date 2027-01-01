@@ -1,0 +1,33 @@
+// CAMARIM DE ESPELHOS (casa da Papareli ate a BEARBIE entrar). As imagens estao nesta pasta; musica-camarim.mp3 e camarim.mp3 seguem em assets/sons.
+// Ligava em fundo.ts com vivo 'camarim': 34 brilhos por golpe forte, luzes [0xa07ad8, 0xcaa0e8] no round final e, no passo, as 8 ultimas luzes passeando.
+
+// src/config/cenarios.ts
+  camarim: { nome: 'CAMARIM DE ESPELHOS', sobre: 'Cada tapa chove glitter.', casa: 'papareli', quebra: [{ casa: 6, x: 625, altura: 250, grito: 'MEUS PAETÊS!' }, { ...CAIXA_DE_SOM, x: -640 }], frente: [6, 7], piso: 0.705, vivo: 'camarim', plateia: { y: 528, altura: 205, x: [-450, -160, 160, 450] } },
+
+// src/arte/fundo.ts
+  /** Lampadas do espelho piscando em onda e luzes do globo; o golpe forte acende tudo e chove glitter. */
+  private camarim() {
+    const luz = (x: number, y: number, cor: number, escala: number, base: number) => this.luzes.push({ img: this.cena.add.image(x, y, 'luzinha').setTint(cor).setScale(escala).setBlendMode('ADD'), base });
+    // Moldura do espelho do meio, na mesma posicao do desenho.
+    for (let i = 0; i <= 10; i++) for (const y of [96, 371]) luz(-255 + i * 51, y, 0xffd98a, 1, 0.25);
+    for (let i = 1; i <= 5; i++) for (const x of [-255, 255]) luz(x, 96 + i * 46, 0xffd98a, 1, 0.25);
+    for (const l of this.luzes) this.longe(l.img); // as do espelho moram na parede do fundo
+    for (let i = 0; i < 8; i++) luz(0, 0, ARCO_IRIS[i % 6], 2.2, 0.22);
+    this.chuva = this.cena.add.particles(0, -30, 'faisca', { x: { min: -800, max: 800 }, tint: ARCO_IRIS, emitting: false, gravityY: 90, lifespan: 2800, speedY: { min: 90, max: 240 }, speedX: { min: -30, max: 30 }, scale: { min: 0.5, max: 1.1 }, rotate: { start: 0, end: 360 }, maxAliveParticles: 70 }).setDepth(2);
+  }
+
+
+// src/som/ambiente.ts
+  camarim: {
+    chiados: [{ tipo: 'highpass', f: 5200, v: 0.007, onda: 0.13 }],
+    zumbido: { f: 100, v: 0.01 }, // as lampadas do espelho
+    gente: 0.2, // a plateia, do outro lado da cortina
+    soltos: [
+      { de: 5, ate: 11, som: () => { for (const e of [0, 0.45]) ruido('highpass', 4800, 6500, 0.36, 0.09, e); } }, // laque
+      { de: 4, ate: 9, som: () => passos(0.12, 2400) }, // salto
+      { de: 5, ate: 10, som: () => { for (let i = 0; i < 7; i++) tom(sorte(2600, 5200), 2600, 0.12, 0.022, 'sine', i * 0.06); } }, // lantejoula
+      { de: 7, ate: 14, som: () => { const n = sorte(230, 300); for (const [i, p] of [1, 1.25, 1.5, 1.25, 1].entries()) voz(n * p, n * p, 0.2, 0.05, 'i', i * 0.2); } }, // aquecendo a voz
+      { de: 9, ate: 18, som: () => { for (let i = 0; i < 4; i++) ruido('bandpass', 2100, 1400, 0.03, 0.12, i * 0.03); } }, // leque
+    ],
+    susto: () => { for (let i = 0; i < 16; i++) ruido('bandpass', sorte(900, 1900), 900, 0.05, 0.09, Math.random() * 0.8); }, // palmas
+  },

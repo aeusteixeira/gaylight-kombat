@@ -1,14 +1,15 @@
 import type { GameObjects, Scene } from 'phaser';
-import { CHAO, PAREDE } from '../config/ajustes';
+import { CHAO, LOTADA, PAREDE } from '../config/ajustes';
 import type { Especial, Golpe } from '../config/personagens';
 import { imagemDoEfeito, peca, susto } from '../arte/folhas';
 import type { Lutadora } from './lutadora';
 
 type Imagem = GameObjects.Image;
-interface Voo { de: Lutadora; em: Lutadora; g: Golpe; img: Imagem; id: string; x: number; antes: number; lado: 1 | -1; v: number; y: number; t: number; fim: number; gira: number; tamanho: number; dura: number; fumaca: boolean; pula: number; acertou: boolean; bicho?: { gruda: number; arranha: number; grito: string[] }; preso: number; quica: number; quadro?: number; tabelou?: boolean; eco?: boolean; laco?: number; volta?: number; corpo?: boolean; corda?: GameObjects.Graphics }
+interface Rato { img: Imagem; casa: number; atras: number; y: number; alto: number; fase: number }
+interface Voo { vento?: true; bando?: Rato[]; origem: number; de: Lutadora; em: Lutadora; g: Golpe; img: Imagem; id: string; x: number; antes: number; lado: 1 | -1; v: number; y: number; t: number; fim: number; gira: number; tamanho: number; dura: number; fumaca: boolean; pula: number; acertou: boolean; bicho?: { gruda: number; arranha: number; grito: string[] }; preso: number; quica: number; quadro?: number; tabelou?: boolean; eco?: boolean; laco?: number; volta?: number; corpo?: boolean; corda?: GameObjects.Graphics }
 /** Parede: `cai` conta desde que ele derrubou. `lados`: de que lado dela cada uma esta; so pulando se troca. */
 interface Parede { de: Lutadora; em: Lutadora; g: Golpe; img: Imagem; id: string; x: number; lado: 1 | -1; t: number; dura: number; aguenta: number; treme: number; cai: number; caida: boolean; fim: number; lados: Map<Lutadora, number> }
-interface Raiz { de: Lutadora; em: Lutadora; e: Especial; img: Imagem; id: string; t: number; pegou: boolean; fim: number; mata?: Puxada; cadeira?: { de: number } }
+interface Raiz { x?: number; de: Lutadora; em: Lutadora; e: Especial; img: Imagem; id: string; t: number; pegou: boolean; fim: number; mata?: Puxada; cadeira?: { de: number } }
 /** A viagem por baixo da terra: `t` conta desde que a raiz fechou. */
 interface Puxada { t: number; de: number; ate: number; buraco: Imagem; monte: Imagem; tatu: Imagem }
 interface Colo { de: Lutadora; img: Imagem; bracos: Imagem; t: number; fim: number; bate: number; x: number }
@@ -16,7 +17,7 @@ interface Nuvem { de: Lutadora; bolas: Imagem[]; id: string; t: number; fim: num
 
 export interface Avisos {
   acerta: (de: Lutadora, em: Lutadora, g: Golpe, x: number, y: number, lado: 1 | -1, tabelou?: boolean) => void;
-  rastro: (x: number, y: number) => void;
+  rastro: (x: number, y: number, brilho?: boolean) => void;
   tabela: (x: number, y: number) => void;
   arranha: (em: Lutadora, dano: number, grito?: string[]) => void;
   prendeu: (de: Lutadora, em: Lutadora, e: Especial & { tipo: 'prisao' }) => void;
@@ -24,14 +25,24 @@ export interface Avisos {
   selecionou: (em: Lutadora) => void;
   parede: (x: number, como: 'sobe' | 'segura' | 'racha' | 'quebra' | 'empurra' | 'caiu') => void;
   cuspiu: (de: Lutadora, em: Lutadora, e: Especial & { tipo: 'prisao' }) => void;
+  /** Agenda lotada: `n` conta os carimbos. */
+  lota: (de: Lutadora, em: Lutadora, e: Especial & { tipo: 'prisao' }, que: 'caiu' | 'carimba' | 'fecha' | 'cospe', n?: number) => void;
   escapou: (em: Lutadora, gritos: string[]) => void;
   enrolou: (de: Lutadora) => void;
 }
+
+/** A rataiada, de frente para tras: casa do primeiro passo em pecas/ratos.png, quanto vem atras, altura no chao (positivo: na frente das lutadoras) e tamanho. */
+const RATAIADA: [casa: number, atras: number, y: number, alto: number][] = [
+  [0, 0, 26, 150], [5, 70, -20, 128], [2, 130, 34, 158], [12, 190, -14, 150], [7, 250, 22, 160], [0, 300, -24, 120], [10, 350, 30, 180],
+  [2, 420, -18, 128], [5, 470, 36, 162], [14, 540, 12, 170], [12, 600, -22, 140], [0, 650, 32, 150], [15, 800, 24, 280], [7, 960, -16, 130], [5, 1010, 34, 140],
+];
+const PULA_RATO = 45; // altura a partir da qual a rataiada passa por baixo
 
 /** Da parede, em quadros e pixels: quanto demora para subir e para tombar, o quanto e alta e grossa. */
 const PAREDE_DELE = { sobe: 16, tomba: 13, alto: 300, meia: 44, fina: 0.64, some: 30 };
 const BROTA = 26; // quadros entre a terra mexer e o cipo fechar: e o tempo de pular
 const SOME = 16;
+const CAIU = 17; // quadros que a agenda gigante leva para chegar no chao
 /** Tempos do puxao, em quadros: afunda, viaja, voa. Depois fica tonta com o tatu na cabeca. */
 const PUXAO = { afunda: 16, viaja: 36, voa: 28 };
 const SAI = PUXAO.afunda + PUXAO.viaja;
@@ -63,8 +74,9 @@ export class Magias {
     if (e.tipo === 'projetil') {
       if (e.come) de.vida = Math.min(de.p.vida, de.vida + e.come);
       for (let i = 0; i < (e.leque ?? 1); i++) {
-      const x = de.x + de.lado * (150 - i * 95);
-      this.voos.push({ de, em, g: e.golpe, img: this.nova(id, `${e.efeito}1`, 18), id: `${id}/${e.efeito}`, x, antes: x, lado: de.lado, v: e.velocidade, y: CHAO - (e.altura ?? 262) + (i % 2 ? 34 : i * -17), t: 0, fim: 0, gira: e.gira ?? 0, tamanho: e.tamanho ?? 1, dura: e.dura ?? Infinity, fumaca: !!e.fumaca, pula: e.pula ?? 0, acertou: false, bicho: e.bicho, preso: 0, quica: e.quica ?? 0, eco: !!(e.quica || e.leque), laco: e.laco, volta: e.volta, corpo: e.corpo, corda: e.laco ? this.cena.add.graphics().setDepth(17) : undefined, quadro: e.leque ? 1 + (i % 4) : undefined });
+      const x = de.x + (e.bando ? de.lado * 40 : de.lado * (150 - i * 95));
+      this.voos.push({ de, em, g: e.golpe, img: this.nova(id, `${e.efeito}1`, 18), id: `${id}/${e.efeito}`, x, antes: x, lado: de.lado, v: e.velocidade, y: CHAO - (e.altura ?? 262) + (i % 2 ? 34 : i * -17), t: 0, fim: 0, gira: e.gira ?? 0, tamanho: e.tamanho ?? 1, dura: e.dura ?? Infinity, fumaca: !!e.fumaca, pula: e.pula ?? 0, acertou: false, bicho: e.bicho, preso: 0, quica: e.quica ?? 0, eco: !!(e.quica || e.leque), laco: e.laco, volta: e.volta, corpo: !!e.corpo, corda: e.laco ? this.cena.add.graphics().setDepth(17) : undefined, quadro: e.leque ? 1 + (i % 4) : undefined,
+        vento: e.vento && peca(this.cena, 'papa', 0) ? true : undefined, origem: de.x, bando: e.bando && peca(this.cena, 'ratos', 0) ? RATAIADA.map(([casa, atras, y, alto], n) => ({ casa, atras, y, alto, fase: n * 3, img: this.cena.add.image(0, 0, ...peca(this.cena, 'ratos', casa)!).setOrigin(0.5, 1).setDepth(y > 0 ? 16 + y / 100 : 8).setVisible(false) })) : undefined });
       }
     } else if (e.tipo === 'parede') {
       for (const p of this.paredes) if (p.de === de) p.fim ||= 1; // uma por vez
@@ -200,6 +212,46 @@ export class Magias {
     return { some: false, baixo: 0, alto: Math.sin(Math.min(1, p) * Math.PI) * 210, giro: Math.PI * (p < 0.55 ? 1 : 1 + (p - 0.55) / 0.45) };
   }
 
+  private lota = (r: Raiz) => (r.e.tipo === 'prisao' && peca(this.cena, 'papa', 0) ? r.e.lota : undefined);
+
+  private passoLota(r: Raiz, g: Golpe) {
+    const q = r.t - BROTA;
+    const e = r.e as Especial & { tipo: 'prisao' };
+    const n = LOTADA.carimba.indexOf(q);
+    if (n >= 0) this.avisa.lota(r.de, r.em, e, 'carimba', n);
+    // Presa com cara de dor; cada carimbo (que leva 4 quadros para bater) e uma pancada nova.
+    r.em.sofre = q - Math.max(0, ...[...LOTADA.carimba.map((c) => c + 4), LOTADA.fecha].filter((c) => c < q)) || 1;
+    if (q === LOTADA.fecha) {
+      r.em.salva = LOTADA.cospe - LOTADA.fecha + 1; // dentro da agenda ninguem alcanca
+      this.avisa.lota(r.de, r.em, e, 'fecha');
+    }
+    if (q < LOTADA.cospe) return;
+    r.fim = 1;
+    r.em.salva = 0;
+    const lado = r.em.x >= r.de.x ? 1 : -1;
+    this.avisa.acerta(r.de, r.em, g, r.em.x, CHAO - 200, lado);
+    this.avisa.lota(r.de, r.em, e, 'cospe');
+  }
+
+  /** Cai fechada, abre no chao debaixo da outra, ergue as capas, fecha estufada e abre de estalo. */
+  private desenhaLota(r: Raiz, a: number) {
+    const t = r.t + a;
+    const q = r.pegou ? t - BROTA : -1;
+    const lado = r.em.x >= r.de.x ? 1 : -1;
+    const some = Math.min(1, r.fim / SOME);
+    const cai = Math.min(1, t / CAIU);
+    const casa = r.fim && r.pegou ? 5 : q >= LOTADA.fecha ? 4 : q >= LOTADA.fecha - 9 ? 3 : t < CAIU ? 1 : 2;
+    // Altura de cada desenho no jogo; a folha tem casas quadradas.
+    const alto = [0, 400, 500, 520, 440, 520][casa];
+    const bate = casa === 4 ? Math.max(0, 1 - (q - LOTADA.fecha) / 7) : casa === 2 ? Math.max(0, 1 - (t - CAIU) / 6) : 0;
+    const treme = casa === 4 ? Math.sin(q * 1.9) * 7 * Math.min(1, (q - LOTADA.fecha) / 12) : 0;
+    r.img.setTexture(...peca(this.cena, 'papa', casa)!);
+    const s = alto / r.img.height;
+    const x = r.fim ? (r.x ??= r.em.x) : r.em.x;
+    r.img.setPosition(x + treme, CHAO + (casa === 2 || casa === 3 ? 40 : 14) - (1 - cai * cai) * 720).setDepth(casa === 1 || casa >= 4 ? 19 : 8)
+      .setScale(s * (1 + bate * 0.16) * (casa === 5 ? lado : 1), s * (1 - bate * 0.2)).setRotation(casa === 1 ? (1 - cai) * -0.5 : treme * 0.004).setAlpha(1 - some).setVisible(true);
+  }
+
   private passoPuxada(r: Raiz, m: Puxada) {
     m.t++;
     if (m.t <= PUXAO.afunda) {
@@ -253,7 +305,7 @@ export class Magias {
 
   /** O cipo ainda esta brotando embaixo dela? A maquina usa isto para decidir pular. */
   ameaca(l: Lutadora) {
-    return this.raizes.some((r) => r.em === l && !r.pegou && !r.fim) ? 'raiz' : this.voos.some((v) => v.em === l && !v.fim) ? 'voo' : null;
+    return this.raizes.some((r) => r.em === l && !r.pegou && !r.fim) ? 'raiz' : this.voos.some((v) => v.em === l && !v.fim && !(v.bando && v.acertou)) ? 'voo' : null;
   }
 
   passo() {
@@ -319,10 +371,12 @@ export class Magias {
         const c = this.cena.add.image(v.img.x, v.img.y, v.img.texture.key, v.img.frame.name).setOrigin(v.img.originX, v.img.originY).setScale(v.img.scaleX, v.img.scaleY).setRotation(v.img.rotation).setDepth(v.img.depth - 0.1).setAlpha(0.42);
         this.cena.tweens.add({ targets: c, alpha: 0, scaleY: v.img.scaleY * 0.55, duration: 230, onComplete: () => c.destroy() });
       }
+      if (v.vento && v.t % 3 === 0) this.avisa.rastro(v.x - v.lado * 40, CHAO - 40 - Math.random() * 260, true);
+      if (v.bando && v.t % 4 === 0) this.avisa.terra(v.x - v.lado * Math.random() * 600, false);
       if (v.fumaca && v.t % 3 === 0) this.avisa.rastro(v.x - v.lado * 110, v.y + (Math.random() - 0.5) * 70);
-      if (!v.acertou && !v.em.fora && Math.abs(v.em.x - v.x) < v.em.p.largura + (v.corpo ? -5 : 40)) {
+      if (!v.acertou && !v.em.fora && !(v.bando && v.em.y > PULA_RATO) && (v.corpo ? Math.abs(v.em.x - v.de.x) < v.em.p.largura + v.de.p.largura + 14 /* `separa` nao deixa chegar mais perto que os dois corpos */ : Math.abs(v.em.x - v.x) < v.em.p.largura + 40)) {
         v.acertou = true;
-        if (v.volta === undefined) v.fim = 1;
+        if (v.volta === undefined && !v.bando) v.fim = 1; // os ratos passam por cima e seguem
         if (v.corpo) v.de.trombou = true;
         v.img.setDepth(9); // passa por ela e se desfaz atras: a careta aparece
         this.avisa.acerta(v.de, v.em, v.g, v.em.x - v.lado * v.em.p.largura * 0.4, v.y, v.lado, v.tabelou);
@@ -342,15 +396,18 @@ export class Magias {
         v.tabelou = true;
         v.lado = -v.lado as 1 | -1;
         this.avisa.tabela(v.x, v.y);
-      } else if (Math.abs(v.x) > PAREDE + 260 || v.t >= v.dura || v.t > 240) v.fim = 1;
+      } else if (Math.abs(v.x) > PAREDE + (v.bando ? 1500 : 260) || v.t >= v.dura || v.t > 240) v.fim = 1;
     }
     for (const r of this.raizes) {
       r.t++;
       if (r.fim) r.fim++;
       else if (r.pegou) {
         if (r.mata) this.passoPuxada(r, r.mata);
-        if (r.em.estado !== 'presa') r.fim = 1; // apanhou ou o tempo acabou: solta
-      } else if (r.t === BROTA) {
+        const lota = r.em.estado === 'presa' && this.lota(r);
+        if (lota) this.passoLota(r, lota.golpe);
+        if (r.em.estado !== 'presa') r.fim ||= 1; // apanhou ou o tempo acabou: solta
+      } else if (r.t === CAIU && this.lota(r)) this.avisa.lota(r.de, r.em, r.e as Especial & { tipo: 'prisao' }, 'caiu');
+      else if (r.t === BROTA) {
         if (r.e.tipo !== 'prisao') continue;
         if (r.em.prende(r.e.prende)) {
           r.pegou = true;
@@ -363,6 +420,7 @@ export class Magias {
           this.avisa.prendeu(r.de, r.em, r.e);
         } else {
           r.fim = 1;
+          if (r.e.lota && r.de.especial === r.e) r.de.t = r.e.preparo + r.e.retorno - 16; // errou: nao fica presa na pose
           this.avisa.escapou(r.em, r.e.escapou);
         }
       }
@@ -381,7 +439,7 @@ export class Magias {
     }
     this.colos = this.varre(this.colos, (c) => { c.img.destroy(); c.bracos.destroy(); });
     this.paredes = this.varre(this.paredes, (p) => p.img.destroy());
-    this.voos = this.varre(this.voos, (v) => { v.img.destroy(); v.corda?.destroy(); });
+    this.voos = this.varre(this.voos, (v) => { v.img.destroy(); v.corda?.destroy(); v.bando?.forEach((r) => r.img.destroy()); });
     this.raizes = this.varre(this.raizes, (r) => [r.img, r.mata?.buraco, r.mata?.monte, r.mata?.tatu].forEach((o) => o?.destroy()));
     this.nuvens = this.varre(this.nuvens, (n) => n.bolas.forEach((b) => b.destroy()));
   }
@@ -443,6 +501,21 @@ export class Magias {
     r.img.setPosition(r.pegou ? em.x : de + (em.x + lado * 14 - de) * p * (2 - p), CHAO + 8).setScale(0.56 * lado, 0.56).setRotation(r.pegou ? 0 : Math.sin(r.t * 0.9) * 0.05);
   }
 
+  /** Cada rato alterna os dois passos na sua vez e so aparece depois de passar por quem chamou. */
+  private desenhaRatos(v: Voo, bando: Rato[], a: number) {
+    const frente = v.antes + (v.x - v.antes) * a;
+    for (const r of bando) {
+      const x = frente - v.lado * r.atras;
+      const passo = Math.floor((v.t + r.fase) / 5) % 2;
+      const pula = Math.abs(Math.sin((v.t + a + r.fase) * 0.31)) * (r.casa === 15 ? 16 : 11);
+      const casa = r.casa === 14 ? 14 : r.casa + passo; // a bola de ratos rola, os outros correm
+      const nasce = Math.max(0, Math.min(1, ((x - v.origem) * v.lado + 150) / 110));
+      r.img.setTexture(...peca(this.cena, 'ratos', casa)!).setPosition(x, CHAO + r.y - pula - (r.casa === 14 ? r.alto / 2 : 0)).setOrigin(0.5, r.casa === 14 ? 0.5 : 1)
+        .setScale((v.lado * r.alto) / r.img.height, r.alto / r.img.height).setAlpha(nasce * (1 - Math.min(1, v.fim / SOME))).setVisible(nasce > 0);
+      if (r.casa === 14) r.img.setRotation((v.t + a) * 0.2 * v.lado);
+    }
+  }
+
   desenha(a: number) {
     const parte = (id: string) => id.split('/') as [string, string];
     for (const v of this.voos) {
@@ -452,7 +525,14 @@ export class Magias {
       if (v.corda) this.desenhaLaco(v, a);
       const cresce = (Math.min(1, 0.45 + v.t * 0.06) + some * 0.35) * v.tamanho;
       v.img.setPosition(v.antes + (v.x - v.antes) * a, v.y + Math.sin(v.t * (v.preso ? 1.4 : 0.35)) * (v.bicho && !v.preso ? 9 : 5) - (v.fim ? 0 : Math.abs(Math.sin(v.t * 0.2)) * v.pula)).setScale(v.lado * cresce, cresce).setAlpha(1 - some).setVisible(true);
-      if ((v.laco && v.preso) || v.corpo) v.img.setVisible(false);
+      if (v.vento) {
+        v.img.setTexture(...peca(this.cena, 'papa', v.fim ? 7 : 6 + (Math.floor(v.t / 5) % 2))!);
+        const s = ((250 + Math.min(1, v.t / 8) * 130) / v.img.height) * (1 + some * 0.25);
+        v.img.setPosition(v.antes + (v.x - v.antes) * a, CHAO + 8 - (v.img.height * s) / 2).setScale(v.lado * s, s).setRotation(0);
+        continue;
+      }
+      if ((v.laco && v.preso) || v.corpo || v.bando) v.img.setVisible(false);
+      if (v.bando) this.desenhaRatos(v, v.bando, a);
       v.img.setRotation(v.fim ? 0 : (v.t + a) * v.gira * Math.PI * 2 * v.lado);
     }
     for (const p of this.paredes) this.desenhaParede(p, a);
@@ -460,6 +540,10 @@ export class Magias {
     for (const r of this.raizes) {
       if (r.mata) {
         this.desenhaPuxada(r, r.mata, a);
+        continue;
+      }
+      if (this.lota(r)) {
+        this.desenhaLota(r, a);
         continue;
       }
       if (r.cadeira) {

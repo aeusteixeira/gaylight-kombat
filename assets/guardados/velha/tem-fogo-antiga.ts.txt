@@ -1,0 +1,110 @@
+// ALGUEM TEM FOGO?: o especial 2 da Velha ate 31/12/2026, trocado por NINJA DE BOTECO a pedido do dono do jogo.
+// Usa os auxiliares de src/config/cenas/especiais-da-velha.ts. Trilha antiga (musica-fogo, 38,9 s): blues preguicoso 4,2; subida epica 10,2; quase silencio 9,2; rock 6,4; pancada final 4,1; blues 5.
+// Em personagens.ts era: nome 'ALGUÉM TEM FOGO?', icone 'sol', falas { ela: 'TÔ SAINDO FUMAÇA!', eu: 'BRIGADA, VIU.' }, errou ['ACABOU O GÁS!', 'EMPRESTA O ISQUEIRO?'].
+
+// ---------------------------------------------------------------- ALGUEM TEM FOGO?
+
+const CEU = (alturas: [em: number, altura: number][], tinta?: number): Ator => ({ imagem: 'pepe/ceu', junto: true, cobre: true, tinta, chaves: alturas.map(([em, a]) => ({ em, x: 0, y: -36 + a * 66, z: 30, alto: 104 })) });
+const NOITE = 0x4a5296;
+const RUA = (noite = false, corre = false): Ator[] => {
+  const cor = noite ? NOITE : 0xffffff;
+  return [
+    { imagem: 'pepe/predios', pe, repete: 2, semFim: corre, tinta: noite ? 0x283468 : 0x9fb4e0, chaves: [{ em: 0, x: 1.3, y: 0.62, z: 6, alto: 2.3 }] },
+    { imagem: 'pepe/predios', pe, repete: 2, semFim: corre, tinta: cor, chaves: [{ em: 0, x: 0, y: CHAO + 0.05, z: 3.2, alto: 1.35 }] },
+    { imagem: 'pepe/asfalto', repete: 2, semFim: corre, tinta: noite ? 0x7078b0 : cor, chaves: [{ em: 0, x: 0.3, y: CHAO + 0.3, z: 3.18, alto: 0.7 }] },
+    ...[3.15, 2.6, 2.05, 1.6, 1.25, 1, 0.8].map((z, i): Ator => { const alto = 0.3 + z * 0.13; return { imagem: 'pepe/asfalto', repete: 2, semFim: corre, tinta: noite ? 0x7078b0 : cor, chaves: [{ em: 0, x: i * 0.7, y: CHAO + alto / 2, z, alto }] }; }),
+  ];
+};
+const nuvem = (x: number, y: number, z: number, alto: number, anda = 0.12, vira = false): Ator => ({ peca: ['metrao', 6], vira, chaves: [{ em: 0, x, y, z, alto }, { em: 6, x: x + anda, curva: 'reta' }] });
+const ESTRELAS: Mundo['campos'] = [{ quantos: 130, cor: 0xffffff, tam: 0.008, z: [2, 6], alfa: 0.9 }];
+/** Banquinho em cima de banquinho: ela pula, o proximo entra deslizando por baixo, um de cada lado. */
+const DEGRAU = 0.62;
+const DEGRAUS = 7;
+const PASSO = 0.62; // segundos por banquinho
+const TORRE = (de: number): Ator[] => Array.from({ length: DEGRAUS }, (_, i) => { const em = de + i * PASSO; return L(21, [{ em, x: i % 2 ? 2.4 : -2.4, y: CHAO - i * DEGRAU, z: 1.52, alto: DEGRAU * 1.22 }, { em: em + PASSO * 0.45, x: 0, curva: 'bate' }], { pe, quando: [em, FIM] }); });
+const PULA = (de: number): Chave[] => Array.from({ length: DEGRAUS }).flatMap((_, i): Chave[] => { const em = de + i * PASSO; const y = CHAO - (i + 1) * DEGRAU; return [{ em: em + 0.04 }, { em: em + PASSO * 0.36, y: y - 0.06, curva: 'bate' }, { em: em + PASSO * 0.62, y, curva: 'acelera' }, { em: em + PASSO }]; });
+/** O sopro que corre atras dela pela rua. `por` diz onde ela esta em cada segundo. */
+const JATO = (de: number, ate: number, por: (seg: number) => number): Ator[] => Array.from({ length: 54 }, (_, i) => {
+  const em = de + ((ate - de) * i) / 54;
+  const s = ((i * 61) % 23) / 23 - 0.5;
+  return FUMO(em, 1.5, por(em) - 0.75 - (i % 4) * 0.22, 0.02 + s * 0.42, 1.62 + (i % 5) * 0.09 - 0.12, 0.62 + (i % 3) * 0.2, [0.9, s * 0.3]);
+});
+/** Ela voando pela rua: [segundo, x], com um tranco em cada pancada. */
+const VOO: [number, number][] = [[0.9, 0.5], [2, 2.9], [2.35, 3], [3.4, 5.3], [3.75, 5.4], [4.8, 7.7], [5.15, 7.8], [6.2, 10.4]];
+const ONDE = (seg: number) => { const i = Math.max(1, VOO.findIndex(([t]) => t >= seg)); const [[a, x], [b, y]] = [VOO[i - 1], VOO[i]]; return x + (y - x) * Math.min(1, Math.max(0, (seg - a) / (b - a))); };
+export const TEM_FOGO = CINE('tem-fogo', 'musica-fogo', '#4a1a0a', [
+  // O isqueiro falha tres vezes. Ela olha para o sol e tem uma ideia.
+  TOMADA(4.2, {
+    escuro: [450, 0], sons: [[0.6, 'tique'], [1.2, 'tique'], [1.8, 'tique'], [2.8, 'plim']],
+    camera: [{ em: 0, x: 0, y: 0.03, z: -0.1 }, { em: 2.5, x: 0.04, z: 0 }, { em: 3.2, x: 0.22, y: -0.04, z: -0.14 }, { em: 4.2, x: 0.25, z: -0.1 }],
+    atores: [CEU([[0, 0]]), L(17, [{ em: 0, x: 2.1, y: -1.42, z: 4.6, alto: 1.2 }], { balanca: { quanto: 0.02, ritmo: 0.002, giro: 0.08 } }), LUZ(0xffd070, [{ em: 0, x: 2.1, y: -1.42, z: 4.7, alto: 2.6 }]), ...RUA(), nuvem(-1.7, -0.95, 3.4, 0.7),
+      SOMBRA(0.86, 1.8), ELA('parada', [{ em: 0, x: 0.86, y: CHAO, z: 1.8, alto: 0.72 }], { vira: true }),
+      V(10, [{ em: 0, x: -0.3, y: 0.4, z: 1, alto: 0.84 }, ...[0.6, 1.2, 1.8].flatMap((em): Chave[] => [{ em }, { em: em + 0.08, y: 0.42, giro: 0.02, curva: 'bate' }, { em: em + 0.25, y: 0.4, giro: 0 }])], { pe, quando: [0, 2.7] }), V(15, [{ em: 2.7, x: -0.3, y: 0.4, z: 1, alto: 0.8 }, { em: 2.9, alto: 0.84, curva: 'bate' }], { pe, quando: [2.7, FIM], respira: VIVA }),
+      ...[0.6, 1.2, 1.8].map((em) => LUZ(0xffc040, [{ em, x: -0.02, y: 0.08, z: 0.98, alto: 0.1 }, { em: em + 0.08, alto: 0.34, curva: 'bate' }, { em: em + 0.3, alfa: 0 }], { quando: [em, em + 0.3] }))],
+    nome: VELHA, falaEm: 2, texto: 'ALGUÉM TEM FOGO?', textoEm: { tam: 34 },
+  }),
+  // Banquinho em cima de banquinho ate o espaco. A camera sobe junto, sem perder ela.
+  TOMADA(5.8, {
+    sons: [[0.5, 'solta'], [1.1, 'solta'], [1.75, 'solta'], [2.4, 'solta'], [3, 'vento'], [3.6, 'solta'], [4.2, 'solta'], [4.9, 'plim']],
+    camera: [MIRA(0, 0.25, 1.5, 1.75), MIRA(0.6, 0.1, 1.5, 1.9), { em: 4.9, x: 0.02, y: CHAO - DEGRAUS * DEGRAU - 0.36, z: -0.7, curva: 'reta' }, { em: 5.8, z: -0.35 }],
+    atores: [CEU([[0, 0], [0.6, 0], [4.9, 0.95]]), ...RUA(), SOMBRA(1.05, 1.8), ELA('parada', [{ em: 0, x: 1.05, y: CHAO, z: 1.8, alto: 0.72 }], { vira: true }), ...TORRE(0.5),
+      nuvem(-1.6, -1.5, 2.6, 0.7, 0.4), nuvem(1.6, -2.1, 2.4, 0.8, -0.4, true), nuvem(-1.3, -2.9, 2.2, 0.8, 0.4), nuvem(1.5, -3.5, 2.6, 0.9, -0.4),
+      { peca: ['metrao2', 11], chaves: [{ em: 2.3, x: 2.6, y: -2.6, z: 1.9, alto: 0.6 }, { em: 4.6, x: -2.6, curva: 'reta' }], quando: [2.3, 4.6] },
+      V(8, [{ em: 0, x: 0, y: CHAO, z: 1.5, alto: 0.84 }, { em: 0.5 }, ...PULA(0.5)], { pe })], mundo: { campos: [{ quantos: 90, cor: 0xffffff, tam: 0.006, z: [4, 8], alfa: 0.35 }] },
+  }),
+  // Acende no sol. O sol engasga, tosse tres vezes e apaga. Silencio.
+  TOMADA(6.4, {
+    silencio: [4.35, 1.6], sons: [[0.9, 'solta'], [1.9, 'fogo'], [2.6, 'tosse'], [3.2, 'tosse'], [3.8, 'tosse'], [4.25, 'puf']],
+    camera: [{ em: 0, x: -0.1, y: 0.08, z: -0.5 }, { em: 0.9 }, { em: 2.2, x: 0.2, y: 0.07, z: 0.12 }, { em: 4.2, z: 0.2 }, { em: 4.7, x: 0.12, y: 0.08, z: -0.1, curva: 'bate' }, { em: 6.4, z: 0 }],
+    atores: [CEU([[0, 0.97], [4.2, 0.97], [4.5, 1]]),
+      LUZ(0xffa030, [{ em: 0, x: 0.72, y: -0.04, z: 2.2, alto: 3 }, { em: 4.2 }, { em: 4.5, alto: 0.4, alfa: 0, curva: 'bate' }], { quando: [0, 4.5] }),
+      L(17, [{ em: 0, x: 0.68, y: -0.04, z: 2, alto: 1.3 }], { quando: [0, 2.4], balanca: { quanto: 0.01, ritmo: 0.002, giro: 0.04 } }),
+      L(18, [{ em: 2.4, x: 0.68, y: -0.04, z: 2, alto: 1.3 }, ...[2.6, 3.2, 3.8].flatMap((em): Chave[] => [{ em, alto: 1.24 }, { em: em + 0.12, alto: 1.46, giro: 0.06, curva: 'bate' }, { em: em + 0.45, alto: 1.3, giro: 0 }])], { quando: [2.4, 4.3] }),
+      L(19, [{ em: 4.3, x: 0.68, y: -0.04, z: 2, alto: 1.1 }, { em: 4.5, alto: 1.3, curva: 'bate' }], { quando: [4.3, FIM] }),
+      ...[2.65, 3.25, 3.85].flatMap((em) => SOPRO(em, em + 0.3, 5, 1.12, 0.1, 1.9, 0.2, [0.45, -0.08], 0.8)), ...ESTOURO_DE_FUMO(4.25, 0.68, -0.05, 1.9, 0.9, 8, 1.6),
+      L(21, [{ em: 0, x: -1.7, y: 1.36, z: 1.52, alto: 0.95 }, { em: 0.9 }, { em: 1.7, x: -0.44, curva: 'bate' }], { pe }), V(11, [{ em: 0, x: -1.43, y: 0.58, z: 1.5, alto: 0.98 }, { em: 0.9 }, { em: 1.7, x: -0.17, curva: 'bate' }], { pe, respira: { quanto: 0.008, ritmo: 0.004 } }),
+      LUZ(0xff7a20, [{ em: 1.8, x: 0.16, y: 0.02, z: 1.45, alto: 0.05 }, { em: 2.2, alto: 0.3 }], { quando: [1.8, FIM] })], mundo: { campos: ESTRELAS },
+    texto: '"COF! COF! COF!"', falaEm: 2.6, falaAte: 4.3, textoEm: { tam: 34 },
+  }),
+  // La embaixo, a cidade apaga.
+  TOMADA(3.2, {
+    sons: [[0.2, 'apaga']],
+    camera: [{ em: 0, x: 1, y: -0.75, z: 1 }, { em: 0.6 }, MIRA(1.5, 0.05, 1.5, 1.6), MIRA(3.2, 0.08, 1.5, 1.45)],
+    atores: [CEU([[0, 0.97]]), ...RUA(true), L(19, [{ em: 0, x: 1.35, y: -1.25, z: 4.6, alto: 1.1 }]), SOMBRA(0.15, 1.5), ELA('apanha', [{ em: 0, x: 0.15, y: CHAO, z: 1.5, alto: 0.8 }]), { peca: ['metrao2', 13], pe, chaves: [{ em: 0, x: -0.95, y: CHAO + 0.03, z: 1.65, alto: 1.1 }] }], mundo: { campos: ESTRELAS },
+    texto: '"NÃO PAGARAM A LUZ?"', falaEm: 1.4, textoEm: { tam: 34 },
+  }),
+  // Uma tragada so. O cigarro vira cinza inteiro. Tudo para.
+  TOMADA(3.8, {
+    silencio: [2.3, 1.45], sons: [[0.7, 'inspira']],
+    camera: [{ em: 0, x: 0.02, y: 0.03, z: -0.06 }, { em: 2.2, x: 0, z: 0.03, curva: 'acelera' }, { em: 3.8, z: 0.06 }],
+    atores: [CEU([[0, 0.97]]), ...RUA(true), V(3, [{ em: 0, x: 0, y: 0.4, z: 1, alto: 0.84 }], { pe, quando: [0, 0.7], respira: VIVA }), V(12, [{ em: 0.7, x: 0, y: 0.4, z: 1, alto: 0.66 }, { em: 2.2, alto: 0.86 }, { em: 3.5 }, { em: 3.8, alto: 0.78 }], { pe, quando: [0.7, FIM], sacode: 0.003 }),
+      LUZ(0xff7a20, [{ em: 0.7, x: 0.2, y: 0.16, z: 0.98, alto: 0.14 }, { em: 1.4, y: 0.2, alto: 0.34 }, { em: 2.2, y: 0.24, alto: 0.06, alfa: 0 }], { quando: [0.7, 2.2] })], mundo: { campos: ESTRELAS },
+  }),
+  // A baforada sai da boca e leva a outra pela rua: poste, varal, engradado.
+  TOMADA(6.4, {
+    tremor: [3, 6], sons: [[0.25, 'baforada'], [0.5, 'vento'], [2, 'pancada'], [3.4, 'pancada'], [3.45, 'solta'], [4.8, 'quebra']],
+    camera: [MIRA(0, -0.05, 1.55, 1.6), { em: 0.9, x: 0.15 }, { em: 2, x: 2.75, curva: 'acelera' }, { em: 2.35, x: 2.95, curva: 'bate' }, { em: 3.4, x: 5.15, curva: 'reta' }, { em: 3.75, x: 5.35, curva: 'bate' }, { em: 4.8, x: 7.55, curva: 'reta' }, { em: 5.15, x: 7.75, curva: 'bate' }, { em: 6.4, x: 9.4, curva: 'reta' }],
+    atores: [CEU([[0, 0.97]]), ...RUA(true, true), V(13, [{ em: 0, x: -0.62, y: 0.47, z: 1.2, alto: 0.98 }], { pe }), ...SOPRO(0.2, 2, 26, -0.12, 0.06, 1.4, 0.34, [1.5, 0], 1), ...JATO(1.5, 6.1, ONDE),
+      { peca: ['metrao2', 13], pe, quando: [0, 2], chaves: [{ em: 0, x: 3.05, y: CHAO + 0.03, z: 1.68, alto: 1.1 }] }, L(25, [{ em: 2, x: 3.12, y: CHAO + 0.03, z: 1.68, alto: 1.1 }, { em: 2.2, giro: 0.35, curva: 'bate' }, { em: 2.6, giro: 0.22 }], { pe, quando: [2, FIM] }), L(9, [{ em: 0, x: 5.4, y: CHAO + 0.03, z: 1.64, alto: 1.05 }, { em: 3.4 }, { em: 3.6, giro: 0.3, curva: 'bate' }, { em: 4, giro: 0.18 }], { pe }),
+      C(11, [{ em: 0, x: 7.8, y: CHAO + 0.03, z: 1.64, alto: 0.8 }], { pe, quando: [0, 4.8] }), ...[[-0.2, 0.1, 0.8], [0.15, -0.15, 0.95], [0.4, 0.2, 0.7]].map(([x, y, alto]) => C(10, [{ em: 4.8, x: 7.8, y: 0.05, z: 1.58, alto: 0.3 }, { em: 5.1, x: 7.8 + x * 2, y, alto, giro: x * 3, curva: 'bate' }, { em: 5.8, y: y + 0.4, alfa: 0, curva: 'acelera' }], { quando: [4.8, 5.8] })),
+      VOA(3, [{ em: 0, x: 0.5, y: 0.08, z: 1.55, alto: 0.72 }, ...VOO.map(([em, x], i): Chave => ({ em, x, y: i % 2 ? -0.02 : 0.06, giro: [0, 1, 1.4, 6.6, 7, 12.8, 13.2, 19][i], curva: 'reta' }))], { quando: [0.9, FIM] }), ELA('apanha', [{ em: 0, x: 0.5, y: CHAO, z: 1.55, alto: 0.8 }], { quando: [0, 0.9], sacode: 0.006 }),
+      estouro(2, 3, -0.05, 1.55, 0.95), estouro(3.4, 5.35, -0.05, 1.55, 0.95), estouro(4.8, 7.75, 0, 1.55, 1.1), PA('PÁ!', 2, 2.55, -0.42, 1.45, 0.3, -0.1), PA('PÉIM!', 3.4, 4.9, -0.42, 1.45, 0.3, 0.08), PA('CRÁS!', 4.8, 7.3, -0.42, 1.45, 0.32, -0.08)], mundo: { campos: [{ quantos: 60, cor: 0xe8dcff, tam: 0.006, z: [0.6, 3], anda: [4, 0], alfa: 0.6 }] },
+  }),
+  // A parede no fim da rua. Gruda, espera, escorrega.
+  TOMADA(3.6, {
+    fundo: 0x141650, tremor: [8, 0], congela: [0.5, 0.45], sons: [[0.5, 'explode'], [2.1, 'derrapa'], [3.1, 'queda']],
+    camera: [{ em: 0, y: 0.05, z: -0.25, giro: -0.08 }, { em: 0.5, z: 0.2, giro: 0.03, curva: 'acelera' }, { em: 1, z: 0, giro: 0, curva: 'bate' }, { em: 3.6, y: 0.06, z: 0.12 }],
+    atores: [{ imagem: 'pepe/predios', pe, repete: 2, tinta: NOITE, chaves: [{ em: 0, x: 0.35, y: 1.35, z: 2, alto: 3 }] },
+      VOA(2, [{ em: 0, x: 0, y: 0.1, z: 0.5, alto: 0.4, giro: -1 }, { em: 0.5, x: 0, y: -0.06, z: 1.7, alto: 0.95, giro: 0, curva: 'acelera' }, { em: 2 }, { em: 3.5, y: 1, giro: 0.25, curva: 'acelera' }]), estouro(0.5, 0, -0.05, 1.7, 1.9), poeira(0.55, -0.75, 0.55, 1.6, 0.6), poeira(0.55, 0.75, 0.55, 1.6, 0.6), ...ESTOURO_DE_FUMO(0.6, 0, 0.1, 1.85, 1.5, 14, 1.4), PA('POU!', 0.5, -0.72, -0.42, 1.45, 0.34, -0.12, 1.5)],
+  }),
+  // O sol acende ofendido. Ela bate a cinza na cabeca da outra.
+  TOMADA(5, {
+    escuro: [0, 500], sons: [[0.5, 'fogo'], [2.1, 'tapinha'], [2.7, 'tapinha']],
+    camera: [{ em: 0, x: 0.55, y: -0.3, z: -0.2 }, { em: 0.9 }, MIRA(1.9, 0.18, 1.3, 1.45, 0.3), MIRA(5, 0.2, 1.3, 1.25, 0.31)],
+    atores: [CEU([[0, 0.6], [0.5, 0.55], [1.4, 0]]), L(19, [{ em: 0, x: 1.7, y: -1.2, z: 4.6, alto: 1.4 }], { quando: [0, 0.5] }), LUZ(0xffc050, [{ em: 0.5, x: 1.7, y: -1.2, z: 4.7, alto: 0.6 }, { em: 0.9, alto: 3.2, curva: 'bate' }], { quando: [0.5, FIM] }), L(20, [{ em: 0.5, x: 1.7, y: -1.2, z: 4.6, alto: 1.1 }, { em: 0.7, alto: 1.6, curva: 'bate' }, { em: 1.1, alto: 1.4 }], { quando: [0.5, FIM], balanca: { quanto: 0.02, ritmo: 0.003, giro: 0.05 } }), ...RUA(),
+      { imagem: 'augusto/sombra', tinta: 0x101028, chaves: [{ em: 0, x: -1.9, y: CHAO, z: 1.36, alto: 0.1 }, { em: 0.6 }, { em: 1.8, x: -0.02 }] }, SUSTO(3, [{ em: 0, x: 0.44, y: CHAO + 0.16, z: 1.3, alto: 0.74 }], { pe, respira: VIVA }), { peca: ['puxa', 2], pe, tinta: 0xb0a8c0, chaves: [{ em: 0, x: 0.44, y: CHAO + 0.06, z: 1.24, alto: 0.32 }] },
+      { imagem: 'velha/cinza', pe, chaves: [{ em: 0, x: -1.9, y: CHAO + 0.02, z: 1.33, alto: 1 }, { em: 0.6 }, { em: 1.8, x: 0.06 }, { em: 2.02 }, { em: 2.12, y: CHAO + 0.06 }, { em: 2.3, y: CHAO + 0.02 }, { em: 2.62 }, { em: 2.72, y: CHAO + 0.06 }, { em: 2.9, y: CHAO + 0.02 }] }], mundo: { campos: [{ quantos: 26, cor: 0xb8b0c0, tam: 0.008, z: [0.8, 2], anda: [0.02, 0.2], alfa: 0.7 }] },
+    nome: VELHA, falaEm: 3.1, texto: 'BRIGADA, VIU.', textoEm: { tam: 36 },
+  }),
+]);
+

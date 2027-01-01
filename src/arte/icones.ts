@@ -9,6 +9,9 @@ export function iconeDaMana(cena: Scene, tipo: GolpeDeMana['icone'], raio: numbe
   const cavalo = tipo === 'cavalo' && peca(cena, 'pangare', 4);
   const sino = tipo === 'sino' && peca(cena, 'duelo', 4);
   const casa = tipo === 'copinho' ? peca(cena, 'vcoisas', 7) : tipo === 'sol' && peca(cena, 'vlugar', 20);
+  // A Velha de pano de prato na testa, espiando com a brasa acesa.
+  const ninja = tipo === 'ninja' && peca(cena, 'vninja', 13);
+  if (ninja) return cena.add.image(0, -raio * 0.2, ...ninja).setScale((raio * 1.6) / 440);
   if (casa) return cena.add.image(0, -raio * 0.24, ...casa).setScale((raio * 1.75) / 440).setRotation(tipo === 'copinho' ? 0.2 : 0);
   const desenho = tipo === 'nuvem' ? peca(cena, 'metrao', 6) : tipo === 'lua' && peca(cena, 'malva', 6);
   if (desenho) return cena.add.image(0, tipo === 'nuvem' ? -raio * 0.55 : -raio * 0.3, ...desenho).setScale((raio * (tipo === 'nuvem' ? 2 : 1.7)) / 440);
@@ -38,6 +41,28 @@ export function iconeDaMana(cena: Scene, tipo: GolpeDeMana['icone'], raio: numbe
     bloco(0x150a1e, -4, -7, 8, 10.6);
     bloco(0xffb627, -3.2, -4.4, 6.4, 7.2); bloco(0xffd97a, -2.4, -4.4, 1, 7.2); bloco(0xffd97a, 1.2, -4.4, 0.8, 7.2);
     bloco(0xfff6df, -3.2, -6.2, 6.4, 2.2); bloco(0xfff6df, -2.4, -7, 2.6, 1);
+  } else if (tipo === 'ninja') {
+    // Cara no escuro com o pano xadrez e a brasa.
+    bloco(0x150a1e, -5, -8, 10, 11); bloco(0xe0a070, -4.2, -4, 8.4, 6); bloco(0xe8203c, -4.6, -6.4, 9.2, 2.2);
+    for (const s of [-3.6, -0.6, 2.4]) bloco(0xfff6df, s, -6.4, 1.4, 2.2); for (const s of [-2.8, 1.2]) bloco(0x150a1e, s, -2.6, 1.8, 0.8);
+    bloco(0xfff6df, 1, 0.4, 4, 1); bloco(0xff7a20, 5, 0.2, 1.4, 1.4);
+  } else if (tipo === 'mola') {
+    // A mola do aparelho esticada entre duas argolas da tira lilas.
+    for (const s of [-1, 1]) { bloco(0x150a1e, s < 0 ? -7.4 : 4.8, -5.4, 2.6, 6.8); bloco(0xb46af0, s < 0 ? -6.7 : 5.5, -4.7, 1.2, 5.4); }
+    const volta = Array.from({ length: 9 }, (_, i) => [(-4.6 + i * 1.15) * u, (i % 2 ? -5.6 : 1.6) * u]);
+    for (const [largo, cor] of [[2.3, 0x150a1e], [1.1, 0xe6ecff]]) volta.forEach(([x, y], i) => { if (i) icone.lineStyle(u * largo, cor).lineBetween(...(volta[i - 1] as [number, number]), x, y); icone.fillStyle(cor).fillCircle(x, y, (u * largo) / 2); });
+  } else if (tipo === 'terceiro-olho') {
+    // O terceiro olho da Papareli: cilios, brilho rosa e a iris de arco-iris.
+    icone.fillStyle(0xff7ad8, 0.35).fillEllipse(0, -1.2 * u, 19 * u, 12.6 * u);
+    for (const [x, y, x2, y2] of [[-5.6, -4.2, -7.4, -7.2], [-3, -5.4, -3.9, -8.9], [0, -5.8, 0, -9.6], [3, -5.4, 3.9, -8.9], [5.6, -4.2, 7.4, -7.2]]) icone.lineStyle(1.5 * u, 0x150a1e).lineBetween(x * u, y * u, x2 * u, y2 * u);
+    icone.fillStyle(0x150a1e).fillEllipse(0, -1.2 * u, 17 * u, 10.4 * u).fillStyle(0xfff6df).fillEllipse(0, -1.2 * u, 15 * u, 8.6 * u);
+    [0x150a1e, 0xff4d6d, 0xffa02a, 0xffe14a, 0x4ad87a, 0x3aa0ff, 0x9a5aff, 0x150a1e].forEach((c, i) => icone.fillStyle(c).fillCircle(0, -1.2 * u, [4.6, 4.1, 3.6, 3.1, 2.6, 2.1, 1.7, 1.3][i] * u));
+    icone.fillStyle(0xffffff).fillCircle(-1.5 * u, -2.8 * u, 1 * u);
+  } else if (tipo === 'caixote') {
+    // O megafone em cima da palavra de pedra que acabou de cair.
+    bloco(0x150a1e, -6.2, -0.6, 12.4, 4.6); bloco(0xe8203c, -5.4, 0.2, 10.8, 3); bloco(0xff7a8a, -5.4, 0.2, 10.8, 0.8); for (const s of [-2.8, 0, 2.8]) bloco(0x7a0c20, s - 0.3, 0.2, 0.6, 3);
+    icone.fillStyle(0x150a1e).fillTriangle(-6.4 * u, -4 * u, 5.4 * u, -9.6 * u, 5.4 * u, 0.4 * u).fillStyle(0xff7ad8).fillTriangle(-4.6 * u, -4.2 * u, 4.4 * u, -8 * u, 4.4 * u, -1 * u);
+    bloco(0x150a1e, 4, -9, 2.4, 8.6); bloco(0xfff6df, 4.6, -8.2, 1.2, 7); bloco(0x150a1e, -6.6, -5.6, 2.8, 3); bloco(0xffd23f, -6, -5, 1.6, 1.8);
   } else if (tipo === 'microfone') {
     bloco(0x150a1e, -3.4, -8, 6.8, 7); bloco(0x150a1e, -2, -2, 4, 6.4);
     bloco(0xff4d6d, -2.6, -7.2, 5.2, 1.5); bloco(0xffd23f, -2.6, -5.7, 5.2, 1.4); bloco(0x4aa8ff, -2.6, -4.3, 5.2, 1.5);
@@ -93,7 +118,7 @@ export function iconeDaMana(cena: Scene, tipo: GolpeDeMana['icone'], raio: numbe
 
 /** Disco de raio 54 com o desenho do supremo. */
 export function iconeDaForma(cena: Scene, tipo: NonNullable<Personagem['forma']>['tipo'] | NonNullable<Personagem['selo']>): [GameObjects.Graphics, GameObjects.Image | null] {
-  const [escura, cor, clara] = { luz: [0x3a2408, 0xffe27a, 0xfff6c8], fumaca: [0x21143a, 0xb49ae0, 0xe8def8], peca: [0x3a0612, 0xd02848, 0xffd23f], laje: [0x0a2a5a, 0x4ab8ff, 0xfff066], gata: [0x3a0a34, 0xff7ab8, 0xffd0e4], taxi: [0x2a2408, 0xffd23f, 0xfff6df], bola8: [0x06281a, 0x2f9a5c, 0xd8ffe8], monstro: [0x140c30, 0x6a5ad8, 0xffa040] }[tipo];
+  const [escura, cor, clara] = { luz: [0x3a2408, 0xffe27a, 0xfff6c8], fumaca: [0x21143a, 0xb49ae0, 0xe8def8], peca: [0x3a0612, 0xd02848, 0xffd23f], laje: [0x0a2a5a, 0x4ab8ff, 0xfff066], gata: [0x3a0a34, 0xff7ab8, 0xffd0e4], taxi: [0x2a2408, 0xffd23f, 0xfff6df], bola8: [0x06281a, 0x2f9a5c, 0xd8ffe8], monstro: [0x140c30, 0x6a5ad8, 0xffa040], urso: [0x3a0f48, 0xc060d8, 0xffd0f0] }[tipo];
   const disco = cena.add.graphics().fillStyle(escura, 0.8).fillCircle(0, 0, 58).fillStyle(cor, 0.45).fillCircle(0, 0, 54).lineStyle(6, clara, 1).strokeCircle(0, 0, 54);
   let icone: GameObjects.Image | null = null;
   const bloco = (c: number, bx: number, by: number, bw: number, bh: number) => disco.fillStyle(c).fillRect(bx, by, bw, bh);
@@ -124,6 +149,9 @@ export function iconeDaForma(cena: Scene, tipo: NonNullable<Personagem['forma']>
   } else if (tipo === 'monstro') {
     const olhos = peca(cena, 'vmonstro', 13);
     if (olhos) icone = cena.add.image(0, -14, ...olhos).setScale(100 / 440);
+  } else if (tipo === 'urso') {
+    const globo = peca(cena, 'bearbie-coisas', 4);
+    if (globo) icone = cena.add.image(0, -14, ...globo).setScale(104 / 440);
   } else if (tipo === 'taxi') {
     const [textura, quadro] = imagemDoEfeito(cena, 'soriri', 'taxi1');
     icone = cena.add.image(0, -9, textura, quadro);
